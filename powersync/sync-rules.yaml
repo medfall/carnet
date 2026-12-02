@@ -1,0 +1,14 @@
+# Règles de synchronisation PowerSync : chaque téléphone ne reçoit que
+# les données des boutiques dont l'utilisateur est membre actif.
+# À coller dans le tableau de bord PowerSync (Sync Rules), puis « Deploy ».
+bucket_definitions:
+  boutique:
+    # Les booléens PostgreSQL arrivent en 1 / 0 dans PowerSync.
+    parameters: SELECT boutique_id FROM membres WHERE user_id = request.user_id() AND actif = 1
+    data:
+      - SELECT * FROM boutiques WHERE id = bucket.boutique_id
+      - SELECT * FROM membres WHERE boutique_id = bucket.boutique_id
+      - SELECT * FROM clients WHERE boutique_id = bucket.boutique_id
+      - SELECT * FROM operations WHERE boutique_id = bucket.boutique_id
+      - SELECT * FROM rappels WHERE boutique_id = bucket.boutique_id
+      - SELECT * FROM paiements_entrants WHERE boutique_id = bucket.boutique_id

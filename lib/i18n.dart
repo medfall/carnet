@@ -1,0 +1,169 @@
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Langue de l'appli (arabe par défaut), mémorisée sur le téléphone.
+final langue = ValueNotifier<String>('ar');
+
+Future<void> chargerLangue() async {
+  final prefs = await SharedPreferences.getInstance();
+  langue.value = prefs.getString('langue') ?? 'ar';
+}
+
+Future<void> changerLangue() async {
+  langue.value = langue.value == 'ar' ? 'fr' : 'ar';
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setString('langue', langue.value);
+}
+
+/// Texte traduit dans la langue courante.
+String t(String cle) => _textes[cle]?[langue.value] ?? _textes[cle]?['fr'] ?? cle;
+
+const _textes = <String, Map<String, String>>{
+  'app': {'fr': 'Carnet de crédit', 'ar': 'دفتر الديون'},
+  'langue_autre': {'fr': 'عربي', 'ar': 'Français'},
+  'config_manquante': {
+    'fr': 'Configuration manquante : lancez l\'appli avec --dart-define-from-file=env.json',
+    'ar': 'الإعدادات ناقصة: شغّل التطبيق مع env.json',
+  },
+  // Connexion
+  'telephone': {'fr': 'Numéro de téléphone', 'ar': 'رقم الهاتف'},
+  'telephone_invalide': {'fr': 'Numéro à 8 chiffres', 'ar': 'رقم من 8 أرقام'},
+  'recevoir_code': {'fr': 'Recevoir le code', 'ar': 'استلام الرمز'},
+  'code_sms': {'fr': 'Code reçu par SMS', 'ar': 'الرمز المستلم عبر SMS'},
+  'valider': {'fr': 'Valider', 'ar': 'تأكيد'},
+  'changer_numero': {'fr': 'Changer de numéro', 'ar': 'تغيير الرقم'},
+  'erreur_reseau': {
+    'fr': 'Pas de réseau ou code incorrect. Réessayez.',
+    'ar': 'لا توجد شبكة أو الرمز غير صحيح. حاول مرة أخرى.',
+  },
+  'premiere_connexion': {
+    'fr': 'La première connexion demande du réseau. Ensuite, tout marche hors ligne.',
+    'ar': 'الاتصال الأول يحتاج إلى شبكة. بعد ذلك يعمل كل شيء بدون إنترنت.',
+  },
+  'chargement': {'fr': 'Chargement de votre carnet…', 'ar': 'جارٍ تحميل دفترك…'},
+  // Boutique
+  'creer_boutique': {'fr': 'Créer ma boutique', 'ar': 'إنشاء متجري'},
+  'nom_boutique': {'fr': 'Nom de la boutique', 'ar': 'اسم المتجر'},
+  'quartier': {'fr': 'Quartier (facultatif)', 'ar': 'الحي (اختياري)'},
+  'creer': {'fr': 'Créer', 'ar': 'إنشاء'},
+  'employe_info': {
+    'fr': 'Vous êtes assistant ? Demandez au boutiquier de vous ajouter avec ce numéro, puis touchez « Actualiser ». Si votre accès a été désactivé, seul le boutiquier peut le réactiver.',
+    'ar': 'هل أنت مساعد؟ اطلب من صاحب المتجر إضافتك بهذا الرقم ثم اضغط « تحديث ». إذا أُوقف حسابك فصاحب المتجر وحده يمكنه إعادة تفعيله.',
+  },
+  'actualiser': {'fr': 'Actualiser', 'ar': 'تحديث'},
+  // Accueil
+  'total_du': {'fr': 'On vous doit', 'ar': 'المبلغ المستحق لك'},
+  'clients_credit': {'fr': 'clients à crédit', 'ar': 'زبائن بالدين'},
+  'rechercher': {'fr': 'Rechercher un client', 'ar': 'البحث عن زبون'},
+  'aucun_client': {
+    'fr': 'Aucun client pour l\'instant. Ajoutez le premier avec le bouton +.',
+    'ar': 'لا يوجد زبائن بعد. أضف أول زبون بزر +.',
+  },
+  'nouveau_client': {'fr': 'Nouveau client', 'ar': 'زبون جديد'},
+  'nom': {'fr': 'Nom', 'ar': 'الاسم'},
+  'telephone_facultatif': {'fr': 'Téléphone (facultatif)', 'ar': 'الهاتف (اختياري)'},
+  'plafond': {'fr': 'Crédit maximum (facultatif, MRU)', 'ar': 'الحد الأقصى للدين (اختياري، أوقية)'},
+  'annuler': {'fr': 'Annuler', 'ar': 'إلغاء'},
+  'enregistrer': {'fr': 'Enregistrer', 'ar': 'حفظ'},
+  'equipe': {'fr': 'Équipe', 'ar': 'الفريق'},
+  'deconnexion': {'fr': 'Se déconnecter', 'ar': 'تسجيل الخروج'},
+  'deconnexion_attente': {
+    'fr': 'Des opérations ne sont pas encore envoyées. Si vous vous déconnectez maintenant, elles seront perdues.',
+    'ar': 'بعض العمليات لم تُرسل بعد. إذا خرجت الآن ستضيع.',
+  },
+  'deconnecter_quand_meme': {'fr': 'Me déconnecter quand même', 'ar': 'الخروج على أي حال'},
+  'il_y_a_jours': {'fr': 'il y a {n} j', 'ar': 'منذ {n} يوم'},
+  'aujourdhui': {'fr': 'aujourd\'hui', 'ar': 'اليوم'},
+  'solde_nul': {'fr': 'soldé', 'ar': 'مسدد'},
+  // Synchro
+  'sync_ok': {'fr': 'Tout est sauvegardé', 'ar': 'كل شيء محفوظ'},
+  'sync_attente': {'fr': '{n} en attente d\'envoi', 'ar': '{n} في انتظار الإرسال'},
+  'sync_hors_ligne': {'fr': 'Hors ligne', 'ar': 'بدون اتصال'},
+  'erreurs_sync': {
+    'fr': '{n} opération(s) refusée(s) par le serveur',
+    'ar': '{n} عملية رفضها الخادم',
+  },
+  // Fiche client
+  'solde': {'fr': 'Doit', 'ar': 'عليه'},
+  'credit': {'fr': 'Crédit', 'ar': 'دين'},
+  'paiement': {'fr': 'Paiement', 'ar': 'دفع'},
+  'annulation': {'fr': 'Annulation', 'ar': 'إلغاء'},
+  'annulee': {'fr': 'annulée', 'ar': 'ملغاة'},
+  'rappel_whatsapp': {'fr': 'Rappel WhatsApp', 'ar': 'تذكير واتساب'},
+  'pas_de_telephone': {
+    'fr': 'Ajoutez le numéro du client pour lui envoyer un rappel.',
+    'ar': 'أضف رقم الزبون لإرسال تذكير.',
+  },
+  'whatsapp_impossible': {'fr': 'Impossible d\'ouvrir WhatsApp.', 'ar': 'تعذر فتح واتساب.'},
+  'historique': {'fr': 'Historique', 'ar': 'السجل'},
+  'aucune_operation': {'fr': 'Aucune opération.', 'ar': 'لا توجد عمليات.'},
+  'annuler_operation': {'fr': 'Annuler cette opération ?', 'ar': 'إلغاء هذه العملية؟'},
+  'annuler_operation_detail': {
+    'fr': 'Une ligne d\'annulation sera ajoutée. L\'historique reste complet.',
+    'ar': 'سيُضاف سطر إلغاء ويبقى السجل كاملاً.',
+  },
+  'confirmer_annulation': {'fr': 'Oui, annuler', 'ar': 'نعم، إلغاء'},
+  'garder': {'fr': 'Garder', 'ar': 'إبقاء'},
+  'seul_patron_annule': {
+    'fr': 'Seul le boutiquier peut annuler une opération.',
+    'ar': 'صاحب المتجر وحده يمكنه إلغاء عملية.',
+  },
+  'modifier_client': {'fr': 'Modifier le client', 'ar': 'تعديل الزبون'},
+  'archiver': {'fr': 'Archiver', 'ar': 'أرشفة'},
+  // Saisie
+  'montant': {'fr': 'Montant (MRU)', 'ar': 'المبلغ (أوقية)'},
+  'description': {'fr': 'Ce qu\'il a pris (facultatif)', 'ar': 'ما أخذه (اختياري)'},
+  'moyen': {'fr': 'Moyen de paiement', 'ar': 'طريقة الدفع'},
+  'especes': {'fr': 'Espèces', 'ar': 'نقداً'},
+  'bankily': {'fr': 'Bankily', 'ar': 'بنكيلي'},
+  'masrvi': {'fr': 'Masrvi', 'ar': 'مصرفي'},
+  'sedad': {'fr': 'Sedad', 'ar': 'سداد'},
+  'noter_credit': {'fr': 'Noter le crédit', 'ar': 'تسجيل الدين'},
+  'noter_paiement': {'fr': 'Noter le paiement', 'ar': 'تسجيل الدفع'},
+  'plafond_depasse': {
+    'fr': 'Attention : ce crédit dépasse le plafond du client.',
+    'ar': 'تنبيه: هذا الدين يتجاوز الحد المسموح للزبون.',
+  },
+  'paiement_superieur': {
+    'fr': 'Le paiement est plus grand que ce qu\'il doit.',
+    'ar': 'الدفع أكبر من المبلغ المستحق.',
+  },
+  // Équipe
+  'ajouter_employe': {'fr': 'Ajouter un assistant', 'ar': 'إضافة مساعد'},
+  'patron': {'fr': 'Boutiquier', 'ar': 'صاحب المتجر'},
+  'employe': {'fr': 'Assistant', 'ar': 'مساعد'},
+  'en_attente_connexion': {'fr': 'pas encore connecté', 'ar': 'لم يتصل بعد'},
+  'actif': {'fr': 'actif', 'ar': 'مفعّل'},
+  'inactif': {'fr': 'désactivé', 'ar': 'موقوف'},
+  'desactiver_titre': {'fr': 'Désactiver {nom} ?', 'ar': 'إيقاف {nom}؟'},
+  'desactiver_detail': {
+    'fr': 'Il ne pourra plus voir ni noter les crédits de la boutique dès que son téléphone se connecte. Vous pourrez le réactiver à tout moment.',
+    'ar': 'لن يستطيع رؤية أو تسجيل ديون المتجر بمجرد اتصال هاتفه. يمكنك إعادة تفعيله في أي وقت.',
+  },
+  'desactiver': {'fr': 'Désactiver', 'ar': 'إيقاف'},
+  'reactiver_titre': {'fr': 'Réactiver {nom} ?', 'ar': 'إعادة تفعيل {nom}؟'},
+  'reactiver_detail': {
+    'fr': 'Il retrouvera l\'accès à tous les clients et crédits de la boutique.',
+    'ar': 'سيستعيد الوصول إلى كل زبائن وديون المتجر.',
+  },
+  'reactiver': {'fr': 'Réactiver', 'ar': 'إعادة التفعيل'},
+  'employe_explication': {
+    'fr': 'L\'assistant installe l\'appli et se connecte avec ce numéro. Il voit tous les clients et leur historique, note des crédits et des paiements, ajoute des clients et envoie des rappels. Seul le boutiquier peut annuler une opération.',
+    'ar': 'يثبت المساعد التطبيق ويدخل بهذا الرقم. يرى كل الزبائن وسجلهم، ويسجل الديون والمدفوعات، ويضيف زبائن ويرسل تذكيرات. صاحب المتجر وحده يمكنه إلغاء عملية.',
+  },
+};
+
+/// Message de rappel WhatsApp dans la langue choisie.
+String messageRappel({
+  required String langueMessage,
+  required String client,
+  required String boutique,
+  required String montant,
+}) {
+  if (langueMessage == 'fr') {
+    return 'Bonjour $client, petit rappel de $boutique : il reste $montant à régler. '
+        'Vous pouvez payer en espèces à la boutique ou par Bankily, Masrvi ou Sedad. Merci !';
+  }
+  return 'السلام عليكم $client، تذكير من $boutique: المبلغ المتبقي $montant. '
+      'يمكنك الدفع نقداً في المتجر أو عبر بنكيلي أو مصرفي أو سداد. شكراً!';
+}

@@ -1,0 +1,148 @@
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../db/database.dart';
+import '../format.dart';
+import '../i18n.dart';
+import '../widgets/bouton_langue.dart';
+
+/// Connexion par numéro de téléphone et code reçu par SMS.
+class ConnexionScreen extends StatefulWidget {
+  const ConnexionScreen({super.key});
+
+  @override
+  State<ConnexionScreen> createState() => _ConnexionScreenState();
+}
+
+class _ConnexionScreenState extends State<ConnexionScreen> {
+  final _numero = TextEditingController();
+  final _code = TextEditingController();
+  String? _telephone; // "222XXXXXXXX" une fois le code envoyé
+  String? _erreur;
+  bool _occupe = false;
+
+  @override
+  void dispose() {
+    _numero.dispose();
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _envoyerCode() async {
+    final tel = normaliserTelephone(_numero.text);
+    if (tel == null) {
+      setState(() => _erreur = t('telephone_invalide'));
+      return;
+    }
+    setState(() {
+      _occupe = true;
+      _erreur = null;
+    });
+    try {
+      await supabase.auth.signInWithOtp(phone: '+$tel');
+      setState(() => _telephone = tel);
+    } catch (e) {
+      debugPrint('signInWithOtp : $e');
+      setState(() => _erreur = t('erreur_reseau'));
+    } finally {
+      if (mounted) setState(() => _occupe = false);
+    }
+  }
+
+  Future<void> _verifier() async {
+    final code = _code.text.trim();
+    if (code.length < 6) return;
+    setState(() {
+      _occupe = true;
+      _erreur = null;
+    });
+    try {
+      await supabase.auth.verifyOTP(phone: '+$_telephone', token: code, type: OtpType.sms);
+      // L'écran change tout seul quand la session arrive (voir main.dart).
+    } catch (e) {
+      debugPrint('verifyOTP : $e');
+      if (mounted) setState(() => _erreur = t('erreur_reseau'));
+    } finally {
+      if (mounted) setState(() => _occupe = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final etapeCode = _telephone != null;
+    return Scaffold(
+      appBar: AppBar(title: Text(t('app')), actions: const [BoutonLangue()]),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            const SizedBox(height: 24),
+            const Icon(Icons.menu_book_rounded, size: 72),
+            const SizedBox(height: 24),
+            if (!etapeCode) ...[
+              TextField(
+                controller: _numero,
+                keyboardType: TextInputType.phone,
+                textDirection: TextDirection.ltr,
+                style: const TextStyle(fontSize: 22, letterSpacing: 2),
+                decoration: InputDecoration(labelText: t('telephone'), prefixText: '+222 '),
+                onSubmitted: (_) => _envoyerCode(),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: _occupe ? null : _envoyerCode,
+                child: Text(t('recevoir_code')),
+              ),
+            ] else ...[
+              Text(afficherTelephone(_telephone),
+                  textAlign: TextAlign.center,
+                  textDirection: TextDirection.ltr,
+                  style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _code,
+                keyboardType: TextInputType.number,
+                textAlign: TextAlign.center,
+                textDirection: TextDirection.ltr,
+                maxLength: 6,
+                autofocus: true,
+                style: const TextStyle(fontSize: 28, letterSpacing: 8),
+                decoration: InputDecoration(labelText: t('code_sms'), counterText: ''),
+                onChanged: (v) {
+                  if (v.length == 6) _verifier();
+                },
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: _occupe ? null : _verifier,
+                child: Text(t('valider')),
+              ),
+              TextButton(
+                onPressed: _occupe
+                    ? null
+                    : () => setState(() {
+                          _telephone = null;
+                          _code.clear();
+                        }),
+                child: Text(t('changer_numero')),
+              ),
+            ],
+            if (_occupe) ...[
+              const SizedBox(height: 16),
+              const Center(child: CircularProgressIndicator()),
+            ],
+            if (_erreur != null) ...[
+              const SizedBox(height: 16),
+              Text(_erreur!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            ],
+            const SizedBox(height: 24),
+            Text(t('premiere_connexion'),
+                textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ),
+      ),
+    );
+  }
+}

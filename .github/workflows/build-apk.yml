@@ -1,0 +1,56 @@
+# Compile l'appli Android sur GitHub, sans rien installer sur votre ordinateur.
+# Réglages : Settings > Secrets and variables > Actions > New repository secret
+#   SUPABASE_URL, SUPABASE_ANON_KEY, POWERSYNC_URL
+# Puis : onglet Actions > « Compiler l'APK » > Run workflow.
+# Le fichier .apk se télécharge en bas de la page du run (Artifacts).
+name: Compiler l'APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Préparer le projet
+        run: bash setup.sh
+
+      - name: Écrire env.json depuis les secrets
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          POWERSYNC_URL: ${{ secrets.POWERSYNC_URL }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          json.dump({k: os.environ[k] for k in ("SUPABASE_URL", "SUPABASE_ANON_KEY", "POWERSYNC_URL")},
+                    open("env.json", "w"))
+          PY
+
+      - name: Vérifier le code
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Tests
+        run: flutter test
+
+      - name: Compiler
+        run: flutter build apk --release --dart-define-from-file=env.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carnet-credit-apk
+          path: build/app/outputs/flutter-apk/app-release.apk

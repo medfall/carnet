@@ -1,0 +1,97 @@
+import 'package:flutter/material.dart';
+
+import '../db/database.dart';
+import '../i18n.dart';
+import '../widgets/bouton_langue.dart';
+
+/// Premier lancement : le patron crée sa boutique.
+/// Un employé voit un message lui demandant de se faire ajouter.
+class BoutiqueScreen extends StatefulWidget {
+  const BoutiqueScreen({super.key});
+
+  @override
+  State<BoutiqueScreen> createState() => _BoutiqueScreenState();
+}
+
+class _BoutiqueScreenState extends State<BoutiqueScreen> {
+  final _nom = TextEditingController();
+  final _quartier = TextEditingController();
+  bool _occupe = false;
+
+  @override
+  void dispose() {
+    _nom.dispose();
+    _quartier.dispose();
+    super.dispose();
+  }
+
+  Future<void> _creer() async {
+    final nom = _nom.text.trim();
+    if (nom.isEmpty) return;
+    setState(() => _occupe = true);
+    // Le serveur ajoute automatiquement le créateur comme patron (déclencheur).
+    await db.execute(
+      'INSERT INTO boutiques (id, nom, quartier, langue_defaut, plan, cree_par, creee_le) '
+      'VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [
+        nouvelId(),
+        nom,
+        _quartier.text.trim().isEmpty ? null : _quartier.text.trim(),
+        langue.value,
+        'gratuit',
+        utilisateurId,
+        maintenant(),
+      ],
+    );
+    // L'écran d'accueil s'affiche tout seul (requête surveillée dans main.dart).
+  }
+
+  Future<void> _actualiser() async {
+    setState(() => _occupe = true);
+    await rejoindreBoutiques();
+    if (mounted) setState(() => _occupe = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(t('creer_boutique')),
+        actions: [
+          const BoutonLangue(),
+          IconButton(
+            tooltip: t('deconnexion'),
+            icon: const Icon(Icons.logout),
+            onPressed: seDeconnecter,
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            TextField(
+              controller: _nom,
+              textCapitalization: TextCapitalization.words,
+              decoration: InputDecoration(labelText: t('nom_boutique')),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _quartier,
+              textCapitalization: TextCapitalization.words,
+              decoration: InputDecoration(labelText: t('quartier')),
+            ),
+            const SizedBox(height: 24),
+            FilledButton(onPressed: _occupe ? null : _creer, child: Text(t('creer'))),
+            const SizedBox(height: 40),
+            const Divider(),
+            const SizedBox(height: 16),
+            Text(t('employe_info'), textAlign: TextAlign.center),
+            const SizedBox(height: 8),
+            OutlinedButton(onPressed: _occupe ? null : _actualiser, child: Text(t('actualiser'))),
+          ],
+        ),
+      ),
+    );
+  }
+}
