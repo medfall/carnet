@@ -7,7 +7,7 @@ import '../format.dart';
 import '../i18n.dart';
 import '../widgets/bouton_langue.dart';
 
-/// Connexion par numéro de téléphone et code reçu par SMS.
+/// Connexion par numéro de téléphone et code reçu par WhatsApp (ou SMS).
 class ConnexionScreen extends StatefulWidget {
   const ConnexionScreen({super.key});
 
@@ -47,7 +47,7 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
       setState(() => _telephone = tel);
     } catch (e) {
       debugPrint('signInWithOtp : $e');
-      setState(() => _erreur = t('erreur_reseau'));
+      setState(() => _erreur = '${t('erreur_reseau')}\n\n$e');
     } finally {
       if (mounted) setState(() => _occupe = false);
     }
@@ -65,7 +65,7 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
       // L'écran change tout seul quand la session arrive (voir main.dart).
     } catch (e) {
       debugPrint('verifyOTP : $e');
-      if (mounted) setState(() => _erreur = t('erreur_reseau'));
+      if (mounted) setState(() => _erreur = '${t('erreur_reseau')}\n\n$e');
     } finally {
       if (mounted) setState(() => _occupe = false);
     }

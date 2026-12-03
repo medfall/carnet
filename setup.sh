@@ -8,7 +8,7 @@ flutter create . --project-name carnet_credit --org mr.carnetcredit --platforms=
 
 # Android : autoriser Internet aussi en version finale (release).
 manifest=android/app/src/main/AndroidManifest.xml
-if ! grep -q 'android.permission.INTERNET' "$manifest"; then
+if ! grep -q '<uses-permission android:name="android.permission.INTERNET"' "$manifest"; then
   python3 - "$manifest" <<'PY'
 import sys
 p = sys.argv[1]
@@ -19,6 +19,8 @@ s = s.replace("</manifest>", '    <queries>\n        <intent>\n            <acti
 open(p, "w", encoding="utf-8").write(s)
 PY
 fi
+echo "--- Permissions du manifeste :"
+grep -n "uses-permission" "$manifest" || true
 
 # flutter create ajoute un test d'exemple qui ne correspond pas à l'appli.
 rm -f test/widget_test.dart
