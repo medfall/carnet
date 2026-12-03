@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../config.dart';
 import '../db/database.dart';
 import '../format.dart';
 import '../i18n.dart';
@@ -39,7 +40,10 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
       _erreur = null;
     });
     try {
-      await supabase.auth.signInWithOtp(phone: '+$tel');
+      await supabase.auth.signInWithOtp(
+        phone: '+$tel',
+        channel: Config.codeParWhatsapp ? OtpChannel.whatsapp : OtpChannel.sms,
+      );
       setState(() => _telephone = tel);
     } catch (e) {
       debugPrint('signInWithOtp : $e');
@@ -107,7 +111,9 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
                 maxLength: 6,
                 autofocus: true,
                 style: const TextStyle(fontSize: 28, letterSpacing: 8),
-                decoration: InputDecoration(labelText: t('code_sms'), counterText: ''),
+                decoration: InputDecoration(
+                    labelText: t(Config.codeParWhatsapp ? 'code_whatsapp' : 'code_sms'),
+                    counterText: ''),
                 onChanged: (v) {
                   if (v.length == 6) _verifier();
                 },

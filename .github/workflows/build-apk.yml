@@ -34,10 +34,11 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           POWERSYNC_URL: ${{ secrets.POWERSYNC_URL }}
+          CANAL_CODE: ${{ vars.CANAL_CODE || 'whatsapp' }}
         run: |
           python3 - <<'PY'
           import json, os
-          json.dump({k: os.environ[k] for k in ("SUPABASE_URL", "SUPABASE_ANON_KEY", "POWERSYNC_URL")},
+          json.dump({k: os.environ[k] for k in ("SUPABASE_URL", "SUPABASE_ANON_KEY", "POWERSYNC_URL", "CANAL_CODE")},
                     open("env.json", "w"))
           PY
 

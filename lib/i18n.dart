@@ -30,6 +30,7 @@ const _textes = <String, Map<String, String>>{
   'telephone_invalide': {'fr': 'Numéro à 8 chiffres', 'ar': 'رقم من 8 أرقام'},
   'recevoir_code': {'fr': 'Recevoir le code', 'ar': 'استلام الرمز'},
   'code_sms': {'fr': 'Code reçu par SMS', 'ar': 'الرمز المستلم عبر SMS'},
+  'code_whatsapp': {'fr': 'Code reçu sur WhatsApp', 'ar': 'الرمز المستلم على واتساب'},
   'valider': {'fr': 'Valider', 'ar': 'تأكيد'},
   'changer_numero': {'fr': 'Changer de numéro', 'ar': 'تغيير الرقم'},
   'erreur_reseau': {

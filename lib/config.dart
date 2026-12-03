@@ -5,6 +5,10 @@ class Config {
   static const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
   static const powersyncUrl = String.fromEnvironment('POWERSYNC_URL');
 
+  /// Canal d'envoi du code de connexion : 'whatsapp' (par défaut) ou 'sms'.
+  static const canalCode = String.fromEnvironment('CANAL_CODE', defaultValue: 'whatsapp');
+  static bool get codeParWhatsapp => canalCode != 'sms';
+
   /// Indicatif de la Mauritanie.
   static const indicatif = '222';
 
