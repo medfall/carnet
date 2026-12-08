@@ -19,6 +19,43 @@ s = s.replace("</manifest>", '    <queries>\n        <intent>\n            <acti
 open(p, "w", encoding="utf-8").write(s)
 PY
 fi
+# Rappels au boutiquier (notifications locales planifiées) :
+# redémarrage du téléphone + récepteurs du plugin flutter_local_notifications.
+if ! grep -q 'ScheduledNotificationReceiver' "$manifest"; then
+  python3 - "$manifest" <<'PY2'
+import sys
+p = sys.argv[1]
+s = open(p, encoding="utf-8").read()
+s = s.replace("<application", '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    <application', 1)
+recepteurs = """        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
+    </application>"""
+s = s.replace("    </application>", recepteurs, 1)
+open(p, "w", encoding="utf-8").write(s)
+PY2
+fi
+
+# flutter_local_notifications demande le « desugaring » Java côté Android.
+gradle=android/app/build.gradle.kts
+if ! grep -q 'isCoreLibraryDesugaringEnabled' "$gradle"; then
+  python3 - "$gradle" <<'PY2'
+import sys
+p = sys.argv[1]
+s = open(p, encoding="utf-8").read()
+s = s.replace("    compileOptions {", "    compileOptions {\n        isCoreLibraryDesugaringEnabled = true", 1)
+# flutter_local_notifications et androidx.core 1.19 se compilent avec Android 37.
+s = s.replace("compileSdk = flutter.compileSdkVersion", "compileSdk = maxOf(flutter.compileSdkVersion, 37)", 1)
+s += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+open(p, "w", encoding="utf-8").write(s)
+PY2
+fi
+
 echo "--- Permissions du manifeste :"
 grep -n "uses-permission" "$manifest" || true
 

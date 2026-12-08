@@ -4,6 +4,8 @@ import '../db/database.dart';
 import '../db/requetes.dart';
 import '../format.dart';
 import '../i18n.dart';
+import '../notifications.dart';
+import '../reglages.dart';
 import '../theme.dart';
 import '../widgets/bouton_langue.dart';
 import '../widgets/erreurs_sync.dart';
@@ -11,6 +13,7 @@ import '../widgets/etat_sync.dart';
 import 'client_form.dart';
 import 'client_screen.dart';
 import 'equipe_screen.dart';
+import 'reglages_screen.dart';
 
 /// Écran principal : qui me doit quoi.
 class AccueilScreen extends StatefulWidget {
@@ -31,6 +34,40 @@ class AccueilScreen extends StatefulWidget {
 
 class _AccueilScreenState extends State<AccueilScreen> {
   String _recherche = '';
+
+  /// Vrai : la liste ne montre que les clients à relancer.
+  bool _filtreRelance = false;
+
+  @override
+  void initState() {
+    super.initState();
+    ouvrirRelances.addListener(_surNotification);
+    seuilRetard.addListener(_rafraichir);
+    rappelActif.addListener(_rafraichir);
+    rappelHeure.addListener(_rafraichir);
+    _surNotification();
+    demanderAutorisation();
+  }
+
+  @override
+  void dispose() {
+    ouvrirRelances.removeListener(_surNotification);
+    seuilRetard.removeListener(_rafraichir);
+    rappelActif.removeListener(_rafraichir);
+    rappelHeure.removeListener(_rafraichir);
+    super.dispose();
+  }
+
+  void _rafraichir() {
+    if (mounted) setState(() {});
+  }
+
+  /// Le boutiquier a touché la notification : on affiche les clients à relancer.
+  void _surNotification() {
+    if (!ouvrirRelances.value) return;
+    ouvrirRelances.value = false;
+    if (mounted) setState(() => _filtreRelance = true);
+  }
   late final Stream _clients = db.watch(sqlSoldesClients, parameters: [widget.boutiqueId]);
 
   Future<void> _ajouterClient() async {
@@ -84,12 +121,17 @@ class _AccueilScreenState extends State<AccueilScreen> {
                 Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => EquipeScreen(boutiqueId: widget.boutiqueId),
                 ));
+              } else if (choix == 'rappels') {
+                Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const ReglagesScreen(),
+                ));
               } else if (choix == 'deconnexion') {
                 _deconnexion();
               }
             },
             itemBuilder: (_) => [
               if (widget.estPatron) PopupMenuItem(value: 'equipe', child: Text(t('equipe'))),
+              PopupMenuItem(value: 'rappels', child: Text(t('rappels'))),
               PopupMenuItem(value: 'deconnexion', child: Text(t('deconnexion'))),
             ],
           ),
@@ -113,10 +155,22 @@ class _AccueilScreenState extends State<AccueilScreen> {
               nbCredit++;
             }
           }
+          final seuil = seuilRetard.value;
+          final relances = lignes.where((l) => _estARelancer(l, seuil)).toList();
+          var montantRelance = 0;
+          for (final l in relances) {
+            montantRelance += l['solde'] as int? ?? 0;
+          }
+          if (snap.hasData) {
+            WidgetsBinding.instance.addPostFrameCallback((_) => mettreAJourRappel(
+                nbClients: relances.length, montant: montantRelance));
+          }
+          final filtrer = _filtreRelance && relances.isNotEmpty;
+          final base = filtrer ? relances : lignes;
           final filtre = _recherche.trim().toLowerCase();
           final visibles = filtre.isEmpty
-              ? lignes
-              : lignes.where((l) {
+              ? base
+              : base.where((l) {
                   final nom = (l['nom'] as String? ?? '').toLowerCase();
                   final tel = l['telephone'] as String? ?? '';
                   return nom.contains(filtre) || tel.contains(filtre);
@@ -144,6 +198,13 @@ class _AccueilScreenState extends State<AccueilScreen> {
                 ),
               ),
               const BandeauErreursSync(),
+              if (relances.isNotEmpty)
+                _BandeauRelance(
+                  nb: relances.length,
+                  montant: montantRelance,
+                  actif: filtrer,
+                  onTap: () => setState(() => _filtreRelance = !filtrer),
+                ),
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: TextField(
@@ -169,6 +230,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
                         separatorBuilder: (_, __) => const Divider(height: 1),
                         itemBuilder: (context, i) => _LigneClient(
                           ligne: visibles[i],
+                          seuil: seuil,
                           onTap: () => _ouvrirClient(visibles[i]['id'] as String),
                         ),
                       ),
@@ -181,19 +243,77 @@ class _AccueilScreenState extends State<AccueilScreen> {
   }
 }
 
+/// Jours sans paiement : depuis le dernier paiement, sinon depuis le dernier crédit.
+int? _joursSansPaiement(dynamic l) =>
+    joursDepuis(l['dernier_paiement_le'] as String?) ??
+    joursDepuis(l['dernier_credit_le'] as String?);
+
+bool _estARelancer(dynamic l, int seuil) => aRelancer(
+      solde: l['solde'] as int? ?? 0,
+      joursSansPaiement: _joursSansPaiement(l),
+      joursDepuisRappel: joursDepuis(l['dernier_rappel_le'] as String?),
+      seuil: seuil,
+    );
+
+/// « 6 clients à relancer » : touché, la liste ne montre plus qu'eux.
+class _BandeauRelance extends StatelessWidget {
+  const _BandeauRelance({
+    required this.nb,
+    required this.montant,
+    required this.actif,
+    required this.onTap,
+  });
+
+  final int nb;
+  final int montant;
+  final bool actif;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: actif ? rouge.withValues(alpha: 0.14) : rouge.withValues(alpha: 0.06),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              const Icon(Icons.notifications_active_outlined, color: rouge),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(t('a_relancer').replaceAll('{n}', '$nb'),
+                        style: const TextStyle(fontWeight: FontWeight.w700, color: rouge)),
+                    Text(mru(montant), textDirection: TextDirection.ltr),
+                  ],
+                ),
+              ),
+              Text(actif ? t('tout_voir') : t('voir'),
+                  style: const TextStyle(fontWeight: FontWeight.w600, color: rouge)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _LigneClient extends StatelessWidget {
-  const _LigneClient({required this.ligne, required this.onTap});
+  const _LigneClient({required this.ligne, required this.seuil, required this.onTap});
 
   final dynamic ligne;
+  final int seuil;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final solde = ligne['solde'] as int? ?? 0;
     final nom = ligne['nom'] as String? ?? '';
-    final jours = joursDepuis(ligne['dernier_paiement_le'] as String?) ??
-        joursDepuis(ligne['dernier_credit_le'] as String?);
-    final enRetard = solde > 0 && jours != null && jours >= 30;
+    final jours = _joursSansPaiement(ligne);
+    final enRetard = solde > 0 && jours != null && jours >= seuil;
     String sousTitre = afficherTelephone(ligne['telephone'] as String?);
     if (solde > 0 && jours != null) {
       final quand = jours == 0 ? t('aujourdhui') : t('il_y_a_jours').replaceAll('{n}', '$jours');

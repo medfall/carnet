@@ -14,7 +14,8 @@ const sqlSoldesClients = '''
 SELECT c.id, c.nom, c.telephone, c.plafond_credit_mru,
   $exprSolde AS solde,
   MAX(CASE WHEN o.type = 'credit' THEN o.saisi_le END) AS dernier_credit_le,
-  MAX(CASE WHEN o.type = 'paiement' THEN o.saisi_le END) AS dernier_paiement_le
+  MAX(CASE WHEN o.type = 'paiement' THEN o.saisi_le END) AS dernier_paiement_le,
+  (SELECT MAX(r.envoye_le) FROM rappels r WHERE r.client_id = c.id) AS dernier_rappel_le
 FROM clients c
 LEFT JOIN operations o ON o.client_id = c.id
 LEFT JOIN operations a ON a.id = o.annule_operation_id

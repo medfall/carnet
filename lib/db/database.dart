@@ -9,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 import '../config.dart';
+import '../notifications.dart';
 import '../suivi_erreurs.dart';
 import '../securite.dart';
 import 'schema.dart';
@@ -70,6 +71,7 @@ Future<void> demarrerSync() async {
 Future<void> seDeconnecter() async {
   await db.disconnectAndClear();
   await effacerPin();
+  await annulerRappel();
   await supabase.auth.signOut();
 }
 

@@ -7,6 +7,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'config.dart';
 import 'db/database.dart';
 import 'i18n.dart';
+import 'notifications.dart';
+import 'reglages.dart';
 import 'screens/accueil_screen.dart';
 import 'screens/boutique_screen.dart';
 import 'screens/connexion_screen.dart';
@@ -19,12 +21,14 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await lancerAvecSuivi(() async {
     await chargerLangue();
+    await chargerReglages();
     if (!Config.estComplete) {
       runApp(const _ConfigManquante());
       return;
     }
     await Supabase.initialize(url: Config.supabaseUrl, anonKey: Config.supabaseAnonKey);
     await ouvrirBase();
+    await initialiserNotifications();
     runApp(const CarnetApp());
   });
 }

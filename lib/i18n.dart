@@ -65,6 +65,33 @@ const _textes = <String, Map<String, String>>{
   'telephone_facultatif': {'fr': 'Téléphone (facultatif)', 'ar': 'الهاتف (اختياري)'},
   'plafond': {'fr': 'Crédit maximum (facultatif, MRU)', 'ar': 'الحد الأقصى للدين (اختياري، أوقية)'},
   'annuler': {'fr': 'Annuler', 'ar': 'إلغاء'},
+  // Rappels au boutiquier
+  'rappels': {'fr': 'Rappels', 'ar': 'التذكيرات'},
+  'a_relancer': {'fr': '{n} client(s) à relancer', 'ar': '{n} زبون للتذكير'},
+  'voir': {'fr': 'Voir', 'ar': 'عرض'},
+  'tout_voir': {'fr': 'Tout voir', 'ar': 'عرض الكل'},
+  'retard_apres': {'fr': 'Client en retard après', 'ar': 'الزبون متأخر بعد'},
+  'n_jours': {'fr': '{n} jours', 'ar': '{n} يوماً'},
+  'retard_info': {
+    'fr': 'Un client est en retard s\'il n\'a rien payé depuis ce nombre de jours. Il s\'affiche en rouge.',
+    'ar': 'يكون الزبون متأخراً إذا لم يدفع شيئاً منذ هذا العدد من الأيام. يظهر باللون الأحمر.',
+  },
+  'rappel_quotidien': {'fr': 'Me rappeler chaque jour', 'ar': 'ذكّرني كل يوم'},
+  'rappel_quotidien_info': {
+    'fr': 'Une notification vous dit qui relancer. Rien si personne n\'est en retard.',
+    'ar': 'إشعار يخبرك بمن يجب تذكيره. لا شيء إذا لم يتأخر أحد.',
+  },
+  'heure_rappel': {'fr': 'Heure du rappel', 'ar': 'وقت التذكير'},
+  'notif_titre': {'fr': '{n} client(s) à relancer', 'ar': '{n} زبون للتذكير'},
+  'notif_texte': {
+    'fr': '{montant} en retard. Touchez pour envoyer les rappels.',
+    'ar': '{montant} متأخرة. اضغط لإرسال التذكيرات.',
+  },
+  'notif_canal': {'fr': 'Clients à relancer', 'ar': 'زبائن للتذكير'},
+  'notif_canal_info': {
+    'fr': 'Rappel quotidien des clients en retard',
+    'ar': 'تذكير يومي بالزبائن المتأخرين',
+  },
   // Code PIN
   'pin_choisir': {'fr': 'Choisissez un code à 4 chiffres', 'ar': 'اختر رمزاً من 4 أرقام'},
   'pin_confirmer': {'fr': 'Retapez le code', 'ar': 'أعد كتابة الرمز'},

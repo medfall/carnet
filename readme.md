@@ -20,7 +20,9 @@ powersync/sync-rules.yaml    qui reçoit quelles données
 
 - Connexion par code reçu sur WhatsApp (ou par SMS, selon `CANAL_CODE`).
 - Création de la boutique, dont le créateur devient le boutiquier.
-- Liste « qui me doit quoi » avec le total dû, la recherche, et les clients en retard de plus de 30 jours en rouge.
+- Liste « qui me doit quoi » avec le total dû, la recherche, et les clients en retard en rouge (seuil réglable : 15, 30 ou 60 jours, 30 par défaut).
+- Bandeau « N clients à relancer » au-dessus de la liste : en le touchant, la liste ne montre plus qu'eux. Un client relancé depuis moins de 7 jours n'est pas recompté.
+- Rappel quotidien au boutiquier (notification locale, sans serveur), à 9 h par défaut. Rien n'est envoyé s'il n'y a personne à relancer. Menu ⋮ › Rappels pour changer le seuil, l'heure, ou le couper.
 - Fiche client : solde, historique, saisie d'un crédit ou d'un paiement avec un pavé numérique (espèces, Bankily, Masrvi ou Sedad).
 - Annulation par appui long sur une opération, réservée au boutiquier. Une opération ne se modifie et ne se supprime jamais.
 - Rappel WhatsApp en arabe ou en français, enregistré dans `rappels`.
@@ -30,7 +32,7 @@ powersync/sync-rules.yaml    qui reçoit quelles données
 - Code PIN à 4 chiffres, choisi après la première connexion et demandé à chaque ouverture, puis après 1 minute en arrière-plan. Après 5 erreurs, ou avec « Code oublié ? », l'appli déconnecte le compte : on se reconnecte avec le code WhatsApp et on choisit un nouveau code.
 - Base locale chiffrée avec SQLCipher (`powersync_sqlcipher`). La clé est créée sur le téléphone et rangée dans son coffre (Keystore Android, Trousseau iOS).
 
-Pas encore dans la V1 : le lien de paiement, la confirmation automatique des paiements (KitPay) et les notifications.
+Pas encore dans la V1 : le lien de paiement, la confirmation automatique des paiements (KitPay) et les notifications « push » envoyées par le serveur (par exemple quand un assistant note un crédit).
 
 ## 1. Supabase
 
