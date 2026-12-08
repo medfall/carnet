@@ -1,4 +1,4 @@
-import 'package:powersync/powersync.dart';
+import 'package:powersync_sqlcipher/powersync.dart';
 
 /// Schéma de la base locale (SQLite sur le téléphone).
 /// Il reprend les tables Supabase ; la colonne `id` est implicite.

@@ -65,6 +65,28 @@ const _textes = <String, Map<String, String>>{
   'telephone_facultatif': {'fr': 'Téléphone (facultatif)', 'ar': 'الهاتف (اختياري)'},
   'plafond': {'fr': 'Crédit maximum (facultatif, MRU)', 'ar': 'الحد الأقصى للدين (اختياري، أوقية)'},
   'annuler': {'fr': 'Annuler', 'ar': 'إلغاء'},
+  // Code PIN
+  'pin_choisir': {'fr': 'Choisissez un code à 4 chiffres', 'ar': 'اختر رمزاً من 4 أرقام'},
+  'pin_confirmer': {'fr': 'Retapez le code', 'ar': 'أعد كتابة الرمز'},
+  'pin_entrer': {'fr': 'Entrez votre code', 'ar': 'أدخل رمزك'},
+  'pin_info': {
+    'fr': 'Ce code protège votre carnet si quelqu\'un prend votre téléphone.',
+    'ar': 'هذا الرمز يحمي دفترك إذا أخذ أحد هاتفك.',
+  },
+  'pin_different': {
+    'fr': 'Les deux codes sont différents. Recommencez.',
+    'ar': 'الرمزان مختلفان. أعد المحاولة.',
+  },
+  'pin_faux': {
+    'fr': 'Code incorrect. Encore {n} essai(s).',
+    'ar': 'رمز غير صحيح. بقيت {n} محاولة.',
+  },
+  'pin_oublie': {'fr': 'Code oublié ?', 'ar': 'نسيت الرمز؟'},
+  'pin_oublie_info': {
+    'fr': 'Vous allez être déconnecté, puis vous vous reconnecterez avec le code WhatsApp et choisirez un nouveau code. Les opérations pas encore envoyées seront perdues.',
+    'ar': 'سيتم تسجيل خروجك، ثم تعيد الدخول برمز واتساب وتختار رمزاً جديداً. العمليات التي لم تُرسل بعد ستضيع.',
+  },
+  'pin_reconnecter': {'fr': 'Me reconnecter', 'ar': 'إعادة الدخول'},
   'enregistrer': {'fr': 'Enregistrer', 'ar': 'حفظ'},
   'equipe': {'fr': 'Équipe', 'ar': 'الفريق'},
   'deconnexion': {'fr': 'Se déconnecter', 'ar': 'تسجيل الخروج'},

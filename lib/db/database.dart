@@ -1,14 +1,16 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:powersync/powersync.dart';
+import 'package:powersync_sqlcipher/powersync.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 import '../config.dart';
 import '../suivi_erreurs.dart';
+import '../securite.dart';
 import 'schema.dart';
 
 /// La base locale, ouverte une fois au démarrage.
@@ -27,9 +29,35 @@ SupabaseClient get supabase => Supabase.instance.client;
 
 String? get utilisateurId => supabase.auth.currentUser?.id;
 
+/// Ouvre la base locale, chiffrée avec SQLCipher.
+/// La clé est créée au premier lancement et gardée dans le coffre du téléphone.
 Future<void> ouvrirBase() async {
   final dossier = await getApplicationSupportDirectory();
-  db = PowerSyncDatabase(schema: schema, path: p.join(dossier.path, 'carnet.db'));
+  final chemin = p.join(dossier.path, 'carnet_chiffre.db');
+
+  // Ancienne base non chiffrée (versions de test) : elle est supprimée.
+  // Les données reviennent du serveur à la prochaine synchronisation.
+  final ancienne = File(p.join(dossier.path, 'carnet.db'));
+  if (await ancienne.exists()) {
+    for (final suffixe in ['', '-wal', '-shm']) {
+      final f = File('${ancienne.path}$suffixe');
+      if (await f.exists()) await f.delete();
+    }
+  }
+
+  // Une base chiffrée sans sa clé (coffre vidé) ne peut plus être lue : on repart de zéro.
+  if (!await cleExiste()) {
+    for (final suffixe in ['', '-wal', '-shm']) {
+      final f = File('$chemin$suffixe');
+      if (await f.exists()) await f.delete();
+    }
+  }
+
+  final cle = await cleDeChiffrement();
+  db = PowerSyncDatabase.withFactory(
+    PowerSyncSQLCipherOpenFactory(path: chemin, key: cle),
+    schema: schema,
+  );
   await db.initialize();
 }
 
@@ -41,6 +69,7 @@ Future<void> demarrerSync() async {
 /// Déconnexion : arrête la synchro et efface les données du téléphone.
 Future<void> seDeconnecter() async {
   await db.disconnectAndClear();
+  await effacerPin();
   await supabase.auth.signOut();
 }
 

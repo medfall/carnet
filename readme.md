@@ -27,8 +27,10 @@ powersync/sync-rules.yaml    qui reçoit quelles données
 - Assistants : le boutiquier ajoute un assistant par son numéro. L'assistant voit tous les clients, leurs soldes et leur historique. Il note des crédits et des paiements, ajoute des clients et envoie des rappels, mais ne peut pas annuler. Dans Équipe, un interrupteur permet de le désactiver ou de le réactiver. Un assistant désactivé perd l'accès dès que son téléphone se connecte : les données de la boutique sont effacées de son téléphone, et ses envois sont refusés par le serveur.
 - Indicateur de synchronisation (« tout est sauvegardé », « 3 en attente d'envoi », « hors ligne »).
 - Interface en arabe (de droite à gauche) et en français.
+- Code PIN à 4 chiffres, choisi après la première connexion et demandé à chaque ouverture, puis après 1 minute en arrière-plan. Après 5 erreurs, ou avec « Code oublié ? », l'appli déconnecte le compte : on se reconnecte avec le code WhatsApp et on choisit un nouveau code.
+- Base locale chiffrée avec SQLCipher (`powersync_sqlcipher`). La clé est créée sur le téléphone et rangée dans son coffre (Keystore Android, Trousseau iOS).
 
-Pas encore dans la V1 : le code PIN à l'ouverture, le chiffrement de la base locale (`powersync_sqlcipher`), le lien de paiement, la confirmation automatique des paiements (KitPay) et les notifications.
+Pas encore dans la V1 : le lien de paiement, la confirmation automatique des paiements (KitPay) et les notifications.
 
 ## 1. Supabase
 

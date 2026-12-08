@@ -11,6 +11,8 @@ import 'screens/accueil_screen.dart';
 import 'screens/boutique_screen.dart';
 import 'screens/connexion_screen.dart';
 import 'suivi_erreurs.dart';
+import 'screens/pin_screen.dart';
+import 'securite.dart';
 import 'theme.dart';
 
 Future<void> main() async {
@@ -59,27 +61,44 @@ class _Aiguillage extends StatefulWidget {
   State<_Aiguillage> createState() => _AiguillageState();
 }
 
-class _AiguillageState extends State<_Aiguillage> {
+class _AiguillageState extends State<_Aiguillage> with WidgetsBindingObserver {
   late final StreamSubscription<AuthState> _auth;
   bool _connecte = supabase.auth.currentSession != null;
   bool _pret = false;
 
+  /// null : pas encore vérifié ; false : aucun code (à créer) ; true : code défini.
+  bool? _pinDefini;
+  bool _deverrouille = false;
+  DateTime? _miseEnFond;
+
+  /// Au-delà de ce délai en arrière-plan, l'appli redemande le code.
+  static const _delaiVerrou = Duration(minutes: 1);
+
   @override
   void initState() {
     super.initState();
-    if (_connecte) _preparer();
+    WidgetsBinding.instance.addObserver(this);
+    if (_connecte) {
+      _preparer();
+      _lirePin();
+    }
     _auth = supabase.auth.onAuthStateChange.listen((etat) {
       final connecte = etat.session != null;
       if (connecte && !_connecte) {
         setState(() {
           _connecte = true;
           _pret = false;
+          _pinDefini = null;
+          _deverrouille = false;
         });
         _preparer();
+        _lirePin();
       } else if (!connecte && _connecte) {
         setState(() {
           _connecte = false;
           _pret = false;
+          _pinDefini = null;
+          _deverrouille = false;
         });
       }
     });
@@ -98,8 +117,29 @@ class _AiguillageState extends State<_Aiguillage> {
     if (mounted) setState(() => _pret = true);
   }
 
+  Future<void> _lirePin() async {
+    final defini = await pinDefini();
+    if (mounted) setState(() => _pinDefini = defini);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState etat) {
+    if (etat == AppLifecycleState.paused || etat == AppLifecycleState.hidden) {
+      _miseEnFond ??= DateTime.now();
+    } else if (etat == AppLifecycleState.resumed) {
+      final depuis = _miseEnFond;
+      _miseEnFond = null;
+      if (depuis != null &&
+          _pinDefini == true &&
+          DateTime.now().difference(depuis) >= _delaiVerrou) {
+        setState(() => _deverrouille = false);
+      }
+    }
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _auth.cancel();
     super.dispose();
   }
@@ -107,6 +147,17 @@ class _AiguillageState extends State<_Aiguillage> {
   @override
   Widget build(BuildContext context) {
     if (!_connecte) return const ConnexionScreen();
+    if (_pinDefini == null) return const _Chargement();
+    if (!_deverrouille) {
+      return PinScreen(
+        key: ValueKey(_pinDefini),
+        creation: _pinDefini == false,
+        onValide: () => setState(() {
+          _pinDefini = true;
+          _deverrouille = true;
+        }),
+      );
+    }
     if (!_pret) return const _Chargement();
     final uid = utilisateurId!;
     return StreamBuilder(
