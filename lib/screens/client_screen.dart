@@ -156,7 +156,31 @@ class _ClientScreenState extends State<ClientScreen> {
     );
   }
 
-  Future<void> _archiver() async {
+  /// Archiver cache le client de la liste : interdit tant que son solde n'est pas à zéro,
+  /// sinon sa dette disparaîtrait du total dû. Le serveur fait la même vérification.
+  Future<void> _archiver(Map client) async {
+    final r = await db.get(sqlSoldeClient, [widget.clientId]);
+    final solde = r['solde'] as int? ?? 0;
+    if (!mounted) return;
+    if (solde != 0) {
+      final cle = solde > 0 ? 'archiver_solde_du' : 'archiver_solde_negatif';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(t(cle).replaceAll('{montant}', mru(solde.abs()))),
+      ));
+      return;
+    }
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('archiver_titre').replaceAll('{nom}', client['nom'] as String? ?? '')),
+        content: Text(t('archiver_detail')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('annuler'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(t('archiver'))),
+        ],
+      ),
+    );
+    if (ok != true) return;
     await db.execute(
       'UPDATE clients SET archive = 1, modifie_le = ? WHERE id = ?',
       [maintenant(), widget.clientId],
@@ -185,7 +209,7 @@ class _ClientScreenState extends State<ClientScreen> {
               ),
               PopupMenuButton<String>(
                 onSelected: (v) {
-                  if (v == 'archiver') _archiver();
+                  if (v == 'archiver') _archiver(client);
                 },
                 itemBuilder: (_) => [
                   PopupMenuItem(value: 'archiver', child: Text(t('archiver'))),

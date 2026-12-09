@@ -129,25 +129,48 @@ class SupabaseConnector extends PowerSyncBackendConnector {
       final code = e.code ?? '';
       if (_erreursDefinitives.any((r) => r.hasMatch(code))) {
         debugPrint('Envoi refusé définitivement ($code) : ${e.message}');
-        final op = enCours;
-        await database.execute(
-          'INSERT INTO erreurs_sync (id, table_nom, ligne_id, code, message, donnees, cree_le) '
-          'VALUES (?, ?, ?, ?, ?, ?, ?)',
-          [
-            nouvelId(),
-            op?.table,
-            op?.id,
-            code,
-            e.message,
-            jsonEncode(op?.opData),
-            maintenant(),
-          ],
-        );
+        // Toutes les écritures de la transaction à partir de celle refusée sont
+        // abandonnées par complete() : on les garde toutes, avec un résumé lisible,
+        // pour que le boutiquier sache exactement quoi ressaisir.
+        final ops = transaction.crud;
+        final debut = enCours == null ? 0 : ops.indexOf(enCours);
+        for (final op in ops.skip(debut < 0 ? 0 : debut)) {
+          await database.execute(
+            'INSERT INTO erreurs_sync (id, table_nom, ligne_id, type_op, client_nom, code, message, donnees, cree_le) '
+            'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+              nouvelId(),
+              op.table,
+              op.id,
+              op.op.name,
+              await _nomClient(database, op),
+              code,
+              e.message,
+              jsonEncode(op.opData),
+              maintenant(),
+            ],
+          );
+        }
         await transaction.complete();
       } else {
         // Erreur passagère (réseau, serveur) : PowerSync réessaiera plus tard.
         rethrow;
       }
     }
+  }
+
+  /// Nom du client concerné, lu avant que la synchro n'efface la ligne
+  /// du téléphone (le serveur ne la connaît pas).
+  static Future<String?> _nomClient(PowerSyncDatabase database, CrudEntry op) async {
+    final d = op.opData ?? const {};
+    if (op.table == 'clients' && d['nom'] is String) return d['nom'] as String;
+    final id = switch (op.table) {
+      'clients' => op.id,
+      'operations' || 'rappels' => d['client_id'],
+      _ => null,
+    };
+    if (id == null) return null;
+    final r = await database.getOptional('SELECT nom FROM clients WHERE id = ?', [id]);
+    return r?['nom'] as String?;
   }
 }
