@@ -6,6 +6,7 @@ import '../db/database.dart';
 import '../format.dart';
 import '../i18n.dart';
 import '../widgets/bouton_langue.dart';
+import '../widgets/signature_beltech.dart';
 
 /// Connexion par numéro de téléphone et code reçu par WhatsApp (ou SMS).
 class ConnexionScreen extends StatefulWidget {
@@ -146,6 +147,8 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
             const SizedBox(height: 24),
             Text(t('premiere_connexion'),
                 textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 32),
+            const SignatureBelTech(),
           ],
         ),
       ),

@@ -5,6 +5,7 @@ import '../i18n.dart';
 import '../securite.dart';
 import '../theme.dart';
 import '../widgets/bouton_langue.dart';
+import '../widgets/signature_beltech.dart';
 
 /// Écran du code PIN : création (saisie puis confirmation) ou déverrouillage.
 class PinScreen extends StatefulWidget {
@@ -151,7 +152,7 @@ class _PinScreenState extends State<PinScreen> {
             _Pave(onChiffre: _touche, onEffacer: _effacer),
             if (!widget.creation)
               TextButton(onPressed: _occupe ? null : _oublie, child: Text(t('pin_oublie'))),
-            const SizedBox(height: 16),
+            const SignatureBelTech(),
           ],
         ),
       ),

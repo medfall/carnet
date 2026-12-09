@@ -21,6 +21,12 @@ String t(String cle) => _textes[cle]?[langue.value] ?? _textes[cle]?['fr'] ?? cl
 const _textes = <String, Map<String, String>>{
   'app': {'fr': 'Carnet de crédit', 'ar': 'دفتر الديون'},
   'langue_autre': {'fr': 'عربي', 'ar': 'Français'},
+  'par_beltech': {'fr': 'par BelTech', 'ar': 'من بلتك'},
+  'a_propos': {'fr': 'À propos', 'ar': 'حول التطبيق'},
+  'a_propos_info': {
+    'fr': 'Carnet est une application de BelTech, en Mauritanie.',
+    'ar': 'دفتر الديون تطبيق من شركة بلتك في موريتانيا.',
+  },
   'config_manquante': {
     'fr': 'Configuration manquante : lancez l\'appli avec --dart-define-from-file=env.json',
     'ar': 'الإعدادات ناقصة: شغّل التطبيق مع env.json',
