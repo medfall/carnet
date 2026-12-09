@@ -261,6 +261,16 @@ const _textes = <String, Map<String, String>>{
     'fr': '{n} clients sur {max} avec la formule Gratuit',
     'ar': '{n} زبون من {max} في الباقة المجانية',
   },
+  'lancement': {'fr': 'Lancement gratuit', 'ar': 'إطلاق مجاني'},
+  'lancement_info': {
+    'fr': 'Pendant le lancement, tout est offert : clients illimités et jusqu\'à {n} téléphones.',
+    'ar': 'خلال فترة الإطلاق كل شيء مجاني: زبائن بلا حدود وحتى {n} هواتف.',
+  },
+  'lancement_jusqu': {'fr': 'Offert jusqu\'au {date}.', 'ar': 'مجاني حتى {date}.'},
+  'lancement_apres': {
+    'fr': 'Après le lancement, ces formules s\'appliqueront :',
+    'ar': 'بعد الإطلاق ستُطبق هذه الباقات:',
+  },
   'utilisation': {'fr': 'Utilisation', 'ar': 'الاستخدام'},
   'clients_utilises': {'fr': 'Clients', 'ar': 'الزبائن'},
   'telephones_utilises': {'fr': 'Téléphones', 'ar': 'الهواتف'},
@@ -286,8 +296,8 @@ const _textes = <String, Map<String, String>>{
   'f_multi': {'fr': 'Plusieurs boutiques (bientôt)', 'ar': 'عدة متاجر (قريباً)'},
   'f_sauvegarde': {'fr': 'Sauvegarde en ligne', 'ar': 'حفظ على الإنترنت'},
   'comment_passer': {
-    'fr': 'Pour passer à Pro ou Commerçant, ou pour acheter des SMS, demandez un code d\'activation à BelTech ou à un agent, puis saisissez-le ici.',
-    'ar': 'للانتقال إلى برو أو تاجر، أو لشراء رسائل SMS، اطلب رمز تفعيل من بلتك أو من وكيل، ثم أدخله هنا.',
+    'fr': 'Pour passer à Pro ou Commerçant, demandez un code d\'activation à BelTech ou à un agent, puis saisissez-le ici.',
+    'ar': 'للانتقال إلى برو أو تاجر، اطلب رمز تفعيل من بلتك أو من وكيل، ثم أدخله هنا.',
   },
   'j_ai_un_code': {'fr': 'J\'ai un code d\'activation', 'ar': 'لدي رمز تفعيل'},
   'code_activation': {'fr': 'Code d\'activation', 'ar': 'رمز التفعيل'},

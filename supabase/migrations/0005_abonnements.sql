@@ -11,6 +11,8 @@
 --   téléphones. L'appli bloque à la limite exacte ; le serveur laisse
 --   une marge de 5 clients, pour ne pas perdre des crédits notés hors
 --   ligne sur deux téléphones en même temps.
+-- - Lancement gratuit (table parametres) : actif par défaut, il lève
+--   toutes les limites jusqu'à ce qu'on le coupe.
 -- - Délai de grâce de 7 jours après la date de fin, identique dans
 --   l'appli (lib/abonnement.dart).
 -- Rien n'est jamais effacé ni bloqué en lecture quand une formule
@@ -36,6 +38,36 @@ values
   ('gratuit',    0, 30,   1, 0,   false, false),
   ('pro',        1, null, 2, 60,  true,  false),
   ('commercant', 2, null, 5, 200, true,  true);
+
+-- ---------------------------------------------------------------------
+-- Lancement gratuit : tant qu'il est actif, toutes les boutiques ont les
+-- droits de Commerçant, sans code. Une seule ligne (id = 'carnet').
+-- Pour y mettre fin, dans SQL Editor :
+--   update public.parametres set lancement_gratuit = false;
+-- ou pour une fin à date fixe :
+--   update public.parametres set fin_lancement = '2027-03-01';
+-- Les téléphones le reçoivent à la synchro suivante, sans mise à jour de l'appli.
+-- ---------------------------------------------------------------------
+create table public.parametres (
+  id                 text primary key check (id = 'carnet'),
+  lancement_gratuit  boolean not null default true,
+  fin_lancement      timestamptz -- null : jusqu'à ce qu'on le coupe
+);
+
+insert into public.parametres (id) values ('carnet');
+
+create or replace function private.lancement_en_cours()
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select coalesce((
+    select p.lancement_gratuit and (p.fin_lancement is null or p.fin_lancement > now())
+    from public.parametres p where p.id = 'carnet'
+  ), false);
+$$;
+
+revoke all on function private.lancement_en_cours() from public;
+grant execute on function private.lancement_en_cours() to authenticated;
 
 -- ---------------------------------------------------------------------
 -- Abonnements (une ligne par boutique)
@@ -71,22 +103,23 @@ create trigger abonnement_initial
   after insert on public.boutiques
   for each row execute function private.abonnement_initial();
 
--- Formule en vigueur : la formule payée tant que la date de fin plus
--- 7 jours de grâce n'est pas passée, sinon Gratuit.
+-- Formule en vigueur : Commerçant pendant le lancement gratuit ; sinon
+-- la formule payée tant que la date de fin plus 7 jours de grâce n'est
+-- pas passée ; sinon Gratuit.
 create or replace function private.formule_en_vigueur(p_boutique uuid)
 returns public.formules
 language sql stable security definer set search_path = ''
 as $$
   select f.*
   from public.formules f
-  where f.id = coalesce((
+  where f.id = case when private.lancement_en_cours() then 'commercant' else coalesce((
     select case
       when a.expire_le is null or a.expire_le + interval '7 days' > now() then a.formule
       else 'gratuit'
     end
     from public.abonnements a
     where a.boutique_id = p_boutique
-  ), 'gratuit');
+  ), 'gratuit') end;
 $$;
 
 revoke all on function private.formule_en_vigueur(uuid) from public;
@@ -344,18 +377,21 @@ grant execute on function public.activer_code(uuid, text) to authenticated;
 -- ---------------------------------------------------------------------
 -- Sécurité par ligne : lecture seule depuis l'appli
 -- ---------------------------------------------------------------------
+alter table public.parametres  enable row level security;
 alter table public.formules    enable row level security;
 alter table public.abonnements enable row level security;
 
+create policy "parametres_lecture" on public.parametres for select to authenticated
+  using (true);
 create policy "formules_lecture" on public.formules for select to authenticated
   using (true);
 create policy "abonnements_lecture" on public.abonnements for select to authenticated
   using (private.est_membre(boutique_id));
 
-revoke all on public.formules, public.abonnements from anon;
-revoke insert, update, delete on public.formules, public.abonnements from authenticated;
+revoke all on public.parametres, public.formules, public.abonnements from anon;
+revoke insert, update, delete on public.parametres, public.formules, public.abonnements from authenticated;
 
 -- ---------------------------------------------------------------------
 -- PowerSync
 -- ---------------------------------------------------------------------
-alter publication powersync add table public.formules, public.abonnements;
+alter publication powersync add table public.parametres, public.formules, public.abonnements;

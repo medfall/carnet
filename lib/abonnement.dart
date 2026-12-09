@@ -75,7 +75,13 @@ class Droits {
     required this.expireLe,
     required this.smsRestants,
     required this.formules,
+    this.lancement = false,
+    this.finLancement,
   });
+
+  /// Lancement gratuit en cours : toutes les limites sont levées.
+  final bool lancement;
+  final DateTime? finLancement;
 
   /// Formule inscrite dans l'abonnement (même expirée).
   final String formulePayee;
@@ -114,7 +120,14 @@ Droits calculerDroits({
   required Map? abonnement,
   required Iterable<Map> lignesFormules,
   required DateTime maintenant,
+  Map? parametres,
 }) {
+  // Lancement gratuit : réglé dans la table `parametres` du serveur.
+  // Sans elle (pas encore synchronisée), pas de lancement.
+  final finLancement = DateTime.tryParse(parametres?['fin_lancement'] as String? ?? '');
+  final lancement = (parametres?['lancement_gratuit'] as int? ?? 0) == 1 &&
+      (finLancement == null || maintenant.isBefore(finLancement));
+
   final formules = <String, Formule>{...formulesParDefaut};
   for (final l in lignesFormules) {
     final f = Formule.depuisLigne(l);
@@ -134,7 +147,7 @@ Droits calculerDroits({
   } else {
     etat = EtatAbonnement.expire;
   }
-  final enVigueur = switch (etat) {
+  final enVigueur = lancement ? formules['commercant']! : switch (etat) {
     EtatAbonnement.actif || EtatAbonnement.grace => formules[payee]!,
     _ => formules['gratuit']!,
   };
@@ -146,6 +159,8 @@ Droits calculerDroits({
     expireLe: fin,
     smsRestants: sms,
     formules: liste,
+    lancement: lancement,
+    finLancement: finLancement,
   );
 }
 
@@ -155,12 +170,14 @@ Future<Droits> lireDroits(String boutiqueId) async {
       'SELECT formule, expire_le, sms_restants FROM abonnements WHERE boutique_id = ?',
       [boutiqueId]);
   final f = await db.getAll('SELECT * FROM formules');
-  return calculerDroits(abonnement: a, lignesFormules: f, maintenant: DateTime.now());
+  final p = await db.getOptional("SELECT * FROM parametres WHERE id = 'carnet'");
+  return calculerDroits(
+      abonnement: a, lignesFormules: f, parametres: p, maintenant: DateTime.now());
 }
 
 /// Droits de la boutique, mis à jour à chaque synchro de l'abonnement.
 Stream<Droits> suivreDroits(String boutiqueId) => db
-    .watch('SELECT 1', triggerOnTables: const ['abonnements', 'formules'])
+    .watch('SELECT 1', triggerOnTables: const ['abonnements', 'formules', 'parametres'])
     .asyncMap((_) => lireDroits(boutiqueId));
 
 Future<int> nbClientsActifs(String boutiqueId) async {

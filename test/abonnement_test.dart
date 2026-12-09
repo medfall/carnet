@@ -68,6 +68,43 @@ void main() {
     expect(droits('or', maintenant.add(const Duration(days: 5))).formule.id, 'gratuit');
   });
 
+  group('lancement gratuit', () {
+    Droits avec(Map parametres, {String? formule}) => calculerDroits(
+          abonnement: formule == null ? null : {'formule': formule, 'expire_le': null},
+          lignesFormules: const [],
+          parametres: parametres,
+          maintenant: maintenant,
+        );
+
+    test('actif : plus de limite de clients, 5 téléphones', () {
+      final d = avec({'lancement_gratuit': 1, 'fin_lancement': null});
+      expect(d.lancement, isTrue);
+      expect(d.peutAjouterClient(1000), isTrue);
+      expect(d.peutAjouterTelephone(4), isTrue);
+      expect(d.peutAjouterTelephone(5), isFalse);
+      expect(d.etat, EtatAbonnement.gratuit);
+    });
+
+    test('coupé, ou date de fin passée : limites normales', () {
+      expect(avec({'lancement_gratuit': 0}).peutAjouterClient(30), isFalse);
+      final fini = avec({
+        'lancement_gratuit': 1,
+        'fin_lancement': maintenant.subtract(const Duration(days: 1)).toIso8601String(),
+      });
+      expect(fini.lancement, isFalse);
+      expect(fini.peutAjouterClient(30), isFalse);
+    });
+
+    test('date de fin à venir : encore actif', () {
+      final d = avec({
+        'lancement_gratuit': 1,
+        'fin_lancement': maintenant.add(const Duration(days: 30)).toIso8601String(),
+      });
+      expect(d.lancement, isTrue);
+      expect(d.finLancement, isNotNull);
+    });
+  });
+
   test('le code est normalisé comme sur le serveur', () {
     expect(normaliserCode(' abcde-23 fgh '), 'ABCDE23FGH');
   });

@@ -74,6 +74,10 @@ const schema = Schema([
   ]),
   // Formules et abonnements : lus seulement, jamais écrits depuis le téléphone
   // (le serveur les refuserait). Seul activer_code() les modifie.
+  Table('parametres', [
+    Column.integer('lancement_gratuit'),
+    Column.text('fin_lancement'),
+  ]),
   Table('formules', [
     Column.integer('ordre'),
     Column.integer('max_clients'),

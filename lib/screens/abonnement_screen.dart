@@ -177,9 +177,10 @@ class _AbonnementScreenState extends State<AbonnementScreen> {
               ),
               const SizedBox(height: 24),
               Text(t('les_formules'), style: Theme.of(context).textTheme.titleMedium),
+              if (d.lancement) Text(t('lancement_apres')),
               const SizedBox(height: 8),
               for (final f in d.formules)
-                _CarteOffre(formule: f, actuelle: f.id == d.formule.id),
+                _CarteOffre(formule: f, actuelle: !d.lancement && f.id == d.formule.id),
               const SizedBox(height: 16),
               Text(t('comment_passer')),
               const SizedBox(height: 16),
@@ -209,6 +210,27 @@ class _CarteFormule extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = droits;
     final maintenant = DateTime.now();
+    if (d.lancement) {
+      return Card(
+        color: Colors.white,
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(t('formule_actuelle'), style: const TextStyle(color: Colors.black54)),
+              Text(t('lancement'),
+                  style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: vert)),
+              const SizedBox(height: 4),
+              Text(t('lancement_info').replaceAll('{n}', '${d.formule.maxTelephones}')),
+              if (d.finLancement != null)
+                Text(t('lancement_jusqu').replaceAll('{date}', dateJour(d.finLancement)),
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
+            ],
+          ),
+        ),
+      );
+    }
     final String detail;
     Color couleur = vert;
     switch (d.etat) {

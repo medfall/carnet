@@ -42,6 +42,8 @@ powersync/sync-rules.yaml    qui reçoit quelles données
 | Rappels WhatsApp automatiques | non | 60 / mois (à venir) | 200 / mois (à venir) |
 | Export PDF, plusieurs boutiques | non | PDF (à venir) | oui (à venir) |
 
+- **Lancement gratuit (actif par défaut)** : tant qu'il dure, toutes les boutiques ont les droits de Commerçant sans code, et l'écran « Mon abonnement » affiche « Lancement gratuit ». Pour y mettre fin, dans SQL Editor : `update parametres set lancement_gratuit = false;`, ou à une date fixe : `update parametres set fin_lancement = '2027-03-01';`. Les téléphones le reçoivent à la synchro, sans nouvelle version de l'appli.
+- Pas de SMS au lancement : les rappels partent par WhatsApp depuis le téléphone du boutiquier, et les codes de connexion par WhatsApp (`CANAL_CODE` = `whatsapp`, réglage par défaut). Les recharges SMS existent côté serveur mais ne sont pas proposées dans l'appli.
 - Les valeurs sont dans la table `formules` (migration 0005). Les changer dans Supabase suffit : elles arrivent sur les téléphones par la synchro.
 - L'appli ne montre ni prix ni moyen de paiement (règles Google Play). Le boutiquier paie hors de l'appli (Bankily, Masrvi, Sedad, agent), reçoit un code, et le saisit dans Menu ⋮ › Mon abonnement. Il faut du réseau pour saisir un code.
 - Créer des codes, dans SQL Editor (chaque code n'est affiché qu'une fois, seule son empreinte est gardée) :
@@ -49,7 +51,6 @@ powersync/sync-rules.yaml    qui reçoit quelles données
   select * from private.creer_codes('formule', 10, 'pro', 1, null, 'Lot agent X');      -- Pro 1 mois
   select * from private.creer_codes('formule', 5, 'pro', 12, null, 'Pro annuel');        -- Pro 1 an
   select * from private.creer_codes('formule', 5, 'commercant', 1, null, 'Commerçant');
-  select * from private.creer_codes('sms', 5, null, null, 10, 'Recharge 10 SMS');
   select type, formule, note, cree_le, utilise_le, boutique_id from private.codes_activation order by cree_le desc;
   ```
 - Un code de la même formule prolonge l'abonnement en cours ; un code d'une autre formule repart d'aujourd'hui. 5 codes faux par heure au plus.

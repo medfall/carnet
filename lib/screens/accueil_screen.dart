@@ -366,7 +366,7 @@ class _BandeauAbonnement extends StatelessWidget {
           .replaceAll('{n}', '$nbClients')
           .replaceAll('{max}', '$max');
     }
-    if (texte == null) return const SizedBox.shrink();
+    if (texte == null || d.lancement) return const SizedBox.shrink();
     final couleur = alerte ? rouge : vert;
     return Material(
       color: couleur.withValues(alpha: 0.08),
