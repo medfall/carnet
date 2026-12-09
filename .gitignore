@@ -9,3 +9,6 @@ android/.gradle/
 android/local.properties
 ios/Pods/
 ios/.symlinks/
+
+# Configuration locale (adresses et clés) : copier env.example.json
+env.json

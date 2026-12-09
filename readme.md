@@ -62,6 +62,9 @@ Pas encore dans la V1 : le lien de paiement, la confirmation automatique des pai
 4. Une fois la compilation terminée, téléchargez `carnet-credit-apk` en bas de la page, puis installez l'`.apk` sur le téléphone.
 
 **Sur votre ordinateur, avec Flutter installé :**
+
+Copiez `env.example.json` en `env.json` et remplissez-le avec vos adresses et clés. `env.json` n'est pas suivi par git.
+
 ```bash
 bash setup.sh                                   # une seule fois
 flutter run --dart-define-from-file=env.json    # téléphone branché en USB
