@@ -28,6 +28,29 @@ Future<void> lancerAvecSuivi(FutureOr<void> Function() appli) async {
   );
 }
 
+/// Signale à Sentry un envoi refusé définitivement par le serveur.
+/// On n'envoie que la table, le type d'opération, le code d'erreur et le nombre
+/// d'écritures abandonnées : jamais les données (nom du client, montant, téléphone).
+void signalerEnvoiRefuse({
+  String? table,
+  String? typeOp,
+  required String code,
+  String? message,
+  int abandonnees = 1,
+}) {
+  if (Config.sentryDsn.isEmpty) return;
+  Sentry.captureMessage(
+    'Envoi refusé : ${table ?? '?'} ($code)',
+    level: SentryLevel.warning,
+    withScope: (scope) {
+      scope.setTag('table', table ?? '?');
+      scope.setTag('type_op', typeOp ?? '?');
+      scope.setTag('code', code);
+      scope.setContexts('refus', {'message': masquer(message), 'ecritures_abandonnees': abandonnees});
+    },
+  );
+}
+
 // Suites de 3 chiffres ou plus : numéros de téléphone, montants, codes reçus.
 final _chiffres = RegExp(r'\d{3,}');
 // Valeurs citées par Postgres, par exemple « Key (telephone)=(22212345678) ».

@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 import '../config.dart';
+import '../suivi_erreurs.dart';
 import 'schema.dart';
 
 /// La base locale, ouverte une fois au démarrage.
@@ -134,6 +135,13 @@ class SupabaseConnector extends PowerSyncBackendConnector {
         // pour que le boutiquier sache exactement quoi ressaisir.
         final ops = transaction.crud;
         final debut = enCours == null ? 0 : ops.indexOf(enCours);
+        signalerEnvoiRefuse(
+          table: enCours?.table,
+          typeOp: enCours?.op.name,
+          code: code,
+          message: e.message,
+          abandonnees: ops.length - (debut < 0 ? 0 : debut),
+        );
         for (final op in ops.skip(debut < 0 ? 0 : debut)) {
           await database.execute(
             'INSERT INTO erreurs_sync (id, table_nom, ligne_id, type_op, client_nom, code, message, donnees, cree_le) '

@@ -69,7 +69,7 @@ Sous Windows, lancez `setup.sh` depuis Git Bash, ou tapez les commandes du scrip
 
 L'appli envoie ses plantages à Sentry seulement si `SENTRY_DSN` est fourni à la compilation. Sans lui (développement, `env.json` local), rien n'est envoyé.
 
-Ce qui part : le type d'erreur, l'endroit dans le code, le modèle de téléphone et la version d'Android. Ce qui ne part pas : l'adresse IP, les captures d'écran, les `debugPrint`, l'utilisateur. Dans les messages d'erreur, toute suite de 3 chiffres ou plus (téléphones, montants, codes) est remplacée par `#`. Voir `lib/suivi_erreurs.dart`.
+Ce qui part : les plantages et les envois refusés par le serveur (table, code d'erreur, nombre d'écritures perdues), avec le type d'erreur, l'endroit dans le code, le modèle de téléphone et la version d'Android. Ce qui ne part pas : l'adresse IP, les captures d'écran, les `debugPrint`, l'utilisateur. Dans les messages d'erreur, toute suite de 3 chiffres ou plus (téléphones, montants, codes) est remplacée par `#`. Voir `lib/suivi_erreurs.dart`.
 
 Réglage :
 1. Créez un compte gratuit sur sentry.io, puis un projet de type **Flutter**.
