@@ -36,4 +36,15 @@ void main() {
   test('données illisibles : pas de plantage', () {
     expect(descriptionErreur({'table_nom': 'operations', 'donnees': '{oups'}), contains('?'));
   });
+
+  test('limite de formule atteinte : raison traduite', () {
+    final ligne = {
+      'table_nom': 'clients',
+      'type_op': 'put',
+      'code': 'P0001',
+      'message': 'Limite de 30 clients atteinte pour la formule Gratuit. Passez à Pro pour en ajouter.',
+    };
+    expect(raisonErreur(ligne), isNot(contains('P0001')));
+    expect(raisonErreur(ligne), isNot(startsWith('Limite de 30')));
+  });
 }

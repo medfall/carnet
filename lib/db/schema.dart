@@ -72,6 +72,25 @@ const schema = Schema([
     Column.text('recu_le'),
     Column.text('operation_id'),
   ]),
+  // Formules et abonnements : lus seulement, jamais écrits depuis le téléphone
+  // (le serveur les refuserait). Seul activer_code() les modifie.
+  Table('formules', [
+    Column.integer('ordre'),
+    Column.integer('max_clients'),
+    Column.integer('max_telephones'),
+    Column.integer('rappels_auto_mois'),
+    Column.integer('export_pdf'),
+    Column.integer('multi_boutiques'),
+  ]),
+  Table('abonnements', [
+    Column.text('boutique_id'),
+    Column.text('formule'),
+    Column.text('expire_le'),
+    Column.integer('sms_restants'),
+    Column.text('modifie_le'),
+  ], indexes: [
+    Index('abonnements_boutique', [IndexedColumn('boutique_id')]),
+  ]),
   // Table locale uniquement : envois refusés par le serveur, à montrer au patron.
   Table.localOnly('erreurs_sync', [
     Column.text('table_nom'),

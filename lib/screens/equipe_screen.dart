@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../abonnement.dart';
 import '../db/database.dart';
 import '../format.dart';
 import '../i18n.dart';
 import '../theme.dart';
+import 'abonnement_screen.dart';
 
 /// Gestion de l'équipe (patron uniquement) : ajouter un employé par son numéro.
 class EquipeScreen extends StatefulWidget {
@@ -21,7 +23,25 @@ class _EquipeScreenState extends State<EquipeScreen> {
     parameters: [widget.boutiqueId],
   );
 
+  /// Vrai si la formule permet un téléphone actif de plus ; sinon explique pourquoi.
+  Future<bool> _placeLibre() async {
+    final droits = await lireDroits(widget.boutiqueId);
+    final nb = await nbTelephonesActifs(widget.boutiqueId);
+    if (droits.peutAjouterTelephone(nb)) return true;
+    if (mounted) {
+      await afficherLimiteAtteinte(
+        context,
+        message: t('limite_telephones').replaceAll('{n}', '${droits.formule.maxTelephones}'),
+        boutiqueId: widget.boutiqueId,
+        estPatron: true,
+      );
+    }
+    return false;
+  }
+
   Future<void> _ajouter() async {
+    if (!await _placeLibre()) return;
+    if (!mounted) return;
     final nom = TextEditingController();
     final tel = TextEditingController();
     String? erreur;
@@ -88,6 +108,8 @@ class _EquipeScreenState extends State<EquipeScreen> {
 
   Future<void> _basculer(Map m, String nom) async {
     final actif = (m['actif'] as int? ?? 1) == 1;
+    if (!actif && !await _placeLibre()) return;
+    if (!mounted) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(

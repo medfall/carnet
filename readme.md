@@ -11,7 +11,8 @@ lib/
   db/requetes.dart           calcul des soldes (identique à la vue soldes_clients)
   screens/                   connexion, boutique, accueil, fiche client, saisie, équipe
   i18n.dart                  textes arabe / français et message de rappel
-supabase/migrations/         0001 à 0003 appliquées sur carnet-credit, 0004 à appliquer
+  abonnement.dart            formules, droits de la boutique, codes d'activation
+supabase/migrations/         0001 à 0004 appliquées sur carnet-credit, 0005 (formules) à appliquer
 powersync/sync-rules.yaml    qui reçoit quelles données
 .github/workflows/           compilation automatique de l'APK
 ```
@@ -32,6 +33,30 @@ powersync/sync-rules.yaml    qui reçoit quelles données
 - Code PIN à 4 chiffres, choisi après la première connexion et demandé à chaque ouverture, puis après 1 minute en arrière-plan. Après 5 erreurs, ou avec « Code oublié ? », l'appli déconnecte le compte : on se reconnecte avec le code WhatsApp et on choisit un nouveau code.
 - Base locale chiffrée avec SQLCipher (`powersync_sqlcipher`). La clé est créée sur le téléphone et rangée dans son coffre (Keystore Android, Trousseau iOS).
 
+## Formules payantes
+
+| | Gratuit | Pro | Commerçant |
+|---|---|---|---|
+| Clients | 30 | illimités | illimités |
+| Téléphones (boutiquier + assistants) | 1 | 2 | 5 |
+| Rappels WhatsApp automatiques | non | 60 / mois (à venir) | 200 / mois (à venir) |
+| Export PDF, plusieurs boutiques | non | PDF (à venir) | oui (à venir) |
+
+- Les valeurs sont dans la table `formules` (migration 0005). Les changer dans Supabase suffit : elles arrivent sur les téléphones par la synchro.
+- L'appli ne montre ni prix ni moyen de paiement (règles Google Play). Le boutiquier paie hors de l'appli (Bankily, Masrvi, Sedad, agent), reçoit un code, et le saisit dans Menu ⋮ › Mon abonnement. Il faut du réseau pour saisir un code.
+- Créer des codes, dans SQL Editor (chaque code n'est affiché qu'une fois, seule son empreinte est gardée) :
+  ```sql
+  select * from private.creer_codes('formule', 10, 'pro', 1, null, 'Lot agent X');      -- Pro 1 mois
+  select * from private.creer_codes('formule', 5, 'pro', 12, null, 'Pro annuel');        -- Pro 1 an
+  select * from private.creer_codes('formule', 5, 'commercant', 1, null, 'Commerçant');
+  select * from private.creer_codes('sms', 5, null, null, 10, 'Recharge 10 SMS');
+  select type, formule, note, cree_le, utilise_le, boutique_id from private.codes_activation order by cree_le desc;
+  ```
+- Un code de la même formule prolonge l'abonnement en cours ; un code d'une autre formule repart d'aujourd'hui. 5 codes faux par heure au plus.
+- Hors ligne : l'appli applique les limites avec ce qu'elle a reçu à la dernière synchro. Après la date de fin, la formule reste active 7 jours (délai de grâce, aussi côté serveur), puis la boutique revient à Gratuit. Rien n'est effacé : on ne peut simplement plus ajouter de client au-delà de 30, ni d'assistant au-delà de la limite.
+- Le serveur refuse un nouveau client au-delà de 30 + 5 (marge pour deux téléphones hors ligne) et un téléphone actif au-delà de la limite. Un refus apparaît dans « Envois refusés ».
+- Offrir une formule sans fin (par exemple à un partenaire) : `update abonnements set formule = 'pro', expire_le = null where boutique_id = '…';`
+
 Pas encore dans la V1 : le lien de paiement, la confirmation automatique des paiements (KitPay) et les notifications « push » envoyées par le serveur (par exemple quand un assistant note un crédit).
 
 ## 1. Supabase
@@ -50,7 +75,7 @@ Pas encore dans la V1 : le lien de paiement, la confirmation automatique des pai
 
 1. Instance PowerSync reliée à Supabase par la configuration guidée.
 2. Client Auth : **Use Supabase Auth**.
-3. Sync Streams : contenu de `powersync/sync-rules.yaml`, validé et déployé.
+3. Sync Streams : contenu de `powersync/sync-rules.yaml`, validé et déployé. À redéployer après la migration 0005 (flux `formules` et table `abonnements`).
 4. L'URL de l'instance (bouton **Connect**) va dans le secret GitHub `POWERSYNC_URL`.
 
 ## 3. Compiler l'appli

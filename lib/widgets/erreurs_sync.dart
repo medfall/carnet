@@ -125,7 +125,11 @@ String descriptionErreur(Map l) {
 String raisonErreur(Map l) {
   final code = l['code'] as String? ?? '';
   if (code == '42501') return t('raison_droits');
-  if (code == 'P0001') return l['message'] as String? ?? t('raison_donnee');
+  if (code == 'P0001') {
+    final message = l['message'] as String?;
+    if (message != null && message.startsWith('Limite')) return t('raison_limite');
+    return message ?? t('raison_donnee');
+  }
   if (code.startsWith('23')) return t('raison_conflit');
   return t('raison_donnee');
 }
