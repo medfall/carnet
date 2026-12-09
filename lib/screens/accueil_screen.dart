@@ -8,6 +8,7 @@ import '../notifications.dart';
 import '../reglages.dart';
 import '../theme.dart';
 import '../widgets/bouton_langue.dart';
+import '../widgets/signature_beltech.dart';
 import '../widgets/erreurs_sync.dart';
 import '../widgets/etat_sync.dart';
 import 'client_form.dart';
@@ -125,6 +126,8 @@ class _AccueilScreenState extends State<AccueilScreen> {
                 Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => const ReglagesScreen(),
                 ));
+              } else if (choix == 'a_propos') {
+                afficherAPropos(context);
               } else if (choix == 'deconnexion') {
                 _deconnexion();
               }
@@ -132,6 +135,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
             itemBuilder: (_) => [
               if (widget.estPatron) PopupMenuItem(value: 'equipe', child: Text(t('equipe'))),
               PopupMenuItem(value: 'rappels', child: Text(t('rappels'))),
+              PopupMenuItem(value: 'a_propos', child: Text(t('a_propos'))),
               PopupMenuItem(value: 'deconnexion', child: Text(t('deconnexion'))),
             ],
           ),
