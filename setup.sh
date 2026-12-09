@@ -56,6 +56,43 @@ open(p, "w", encoding="utf-8").write(s)
 PY2
 fi
 
+# Nom affiché sous l'icône du téléphone.
+sed -i.bak 's/android:label="carnet_credit"/android:label="Carnet"/' "$manifest" && rm -f "$manifest.bak"
+
+# Signature « release » pour Google Play : lit android/key.properties
+# (jamais dans git). Sans ce fichier, la version release reste signée avec la clé de debug.
+if ! grep -q 'keystoreProperties' "$gradle"; then
+  python3 - "$gradle" <<'PY3'
+import sys
+p = sys.argv[1]
+s = open(p, encoding="utf-8").read()
+s = "import java.io.FileInputStream\nimport java.util.Properties\n\n" + s
+charge = """
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+}
+
+android {"""
+s = s.replace("\nandroid {", charge, 1)
+configs = """    signingConfigs {
+        create("release") {
+            keyAlias = keystoreProperties["keyAlias"] as String?
+            keyPassword = keystoreProperties["keyPassword"] as String?
+            storeFile = keystoreProperties["storeFile"]?.let { file(it) }
+            storePassword = keystoreProperties["storePassword"] as String?
+        }
+    }
+
+    buildTypes {"""
+s = s.replace("    buildTypes {", configs, 1)
+s = s.replace('signingConfig = signingConfigs.getByName("debug")',
+              'signingConfig = signingConfigs.getByName(if (keystorePropertiesFile.exists()) "release" else "debug")', 1)
+open(p, "w", encoding="utf-8").write(s)
+PY3
+fi
+
 echo "--- Permissions du manifeste :"
 grep -n "uses-permission" "$manifest" || true
 
