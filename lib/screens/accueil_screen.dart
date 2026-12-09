@@ -6,6 +6,7 @@ import '../format.dart';
 import '../i18n.dart';
 import '../theme.dart';
 import '../widgets/bouton_langue.dart';
+import '../widgets/erreurs_sync.dart';
 import '../widgets/etat_sync.dart';
 import 'client_form.dart';
 import 'client_screen.dart';
@@ -31,7 +32,6 @@ class AccueilScreen extends StatefulWidget {
 class _AccueilScreenState extends State<AccueilScreen> {
   String _recherche = '';
   late final Stream _clients = db.watch(sqlSoldesClients, parameters: [widget.boutiqueId]);
-  late final Stream _erreurs = db.watch('SELECT COUNT(*) AS n FROM erreurs_sync');
 
   Future<void> _ajouterClient() async {
     final id = await afficherFormulaireClient(context, boutiqueId: widget.boutiqueId);
@@ -143,7 +143,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
                   ],
                 ),
               ),
-              _BandeauErreurs(stream: _erreurs),
+              const BandeauErreursSync(),
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: TextField(
@@ -218,36 +218,6 @@ class _LigneClient extends StatelessWidget {
           color: solde > 0 ? (enRetard ? rouge : encre) : Colors.black45,
         ),
       ),
-    );
-  }
-}
-
-/// Bandeau visible si le serveur a refusé des envois (droits, données invalides).
-class _BandeauErreurs extends StatelessWidget {
-  const _BandeauErreurs({required this.stream});
-
-  final Stream stream;
-
-  @override
-  Widget build(BuildContext context) {
-    return StreamBuilder(
-      stream: stream,
-      builder: (context, snap) {
-        final lignes = (snap.data as List?) ?? const [];
-        final n = lignes.isEmpty ? 0 : (lignes.first['n'] as int? ?? 0);
-        if (n == 0) return const SizedBox.shrink();
-        return MaterialBanner(
-          backgroundColor: rouge.withValues(alpha: 0.08),
-          leading: const Icon(Icons.error_outline, color: rouge),
-          content: Text(t('erreurs_sync').replaceAll('{n}', '$n')),
-          actions: [
-            TextButton(
-              onPressed: () => db.execute('DELETE FROM erreurs_sync'),
-              child: const Text('OK'),
-            ),
-          ],
-        );
-      },
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../db/database.dart';
 import '../i18n.dart';
 import '../widgets/bouton_langue.dart';
+import '../widgets/erreurs_sync.dart';
 
 /// Premier lancement : le patron crée sa boutique.
 /// Un employé voit un message lui demandant de se faire ajouter.
@@ -70,6 +71,8 @@ class _BoutiqueScreenState extends State<BoutiqueScreen> {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
+            // Un assistant désactivé arrive ici : il doit voir ce qui a été refusé.
+            const BandeauErreursSync(),
             TextField(
               controller: _nom,
               textCapitalization: TextCapitalization.words,

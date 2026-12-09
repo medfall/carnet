@@ -76,6 +76,8 @@ const schema = Schema([
   Table.localOnly('erreurs_sync', [
     Column.text('table_nom'),
     Column.text('ligne_id'),
+    Column.text('type_op'),
+    Column.text('client_nom'),
     Column.text('code'),
     Column.text('message'),
     Column.text('donnees'),

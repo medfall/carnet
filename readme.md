@@ -11,7 +11,7 @@ lib/
   db/requetes.dart           calcul des soldes (identique à la vue soldes_clients)
   screens/                   connexion, boutique, accueil, fiche client, saisie, équipe
   i18n.dart                  textes arabe / français et message de rappel
-supabase/migrations/         0001, 0002, 0003 (déjà appliquées sur carnet-credit)
+supabase/migrations/         0001 à 0003 appliquées sur carnet-credit, 0004 à appliquer
 powersync/sync-rules.yaml    qui reçoit quelles données
 .github/workflows/           compilation automatique de l'APK
 ```
@@ -32,7 +32,7 @@ Pas encore dans la V1 : le code PIN à l'ouverture, le chiffrement de la base lo
 
 ## 1. Supabase
 
-1. Les migrations 0001 à 0003 sont déjà appliquées sur le projet carnet-credit. Pour un autre projet, exécutez-les dans l'ordre dans **SQL Editor**.
+1. Les migrations 0001 à 0003 sont déjà appliquées sur le projet carnet-credit. La 0004 (refus d'archiver un client qui doit encore de l'argent) reste à exécuter dans **SQL Editor**. Pour un autre projet, exécutez-les toutes dans l'ordre.
 2. **Code par WhatsApp (réglage par défaut, `CANAL_CODE` = `whatsapp`) :**
    - Dans Twilio, ouvrez Messaging › Try it out › Send a WhatsApp message. Notez le numéro du bac à sable (Sandbox) et le message d'inscription « join xxx-yyy ».
    - Chaque testeur envoie ce message d'inscription depuis son WhatsApp au numéro du bac à sable, avant de se connecter.

@@ -84,6 +84,19 @@ const _textes = <String, Map<String, String>>{
     'fr': '{n} opération(s) refusée(s) par le serveur',
     'ar': '{n} عملية رفضها الخادم',
   },
+  'erreurs_voir': {'fr': 'Voir', 'ar': 'عرض'},
+  'erreurs_titre': {'fr': 'Envois refusés par le serveur', 'ar': 'عمليات رفضها الخادم'},
+  'erreurs_explication': {
+    'fr': 'Ces opérations n\'ont pas été enregistrées et ont été retirées du téléphone. Notez-les à nouveau si elles sont justes.',
+    'ar': 'هذه العمليات لم تُحفظ وأُزيلت من الهاتف. سجّلها من جديد إذا كانت صحيحة.',
+  },
+  'erreurs_compris': {'fr': 'J\'ai noté, effacer la liste', 'ar': 'فهمت، امسح القائمة'},
+  'raison_droits': {
+    'fr': 'accès refusé (compte désactivé ou action réservée au boutiquier)',
+    'ar': 'تم رفض الوصول (حساب موقوف أو عملية خاصة بصاحب المتجر)',
+  },
+  'raison_conflit': {'fr': 'en conflit avec une donnée existante', 'ar': 'تتعارض مع بيانات موجودة'},
+  'raison_donnee': {'fr': 'donnée refusée', 'ar': 'بيانات مرفوضة'},
   // Fiche client
   'solde': {'fr': 'Doit', 'ar': 'عليه'},
   'credit': {'fr': 'Crédit', 'ar': 'دين'},
@@ -111,6 +124,19 @@ const _textes = <String, Map<String, String>>{
   },
   'modifier_client': {'fr': 'Modifier le client', 'ar': 'تعديل الزبون'},
   'archiver': {'fr': 'Archiver', 'ar': 'أرشفة'},
+  'archiver_titre': {'fr': 'Archiver {nom} ?', 'ar': 'أرشفة {nom}؟'},
+  'archiver_detail': {
+    'fr': 'Le client disparaîtra de la liste. Son historique est conservé.',
+    'ar': 'سيختفي الزبون من القائمة. يبقى سجله محفوظاً.',
+  },
+  'archiver_solde_du': {
+    'fr': 'Impossible d\'archiver : ce client doit encore {montant}. Notez son paiement d\'abord.',
+    'ar': 'لا يمكن الأرشفة: على هذا الزبون {montant}. سجّل دفعه أولاً.',
+  },
+  'archiver_solde_negatif': {
+    'fr': 'Impossible d\'archiver : la boutique doit encore {montant} à ce client.',
+    'ar': 'لا يمكن الأرشفة: على المتجر {montant} لهذا الزبون.',
+  },
   // Saisie
   'montant': {'fr': 'Montant (MRU)', 'ar': 'المبلغ (أوقية)'},
   'description': {'fr': 'Ce qu\'il a pris (facultatif)', 'ar': 'ما أخذه (اختياري)'},
