@@ -10,18 +10,21 @@ import 'i18n.dart';
 import 'screens/accueil_screen.dart';
 import 'screens/boutique_screen.dart';
 import 'screens/connexion_screen.dart';
+import 'suivi_erreurs.dart';
 import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await chargerLangue();
-  if (!Config.estComplete) {
-    runApp(const _ConfigManquante());
-    return;
-  }
-  await Supabase.initialize(url: Config.supabaseUrl, anonKey: Config.supabaseAnonKey);
-  await ouvrirBase();
-  runApp(const CarnetApp());
+  await lancerAvecSuivi(() async {
+    await chargerLangue();
+    if (!Config.estComplete) {
+      runApp(const _ConfigManquante());
+      return;
+    }
+    await Supabase.initialize(url: Config.supabaseUrl, anonKey: Config.supabaseAnonKey);
+    await ouvrirBase();
+    runApp(const CarnetApp());
+  });
 }
 
 class CarnetApp extends StatelessWidget {

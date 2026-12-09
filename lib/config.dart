@@ -5,6 +5,9 @@ class Config {
   static const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
   static const powersyncUrl = String.fromEnvironment('POWERSYNC_URL');
 
+  /// Adresse Sentry (rapports de plantage). Vide en développement : rien n'est envoyé.
+  static const sentryDsn = String.fromEnvironment('SENTRY_DSN');
+
   /// Canal d'envoi du code de connexion : 'whatsapp' (par défaut) ou 'sms'.
   static const canalCode = String.fromEnvironment('CANAL_CODE', defaultValue: 'whatsapp');
   static bool get codeParWhatsapp => canalCode != 'sms';

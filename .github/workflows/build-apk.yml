@@ -1,6 +1,7 @@
 # Compile l'appli Android sur GitHub, sans rien installer sur votre ordinateur.
 # Réglages : Settings > Secrets and variables > Actions > New repository secret
 #   SUPABASE_URL, SUPABASE_ANON_KEY, POWERSYNC_URL
+#   SENTRY_DSN (facultatif : sans lui, aucun rapport de plantage n'est envoyé)
 # Puis : onglet Actions > « Compiler l'APK » > Run workflow.
 # Le fichier .apk se télécharge en bas de la page du run (Artifacts).
 name: Compiler l'APK
@@ -34,11 +35,12 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           POWERSYNC_URL: ${{ secrets.POWERSYNC_URL }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           CANAL_CODE: ${{ vars.CANAL_CODE || 'whatsapp' }}
         run: |
           python3 - <<'PY'
           import json, os
-          json.dump({k: os.environ[k] for k in ("SUPABASE_URL", "SUPABASE_ANON_KEY", "POWERSYNC_URL", "CANAL_CODE")},
+          json.dump({k: os.environ[k] for k in ("SUPABASE_URL", "SUPABASE_ANON_KEY", "POWERSYNC_URL", "CANAL_CODE", "SENTRY_DSN")},
                     open("env.json", "w"))
           PY
 
