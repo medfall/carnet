@@ -53,7 +53,7 @@ Pas encore dans la V1 : le code PIN à l'ouverture, le chiffrement de la base lo
 
 **Sans installer Flutter, avec GitHub :**
 1. Créez un dépôt **privé** sur GitHub et envoyez-y ce dossier.
-2. Dans Settings › Secrets and variables › Actions, ajoutez trois secrets : `SUPABASE_URL`, `SUPABASE_ANON_KEY` et `POWERSYNC_URL`.
+2. Dans Settings › Secrets and variables › Actions, ajoutez trois secrets : `SUPABASE_URL`, `SUPABASE_ANON_KEY` et `POWERSYNC_URL`. Ajoutez aussi `SENTRY_DSN` pour recevoir les plantages (voir section 4).
 3. Dans l'onglet Actions, choisissez **Compiler l'APK** › Run workflow.
 4. Une fois la compilation terminée, téléchargez `carnet-credit-apk` en bas de la page, puis installez l'`.apk` sur le téléphone.
 
@@ -65,7 +65,19 @@ flutter build apk --dart-define-from-file=env.json
 ```
 Sous Windows, lancez `setup.sh` depuis Git Bash, ou tapez les commandes du script une par une.
 
-## 4. Tests à faire
+## 4. Plantages (Sentry)
+
+L'appli envoie ses plantages à Sentry seulement si `SENTRY_DSN` est fourni à la compilation. Sans lui (développement, `env.json` local), rien n'est envoyé.
+
+Ce qui part : le type d'erreur, l'endroit dans le code, le modèle de téléphone et la version d'Android. Ce qui ne part pas : l'adresse IP, les captures d'écran, les `debugPrint`, l'utilisateur. Dans les messages d'erreur, toute suite de 3 chiffres ou plus (téléphones, montants, codes) est remplacée par `#`. Voir `lib/suivi_erreurs.dart`.
+
+Réglage :
+1. Créez un compte gratuit sur sentry.io, puis un projet de type **Flutter**.
+2. Copiez le **DSN** (Settings › Projects › votre projet › Client Keys (DSN)).
+3. Dans GitHub, ajoutez-le comme secret `SENTRY_DSN`, puis relancez la compilation.
+4. Dans Sentry, Settings › Security & Privacy : activez **Prevent Storing of IP Addresses** et laissez **Data Scrubber** activé.
+
+## 5. Tests à faire
 
 - [ ] Se connecter avec le code WhatsApp, créer la boutique, ajouter un client.
 - [ ] Noter un crédit **en mode avion** : il apparaît tout de suite, avec « 1 en attente d'envoi ».
