@@ -233,6 +233,116 @@ const _textes = <String, Map<String, String>>{
     'fr': 'L\'assistant installe l\'appli et se connecte avec ce numéro. Il voit tous les clients et leur historique, note des crédits et des paiements, ajoute des clients et envoie des rappels. Seul le boutiquier peut annuler une opération.',
     'ar': 'يثبت المساعد التطبيق ويدخل بهذا الرقم. يرى كل الزبائن وسجلهم، ويسجل الديون والمدفوعات، ويضيف زبائن ويرسل تذكيرات. صاحب المتجر وحده يمكنه إلغاء عملية.',
   },
+  // Abonnement
+  'abonnement': {'fr': 'Mon abonnement', 'ar': 'اشتراكي'},
+  'formule_gratuit': {'fr': 'Gratuit', 'ar': 'مجاني'},
+  'formule_pro': {'fr': 'Pro', 'ar': 'برو'},
+  'formule_commercant': {'fr': 'Commerçant', 'ar': 'تاجر'},
+  'formule_actuelle': {'fr': 'Votre formule', 'ar': 'باقتك الحالية'},
+  'valable_jusqu': {'fr': 'Valable jusqu\'au {date}', 'ar': 'صالحة حتى {date}'},
+  'sans_fin': {'fr': 'Sans date de fin', 'ar': 'بدون تاريخ انتهاء'},
+  'formule_grace': {
+    'fr': 'Terminée le {date}. Elle reste active encore {n} jour(s) : saisissez un nouveau code.',
+    'ar': 'انتهت في {date}. تبقى مفعّلة {n} يوم: أدخل رمزاً جديداً.',
+  },
+  'formule_expiree': {
+    'fr': 'Votre formule {formule} s\'est terminée le {date}. Vous êtes revenu à Gratuit. Rien n\'est effacé.',
+    'ar': 'انتهت باقة {formule} في {date}. عدت إلى المجانية. لم يُحذف شيء.',
+  },
+  'bandeau_fin_proche': {
+    'fr': 'Votre formule {formule} se termine dans {n} jour(s)',
+    'ar': 'باقة {formule} تنتهي بعد {n} يوم',
+  },
+  'bandeau_grace': {
+    'fr': 'Formule {formule} terminée : encore {n} jour(s) pour la renouveler',
+    'ar': 'انتهت باقة {formule}: بقي {n} يوم لتجديدها',
+  },
+  'bandeau_limite_proche': {
+    'fr': '{n} clients sur {max} avec la formule Gratuit',
+    'ar': '{n} زبون من {max} في الباقة المجانية',
+  },
+  'lancement': {'fr': 'Lancement gratuit', 'ar': 'إطلاق مجاني'},
+  'lancement_info': {
+    'fr': 'Pendant le lancement, tout est offert : clients illimités et jusqu\'à {n} téléphones.',
+    'ar': 'خلال فترة الإطلاق كل شيء مجاني: زبائن بلا حدود وحتى {n} هواتف.',
+  },
+  'lancement_jusqu': {'fr': 'Offert jusqu\'au {date}.', 'ar': 'مجاني حتى {date}.'},
+  'lancement_apres': {
+    'fr': 'Après le lancement, ces formules s\'appliqueront :',
+    'ar': 'بعد الإطلاق ستُطبق هذه الباقات:',
+  },
+  'utilisation': {'fr': 'Utilisation', 'ar': 'الاستخدام'},
+  'clients_utilises': {'fr': 'Clients', 'ar': 'الزبائن'},
+  'telephones_utilises': {'fr': 'Téléphones', 'ar': 'الهواتف'},
+  'sms_restants': {'fr': 'SMS restants', 'ar': 'رسائل SMS المتبقية'},
+  'illimite': {'fr': 'illimité', 'ar': 'غير محدود'},
+  'les_formules': {'fr': 'Les formules', 'ar': 'الباقات'},
+  'f_clients_max': {'fr': 'Jusqu\'à {n} clients', 'ar': 'حتى {n} زبون'},
+  'f_clients_illimites': {'fr': 'Clients illimités', 'ar': 'زبائن بلا حدود'},
+  'f_telephones_1': {'fr': '1 téléphone', 'ar': 'هاتف واحد'},
+  'f_telephones_n': {
+    'fr': '{n} téléphones (vous et {m} assistant(s))',
+    'ar': '{n} هواتف (أنت و{m} مساعد)',
+  },
+  'f_rappels_manuels': {
+    'fr': 'Rappels WhatsApp depuis votre téléphone',
+    'ar': 'تذكيرات واتساب من هاتفك',
+  },
+  'f_rappels_auto': {
+    'fr': '{n} rappels WhatsApp automatiques par mois (bientôt)',
+    'ar': '{n} تذكير واتساب تلقائي في الشهر (قريباً)',
+  },
+  'f_pdf': {'fr': 'Rapports et export PDF (bientôt)', 'ar': 'تقارير وتصدير PDF (قريباً)'},
+  'f_multi': {'fr': 'Plusieurs boutiques (bientôt)', 'ar': 'عدة متاجر (قريباً)'},
+  'f_sauvegarde': {'fr': 'Sauvegarde en ligne', 'ar': 'حفظ على الإنترنت'},
+  'comment_passer': {
+    'fr': 'Pour passer à Pro ou Commerçant, demandez un code d\'activation à BelTech ou à un agent, puis saisissez-le ici.',
+    'ar': 'للانتقال إلى برو أو تاجر، اطلب رمز تفعيل من بلتك أو من وكيل، ثم أدخله هنا.',
+  },
+  'j_ai_un_code': {'fr': 'J\'ai un code d\'activation', 'ar': 'لدي رمز تفعيل'},
+  'code_activation': {'fr': 'Code d\'activation', 'ar': 'رمز التفعيل'},
+  'code_info': {
+    'fr': 'Une connexion internet est nécessaire.',
+    'ar': 'يلزم اتصال بالإنترنت.',
+  },
+  'activer': {'fr': 'Activer', 'ar': 'تفعيل'},
+  'seul_patron_code': {
+    'fr': 'Seul le boutiquier peut saisir un code d\'activation.',
+    'ar': 'صاحب المتجر وحده يمكنه إدخال رمز التفعيل.',
+  },
+  'code_ok_formule': {
+    'fr': 'Formule {formule} activée jusqu\'au {date}.',
+    'ar': 'تم تفعيل باقة {formule} حتى {date}.',
+  },
+  'code_ok_sms': {'fr': '{n} SMS ajoutés.', 'ar': 'تمت إضافة {n} رسالة SMS.'},
+  'code_invalide': {
+    'fr': 'Ce code n\'existe pas. Vérifiez les lettres et les chiffres.',
+    'ar': 'هذا الرمز غير موجود. تحقق من الحروف والأرقام.',
+  },
+  'code_deja_utilise': {'fr': 'Ce code a déjà été utilisé.', 'ar': 'هذا الرمز استُعمل من قبل.'},
+  'code_trop_essais': {
+    'fr': 'Trop d\'essais. Réessayez dans une heure.',
+    'ar': 'محاولات كثيرة. حاول بعد ساعة.',
+  },
+  'code_reseau': {
+    'fr': 'Pas de connexion internet. Réessayez quand le réseau revient.',
+    'ar': 'لا يوجد اتصال بالإنترنت. حاول عند عودة الشبكة.',
+  },
+  'limite_clients': {
+    'fr': 'La formule Gratuit permet {n} clients. Passez à Pro pour en ajouter d\'autres. Vos clients actuels restent tous visibles.',
+    'ar': 'الباقة المجانية تسمح بـ {n} زبون. انتقل إلى برو لإضافة المزيد. يبقى كل زبائنك الحاليين ظاهرين.',
+  },
+  'limite_telephones': {
+    'fr': 'Votre formule permet {n} téléphone(s) actif(s). Passez à une formule supérieure pour ajouter un assistant.',
+    'ar': 'باقتك تسمح بـ {n} هاتف مفعّل. انتقل إلى باقة أعلى لإضافة مساعد.',
+  },
+  'limite_titre': {'fr': 'Limite atteinte', 'ar': 'تم بلوغ الحد'},
+  'voir_abonnement': {'fr': 'Voir mon abonnement', 'ar': 'عرض اشتراكي'},
+  'fermer': {'fr': 'Fermer', 'ar': 'إغلاق'},
+  'raison_limite': {
+    'fr': 'limite de la formule atteinte (voir Mon abonnement)',
+    'ar': 'تم بلوغ حد الباقة (انظر اشتراكي)',
+  },
 };
 
 /// Message de rappel WhatsApp dans la langue choisie.

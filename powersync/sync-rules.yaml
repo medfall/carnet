@@ -15,3 +15,10 @@ streams:
       - SELECT * FROM operations WHERE boutique_id IN (SELECT boutique_id FROM membres WHERE user_id = auth.user_id() AND actif = true)
       - SELECT * FROM rappels WHERE boutique_id IN (SELECT boutique_id FROM membres WHERE user_id = auth.user_id() AND actif = true)
       - SELECT * FROM paiements_entrants WHERE boutique_id IN (SELECT boutique_id FROM membres WHERE user_id = auth.user_id() AND actif = true)
+      - SELECT * FROM abonnements WHERE boutique_id IN (SELECT boutique_id FROM membres WHERE user_id = auth.user_id() AND actif = true)
+  # Ce que permet chaque formule (Gratuit, Pro, Commerçant) et le lancement gratuit : identiques pour tous.
+  formules:
+    auto_subscribe: true
+    queries:
+      - SELECT * FROM formules
+      - SELECT * FROM parametres

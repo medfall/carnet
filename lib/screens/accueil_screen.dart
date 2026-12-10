@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../abonnement.dart';
 import '../db/database.dart';
 import '../db/requetes.dart';
 import '../format.dart';
@@ -11,6 +12,7 @@ import '../widgets/bouton_langue.dart';
 import '../widgets/signature_beltech.dart';
 import '../widgets/erreurs_sync.dart';
 import '../widgets/etat_sync.dart';
+import 'abonnement_screen.dart';
 import 'client_form.dart';
 import 'client_screen.dart';
 import 'equipe_screen.dart';
@@ -70,8 +72,22 @@ class _AccueilScreenState extends State<AccueilScreen> {
     if (mounted) setState(() => _filtreRelance = true);
   }
   late final Stream _clients = db.watch(sqlSoldesClients, parameters: [widget.boutiqueId]);
+  late final Stream<Droits> _droits = suivreDroits(widget.boutiqueId);
 
   Future<void> _ajouterClient() async {
+    // Limite de la formule, vérifiée sur le téléphone (marche hors ligne).
+    final droits = await lireDroits(widget.boutiqueId);
+    final nb = await nbClientsActifs(widget.boutiqueId);
+    if (!mounted) return;
+    if (!droits.peutAjouterClient(nb)) {
+      await afficherLimiteAtteinte(
+        context,
+        message: t('limite_clients').replaceAll('{n}', '${droits.formule.maxClients}'),
+        boutiqueId: widget.boutiqueId,
+        estPatron: widget.estPatron,
+      );
+      return;
+    }
     final id = await afficherFormulaireClient(context, boutiqueId: widget.boutiqueId);
     if (id != null && mounted) _ouvrirClient(id);
   }
@@ -126,6 +142,9 @@ class _AccueilScreenState extends State<AccueilScreen> {
                 Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => const ReglagesScreen(),
                 ));
+              } else if (choix == 'abonnement') {
+                ouvrirAbonnement(context,
+                    boutiqueId: widget.boutiqueId, estPatron: widget.estPatron);
               } else if (choix == 'a_propos') {
                 afficherAPropos(context);
               } else if (choix == 'deconnexion') {
@@ -134,6 +153,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
             },
             itemBuilder: (_) => [
               if (widget.estPatron) PopupMenuItem(value: 'equipe', child: Text(t('equipe'))),
+              PopupMenuItem(value: 'abonnement', child: Text(t('abonnement'))),
               PopupMenuItem(value: 'rappels', child: Text(t('rappels'))),
               PopupMenuItem(value: 'a_propos', child: Text(t('a_propos'))),
               PopupMenuItem(value: 'deconnexion', child: Text(t('deconnexion'))),
@@ -202,6 +222,17 @@ class _AccueilScreenState extends State<AccueilScreen> {
                 ),
               ),
               const BandeauErreursSync(),
+              StreamBuilder<Droits>(
+                stream: _droits,
+                builder: (context, s) => s.data == null
+                    ? const SizedBox.shrink()
+                    : _BandeauAbonnement(
+                        droits: s.data!,
+                        nbClients: lignes.length,
+                        onTap: () => ouvrirAbonnement(context,
+                            boutiqueId: widget.boutiqueId, estPatron: widget.estPatron),
+                      ),
+              ),
               if (relances.isNotEmpty)
                 _BandeauRelance(
                   nb: relances.length,
@@ -297,6 +328,58 @@ class _BandeauRelance extends StatelessWidget {
               ),
               Text(actif ? t('tout_voir') : t('voir'),
                   style: const TextStyle(fontWeight: FontWeight.w600, color: rouge)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Fin de formule proche, délai de grâce, ou limite Gratuit presque atteinte.
+class _BandeauAbonnement extends StatelessWidget {
+  const _BandeauAbonnement({required this.droits, required this.nbClients, required this.onTap});
+
+  final Droits droits;
+  final int nbClients;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = droits;
+    final maintenant = DateTime.now();
+    final nom = nomFormule(d.formulePayee);
+    String? texte;
+    var alerte = false;
+    final jours = d.joursRestants(maintenant);
+    final max = d.formule.maxClients;
+    if (d.etat == EtatAbonnement.grace) {
+      alerte = true;
+      texte = t('bandeau_grace')
+          .replaceAll('{formule}', nom)
+          .replaceAll('{n}', '${d.joursGrace(maintenant)}');
+    } else if (d.etat == EtatAbonnement.actif && jours != null && jours <= 7) {
+      texte = t('bandeau_fin_proche').replaceAll('{formule}', nom).replaceAll('{n}', '$jours');
+    } else if (max != null && nbClients >= max - 5) {
+      alerte = nbClients >= max;
+      texte = t('bandeau_limite_proche')
+          .replaceAll('{n}', '$nbClients')
+          .replaceAll('{max}', '$max');
+    }
+    if (texte == null || d.lancement) return const SizedBox.shrink();
+    final couleur = alerte ? rouge : vert;
+    return Material(
+      color: couleur.withValues(alpha: 0.08),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(
+            children: [
+              Icon(Icons.workspace_premium_outlined, color: couleur),
+              const SizedBox(width: 12),
+              Expanded(child: Text(texte, style: TextStyle(color: couleur))),
+              Icon(Icons.chevron_right, color: couleur),
             ],
           ),
         ),
