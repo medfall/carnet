@@ -49,8 +49,11 @@ class _AccueilScreenState extends State<AccueilScreen> {
     rappelActif.addListener(_rafraichir);
     rappelHeure.addListener(_rafraichir);
     _surNotification();
-    demanderAutorisation();
   }
+
+  /// L'autorisation des notifications n'est demandée qu'au moment où elle sert :
+  /// la première fois qu'un client est à relancer (une fois par lancement).
+  static bool _autorisationDemandee = false;
 
   @override
   void dispose() {
@@ -71,7 +74,9 @@ class _AccueilScreenState extends State<AccueilScreen> {
     ouvrirRelances.value = false;
     if (mounted) setState(() => _filtreRelance = true);
   }
-  late final Stream _clients = db.watch(sqlSoldesClients, parameters: [widget.boutiqueId]);
+
+  late final Stream _clients =
+      db.watch(sqlSoldesClients, parameters: [widget.boutiqueId]);
   late final Stream<Droits> _droits = suivreDroits(widget.boutiqueId);
 
   Future<void> _ajouterClient() async {
@@ -82,13 +87,15 @@ class _AccueilScreenState extends State<AccueilScreen> {
     if (!droits.peutAjouterClient(nb)) {
       await afficherLimiteAtteinte(
         context,
-        message: t('limite_clients').replaceAll('{n}', '${droits.formule.maxClients}'),
+        message: t('limite_clients')
+            .replaceAll('{n}', '${droits.formule.maxClients}'),
         boutiqueId: widget.boutiqueId,
         estPatron: widget.estPatron,
       );
       return;
     }
-    final id = await afficherFormulaireClient(context, boutiqueId: widget.boutiqueId);
+    final id =
+        await afficherFormulaireClient(context, boutiqueId: widget.boutiqueId);
     if (id != null && mounted) _ouvrirClient(id);
   }
 
@@ -112,10 +119,13 @@ class _AccueilScreenState extends State<AccueilScreen> {
         builder: (ctx) => AlertDialog(
           content: Text(t('deconnexion_attente')),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('annuler'))),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(t('annuler'))),
             TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text(t('deconnecter_quand_meme'), style: const TextStyle(color: rouge)),
+              child: Text(t('deconnecter_quand_meme'),
+                  style: const TextStyle(color: rouge)),
             ),
           ],
         ),
@@ -152,11 +162,13 @@ class _AccueilScreenState extends State<AccueilScreen> {
               }
             },
             itemBuilder: (_) => [
-              if (widget.estPatron) PopupMenuItem(value: 'equipe', child: Text(t('equipe'))),
+              if (widget.estPatron)
+                PopupMenuItem(value: 'equipe', child: Text(t('equipe'))),
               PopupMenuItem(value: 'abonnement', child: Text(t('abonnement'))),
               PopupMenuItem(value: 'rappels', child: Text(t('rappels'))),
               PopupMenuItem(value: 'a_propos', child: Text(t('a_propos'))),
-              PopupMenuItem(value: 'deconnexion', child: Text(t('deconnexion'))),
+              PopupMenuItem(
+                  value: 'deconnexion', child: Text(t('deconnexion'))),
             ],
           ),
         ],
@@ -180,14 +192,23 @@ class _AccueilScreenState extends State<AccueilScreen> {
             }
           }
           final seuil = seuilRetard.value;
-          final relances = lignes.where((l) => _estARelancer(l, seuil)).toList();
+          final relances =
+              lignes.where((l) => _estARelancer(l, seuil)).toList();
           var montantRelance = 0;
           for (final l in relances) {
             montantRelance += l['solde'] as int? ?? 0;
           }
           if (snap.hasData) {
-            WidgetsBinding.instance.addPostFrameCallback((_) => mettreAJourRappel(
-                nbClients: relances.length, montant: montantRelance));
+            WidgetsBinding.instance.addPostFrameCallback((_) async {
+              if (relances.isNotEmpty &&
+                  rappelActif.value &&
+                  !_autorisationDemandee) {
+                _autorisationDemandee = true;
+                await demanderAutorisation();
+              }
+              await mettreAJourRappel(
+                  nbClients: relances.length, montant: montantRelance);
+            });
           }
           final filtrer = _filtreRelance && relances.isNotEmpty;
           final base = filtrer ? relances : lignes;
@@ -211,11 +232,14 @@ class _AccueilScreenState extends State<AccueilScreen> {
                   children: [
                     const EtatSync(),
                     const SizedBox(height: 12),
-                    Text(t('total_du'), style: const TextStyle(color: Colors.white70)),
+                    Text(t('total_du'),
+                        style: const TextStyle(color: Colors.white70)),
                     Text(mru(total),
                         textDirection: TextDirection.ltr,
                         style: const TextStyle(
-                            color: Colors.white, fontSize: 34, fontWeight: FontWeight.w700)),
+                            color: Colors.white,
+                            fontSize: 34,
+                            fontWeight: FontWeight.w700)),
                     Text('$nbCredit ${t('clients_credit')}',
                         style: const TextStyle(color: Colors.white70)),
                   ],
@@ -229,8 +253,11 @@ class _AccueilScreenState extends State<AccueilScreen> {
                     : _BandeauAbonnement(
                         droits: s.data!,
                         nbClients: lignes.length,
+                        // Un seul bandeau à la fois : la relance passe avant une simple info.
+                        urgentSeulement: relances.isNotEmpty,
                         onTap: () => ouvrirAbonnement(context,
-                            boutiqueId: widget.boutiqueId, estPatron: widget.estPatron),
+                            boutiqueId: widget.boutiqueId,
+                            estPatron: widget.estPatron),
                       ),
               ),
               if (relances.isNotEmpty)
@@ -240,23 +267,26 @@ class _AccueilScreenState extends State<AccueilScreen> {
                   actif: filtrer,
                   onTap: () => setState(() => _filtreRelance = !filtrer),
                 ),
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: TextField(
-                  decoration: InputDecoration(
-                    hintText: t('rechercher'),
-                    prefixIcon: const Icon(Icons.search),
-                    isDense: true,
+              // La recherche n'apparaît que lorsque la liste devient longue.
+              if (lignes.length >= _seuilRecherche || _recherche.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: TextField(
+                    decoration: InputDecoration(
+                      hintText: t('rechercher'),
+                      prefixIcon: const Icon(Icons.search),
+                      isDense: true,
+                    ),
+                    onChanged: (v) => setState(() => _recherche = v),
                   ),
-                  onChanged: (v) => setState(() => _recherche = v),
                 ),
-              ),
               Expanded(
                 child: visibles.isEmpty
                     ? Center(
                         child: Padding(
                           padding: const EdgeInsets.all(32),
-                          child: Text(t('aucun_client'), textAlign: TextAlign.center),
+                          child: Text(t('aucun_client'),
+                              textAlign: TextAlign.center),
                         ),
                       )
                     : ListView.separated(
@@ -266,7 +296,8 @@ class _AccueilScreenState extends State<AccueilScreen> {
                         itemBuilder: (context, i) => _LigneClient(
                           ligne: visibles[i],
                           seuil: seuil,
-                          onTap: () => _ouvrirClient(visibles[i]['id'] as String),
+                          onTap: () =>
+                              _ouvrirClient(visibles[i]['id'] as String),
                         ),
                       ),
               ),
@@ -277,6 +308,9 @@ class _AccueilScreenState extends State<AccueilScreen> {
     );
   }
 }
+
+/// Nombre de clients à partir duquel la barre de recherche s'affiche.
+const _seuilRecherche = 10;
 
 /// Jours sans paiement : depuis le dernier paiement, sinon depuis le dernier crédit.
 int? _joursSansPaiement(dynamic l) =>
@@ -307,7 +341,8 @@ class _BandeauRelance extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: actif ? rouge.withValues(alpha: 0.14) : rouge.withValues(alpha: 0.06),
+      color:
+          actif ? rouge.withValues(alpha: 0.14) : rouge.withValues(alpha: 0.06),
       child: InkWell(
         onTap: onTap,
         child: Padding(
@@ -321,13 +356,15 @@ class _BandeauRelance extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(t('a_relancer').replaceAll('{n}', '$nb'),
-                        style: const TextStyle(fontWeight: FontWeight.w700, color: rouge)),
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w700, color: rouge)),
                     Text(mru(montant), textDirection: TextDirection.ltr),
                   ],
                 ),
               ),
               Text(actif ? t('tout_voir') : t('voir'),
-                  style: const TextStyle(fontWeight: FontWeight.w600, color: rouge)),
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w600, color: rouge)),
             ],
           ),
         ),
@@ -338,10 +375,18 @@ class _BandeauRelance extends StatelessWidget {
 
 /// Fin de formule proche, délai de grâce, ou limite Gratuit presque atteinte.
 class _BandeauAbonnement extends StatelessWidget {
-  const _BandeauAbonnement({required this.droits, required this.nbClients, required this.onTap});
+  const _BandeauAbonnement({
+    required this.droits,
+    required this.nbClients,
+    required this.urgentSeulement,
+    required this.onTap,
+  });
 
   final Droits droits;
   final int nbClients;
+
+  /// Vrai quand un autre bandeau est déjà affiché : seules les alertes passent.
+  final bool urgentSeulement;
   final VoidCallback onTap;
 
   @override
@@ -359,14 +404,18 @@ class _BandeauAbonnement extends StatelessWidget {
           .replaceAll('{formule}', nom)
           .replaceAll('{n}', '${d.joursGrace(maintenant)}');
     } else if (d.etat == EtatAbonnement.actif && jours != null && jours <= 7) {
-      texte = t('bandeau_fin_proche').replaceAll('{formule}', nom).replaceAll('{n}', '$jours');
+      texte = t('bandeau_fin_proche')
+          .replaceAll('{formule}', nom)
+          .replaceAll('{n}', '$jours');
     } else if (max != null && nbClients >= max - 5) {
       alerte = nbClients >= max;
       texte = t('bandeau_limite_proche')
           .replaceAll('{n}', '$nbClients')
           .replaceAll('{max}', '$max');
     }
-    if (texte == null || d.lancement) return const SizedBox.shrink();
+    if (texte == null || d.lancement || (urgentSeulement && !alerte)) {
+      return const SizedBox.shrink();
+    }
     final couleur = alerte ? rouge : vert;
     return Material(
       color: couleur.withValues(alpha: 0.08),
@@ -389,7 +438,8 @@ class _BandeauAbonnement extends StatelessWidget {
 }
 
 class _LigneClient extends StatelessWidget {
-  const _LigneClient({required this.ligne, required this.seuil, required this.onTap});
+  const _LigneClient(
+      {required this.ligne, required this.seuil, required this.onTap});
 
   final dynamic ligne;
   final int seuil;
@@ -403,18 +453,23 @@ class _LigneClient extends StatelessWidget {
     final enRetard = solde > 0 && jours != null && jours >= seuil;
     String sousTitre = afficherTelephone(ligne['telephone'] as String?);
     if (solde > 0 && jours != null) {
-      final quand = jours == 0 ? t('aujourdhui') : t('il_y_a_jours').replaceAll('{n}', '$jours');
+      final quand = jours == 0
+          ? t('aujourdhui')
+          : t('il_y_a_jours').replaceAll('{n}', '$jours');
       sousTitre = sousTitre.isEmpty ? quand : '$sousTitre · $quand';
     }
     return ListTile(
       onTap: onTap,
       minVerticalPadding: 12,
       leading: CircleAvatar(
-        backgroundColor: enRetard ? rouge.withValues(alpha: 0.12) : vert.withValues(alpha: 0.12),
+        backgroundColor: enRetard
+            ? rouge.withValues(alpha: 0.12)
+            : vert.withValues(alpha: 0.12),
         foregroundColor: enRetard ? rouge : vert,
         child: Text(nom.isEmpty ? '?' : nom.characters.first.toUpperCase()),
       ),
-      title: Text(nom, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+      title: Text(nom,
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
       subtitle: sousTitre.isEmpty ? null : Text(sousTitre),
       trailing: Text(
         solde > 0 ? mru(solde) : t('solde_nul'),

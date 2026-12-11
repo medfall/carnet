@@ -39,6 +39,10 @@ const _textes = <String, Map<String, String>>{
   'code_whatsapp': {'fr': 'Code reçu sur WhatsApp', 'ar': 'الرمز المستلم على واتساب'},
   'valider': {'fr': 'Valider', 'ar': 'تأكيد'},
   'changer_numero': {'fr': 'Changer de numéro', 'ar': 'تغيير الرقم'},
+  'erreur_envoi_code': {
+    'fr': 'Le code n\'a pas pu être envoyé. Vérifiez le réseau et le numéro, puis réessayez.',
+    'ar': 'تعذر إرسال الرمز. تحقق من الشبكة والرقم ثم حاول مرة أخرى.',
+  },
   'erreur_reseau': {
     'fr': 'Pas de réseau ou code incorrect. Réessayez.',
     'ar': 'لا توجد شبكة أو الرمز غير صحيح. حاول مرة أخرى.',
@@ -51,8 +55,8 @@ const _textes = <String, Map<String, String>>{
   // Boutique
   'creer_boutique': {'fr': 'Créer ma boutique', 'ar': 'إنشاء متجري'},
   'nom_boutique': {'fr': 'Nom de la boutique', 'ar': 'اسم المتجر'},
-  'quartier': {'fr': 'Quartier (facultatif)', 'ar': 'الحي (اختياري)'},
   'creer': {'fr': 'Créer', 'ar': 'إنشاء'},
+  'je_suis_assistant': {'fr': 'Je suis assistant d\'un boutiquier', 'ar': 'أنا مساعد لصاحب متجر'},
   'employe_info': {
     'fr': 'Vous êtes assistant ? Demandez au boutiquier de vous ajouter avec ce numéro, puis touchez « Actualiser ». Si votre accès a été désactivé, seul le boutiquier peut le réactiver.',
     'ar': 'هل أنت مساعد؟ اطلب من صاحب المتجر إضافتك بهذا الرقم ثم اضغط « تحديث ». إذا أُوقف حسابك فصاحب المتجر وحده يمكنه إعادة تفعيله.',
@@ -72,7 +76,7 @@ const _textes = <String, Map<String, String>>{
   'plafond': {'fr': 'Crédit maximum (facultatif, MRU)', 'ar': 'الحد الأقصى للدين (اختياري، أوقية)'},
   'annuler': {'fr': 'Annuler', 'ar': 'إلغاء'},
   // Rappels au boutiquier
-  'rappels': {'fr': 'Rappels', 'ar': 'التذكيرات'},
+  'rappels': {'fr': 'Alerte des retards', 'ar': 'تنبيه المتأخرين'},
   'a_relancer': {'fr': '{n} client(s) à relancer', 'ar': '{n} زبون للتذكير'},
   'voir': {'fr': 'Voir', 'ar': 'عرض'},
   'tout_voir': {'fr': 'Tout voir', 'ar': 'عرض الكل'},
@@ -163,6 +167,8 @@ const _textes = <String, Map<String, String>>{
     'fr': 'Ajoutez le numéro du client pour lui envoyer un rappel.',
     'ar': 'أضف رقم الزبون لإرسال تذكير.',
   },
+  'ajouter_numero': {'fr': 'Ajouter', 'ar': 'إضافة'},
+  'autre_langue': {'fr': 'Envoyer en arabe', 'ar': 'أرسل بالفرنسية'},
   'whatsapp_impossible': {'fr': 'Impossible d\'ouvrir WhatsApp.', 'ar': 'تعذر فتح واتساب.'},
   'historique': {'fr': 'Historique', 'ar': 'السجل'},
   'aucune_operation': {'fr': 'Aucune opération.', 'ar': 'لا توجد عمليات.'},
@@ -200,6 +206,7 @@ const _textes = <String, Map<String, String>>{
   'bankily': {'fr': 'Bankily', 'ar': 'بنكيلي'},
   'masrvi': {'fr': 'Masrvi', 'ar': 'مصرفي'},
   'sedad': {'fr': 'Sedad', 'ar': 'سداد'},
+  'tout_paye': {'fr': 'Tout payé', 'ar': 'دفع الكل'},
   'noter_credit': {'fr': 'Noter le crédit', 'ar': 'تسجيل الدين'},
   'noter_paiement': {'fr': 'Noter le paiement', 'ar': 'تسجيل الدفع'},
   'plafond_depasse': {

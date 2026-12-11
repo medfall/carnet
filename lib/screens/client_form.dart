@@ -124,15 +124,18 @@ class _FormulaireClientState extends State<_FormulaireClient> {
                 errorText: _erreurTel,
               ),
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _plafond,
-              keyboardType: TextInputType.number,
-              textDirection: TextDirection.ltr,
-              decoration: InputDecoration(
-                labelText: t('plafond'),
+            // Le plafond n'est proposé qu'en modification : à la création, nom et téléphone suffisent.
+            if (widget.clientId != null) ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: _plafond,
+                keyboardType: TextInputType.number,
+                textDirection: TextDirection.ltr,
+                decoration: InputDecoration(
+                  labelText: t('plafond'),
+                ),
               ),
-            ),
+            ],
             const SizedBox(height: 20),
             FilledButton(onPressed: _enregistrer, child: Text(t('enregistrer'))),
           ],

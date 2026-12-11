@@ -49,33 +49,18 @@ class _ClientScreenState extends State<ClientScreen> {
     ));
   }
 
-  Future<void> _rappel(Map client) async {
+  /// Envoie le rappel dans la langue de l'appli, sauf si [autreLangue] est demandé.
+  Future<void> _rappel(Map client, {bool autreLangue = false}) async {
     final tel = client['telephone'] as String?;
     if (tel == null || tel.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('pas_de_telephone'))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(t('pas_de_telephone')),
+        action: SnackBarAction(label: t('ajouter_numero'), onPressed: () => _modifier(client)),
+      ));
       return;
     }
-    final langueMessage = await showModalBottomSheet<String>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.chat),
-              title: const Text('عربي'),
-              onTap: () => Navigator.pop(ctx, 'ar'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.chat),
-              title: const Text('Français'),
-              onTap: () => Navigator.pop(ctx, 'fr'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (langueMessage == null) return;
+    final autre = langue.value == 'ar' ? 'fr' : 'ar';
+    final langueMessage = autreLangue ? autre : langue.value;
     final texte = messageRappel(
       langueMessage: langueMessage,
       client: client['nom'] as String? ?? '',
@@ -272,10 +257,22 @@ class _ClientScreenState extends State<ClientScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                child: OutlinedButton.icon(
-                  onPressed: () => _rappel(client),
-                  icon: const Icon(Icons.send_outlined),
-                  label: Text(t('rappel_whatsapp')),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _rappel(client),
+                        icon: const Icon(Icons.send_outlined),
+                        label: Text(t('rappel_whatsapp')),
+                      ),
+                    ),
+                    // Rare : le client lit l'autre langue.
+                    IconButton(
+                      tooltip: t('autre_langue'),
+                      icon: const Icon(Icons.translate),
+                      onPressed: () => _rappel(client, autreLangue: true),
+                    ),
+                  ],
                 ),
               ),
               Padding(
@@ -296,7 +293,7 @@ class _ClientScreenState extends State<ClientScreen> {
                       separatorBuilder: (_, __) => const Divider(height: 1),
                       itemBuilder: (context, i) => _LigneOperation(
                         op: Map.of(ops[i] as Map),
-                        onLongPress: (op) => _annuler(op),
+                        onAnnuler: (op) => _annuler(op),
                       ),
                     );
                   },
@@ -311,10 +308,10 @@ class _ClientScreenState extends State<ClientScreen> {
 }
 
 class _LigneOperation extends StatelessWidget {
-  const _LigneOperation({required this.op, required this.onLongPress});
+  const _LigneOperation({required this.op, required this.onAnnuler});
 
   final Map op;
-  final void Function(Map op) onLongPress;
+  final void Function(Map op) onAnnuler;
 
   @override
   Widget build(BuildContext context) {
@@ -351,7 +348,9 @@ class _LigneOperation extends StatelessWidget {
 
     final peutAnnuler = type != 'annulation' && !annulee;
     return ListTile(
-      onLongPress: peutAnnuler ? () => onLongPress(op) : null,
+      // Un simple toucher propose l'annulation (avec confirmation).
+      onTap: peutAnnuler ? () => onAnnuler(op) : null,
+      onLongPress: peutAnnuler ? () => onAnnuler(op) : null,
       leading: Icon(icone, color: couleur),
       title: Text(
         [t(type), if (description != null && description.isNotEmpty) description].join(' · '),

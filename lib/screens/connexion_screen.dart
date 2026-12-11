@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config.dart';
@@ -48,7 +49,9 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
       setState(() => _telephone = tel);
     } catch (e) {
       debugPrint('signInWithOtp : $e');
-      setState(() => _erreur = '${t('erreur_reseau')}\n\n$e');
+      // Le détail technique part dans Sentry ; le boutiquier voit un message simple.
+      Sentry.captureException(e);
+      setState(() => _erreur = t('erreur_envoi_code'));
     } finally {
       if (mounted) setState(() => _occupe = false);
     }
@@ -66,7 +69,8 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
       // L'écran change tout seul quand la session arrive (voir main.dart).
     } catch (e) {
       debugPrint('verifyOTP : $e');
-      if (mounted) setState(() => _erreur = '${t('erreur_reseau')}\n\n$e');
+      Sentry.captureException(e);
+      if (mounted) setState(() => _erreur = t('erreur_reseau'));
     } finally {
       if (mounted) setState(() => _occupe = false);
     }
