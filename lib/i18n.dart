@@ -168,7 +168,6 @@ const _textes = <String, Map<String, String>>{
     'ar': 'أضف رقم الزبون لإرسال تذكير.',
   },
   'ajouter_numero': {'fr': 'Ajouter', 'ar': 'إضافة'},
-  'autre_langue': {'fr': 'Envoyer en arabe', 'ar': 'أرسل بالفرنسية'},
   'whatsapp_impossible': {'fr': 'Impossible d\'ouvrir WhatsApp.', 'ar': 'تعذر فتح واتساب.'},
   'historique': {'fr': 'Historique', 'ar': 'السجل'},
   'aucune_operation': {'fr': 'Aucune opération.', 'ar': 'لا توجد عمليات.'},
