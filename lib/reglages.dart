@@ -53,3 +53,40 @@ bool aRelancer({
   if (solde <= 0 || joursSansPaiement == null || joursSansPaiement < seuil) return false;
   return joursDepuisRappel == null || joursDepuisRappel >= delaiEntreRelances;
 }
+
+/// Ce qu'il faut savoir d'un client pour prévoir ses relances.
+class SituationClient {
+  const SituationClient({
+    required this.solde,
+    required this.joursSansPaiement,
+    required this.joursDepuisRappel,
+  });
+
+  final int solde;
+  final int? joursSansPaiement;
+  final int? joursDepuisRappel;
+}
+
+/// Clients à relancer un jour donné : leur nombre et ce qu'ils doivent.
+typedef Prevision = ({int nb, int montant});
+
+/// Prévoit les relances dans [dans] jours, si rien ne change d'ici là
+/// (pas de paiement, pas de nouveau rappel). Sert à programmer les alertes
+/// à l'avance, pour qu'elles restent justes même appli fermée.
+Prevision prevoirRelances(List<SituationClient> clients, {required int seuil, required int dans}) {
+  var nb = 0;
+  var montant = 0;
+  for (final c in clients) {
+    final aRelancerCeJour = aRelancer(
+      solde: c.solde,
+      joursSansPaiement: c.joursSansPaiement == null ? null : c.joursSansPaiement! + dans,
+      joursDepuisRappel: c.joursDepuisRappel == null ? null : c.joursDepuisRappel! + dans,
+      seuil: seuil,
+    );
+    if (aRelancerCeJour) {
+      nb++;
+      montant += c.solde;
+    }
+  }
+  return (nb: nb, montant: montant);
+}
