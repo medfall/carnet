@@ -12,6 +12,8 @@ import 'reglages.dart';
 /// Le contenu est recalculé à chaque changement des données ou des réglages.
 
 final _plugin = FlutterLocalNotificationsPlugin();
+
+/// Ancienne alerte quotidienne répétée (versions précédentes) : annulée au passage.
 const _idRappel = 1;
 const _payloadRelance = 'relancer';
 
@@ -66,46 +68,68 @@ Future<void> demanderAutorisation() async {
       ?.requestPermissions(alert: true, badge: true, sound: true);
 }
 
-/// Planifie (ou annule) le rappel quotidien selon le nombre de clients à relancer.
-Future<void> mettreAJourRappel({required int nbClients, required int montant}) async {
+/// Nombre de jours d'alertes programmées à l'avance.
+const joursProgrammes = 14;
+
+/// Identifiants des alertes : une par jour, à partir de celui-ci.
+const _idPremierJour = 100;
+
+/// Programme les alertes des [joursProgrammes] prochains jours, chacune avec
+/// les clients qui seront en retard ce jour-là. Même si l'appli reste fermée,
+/// le boutiquier reçoit chaque jour une alerte juste (ou rien si personne n'est en retard).
+Future<void> mettreAJourRappel(List<SituationClient> clients) async {
   if (!_pret) return;
-  final actif = rappelActif.value && nbClients > 0;
-  final cle = actif
-      ? '$nbClients|$montant|${rappelHeure.value}:${rappelMinute.value}|${langue.value}'
-      : 'aucun';
+  final maintenant = tz.TZDateTime.now(tz.local);
+  var premier = tz.TZDateTime(tz.local, maintenant.year, maintenant.month, maintenant.day,
+      rappelHeure.value, rappelMinute.value);
+  // L'heure est passée aujourd'hui : on commence demain.
+  final decalage = premier.isAfter(maintenant) ? 0 : 1;
+  premier = premier.add(Duration(days: decalage));
+
+  final alertes = <(tz.TZDateTime, Prevision)>[];
+  if (rappelActif.value) {
+    for (var i = 0; i < joursProgrammes; i++) {
+      final p = prevoirRelances(clients, seuil: seuilRetard.value, dans: i + decalage);
+      if (p.nb > 0) alertes.add((premier.add(Duration(days: i)), p));
+    }
+  }
+  final cle = '${premier.toIso8601String()}|${langue.value}|'
+      '${alertes.map((a) => '${a.$2.nb}:${a.$2.montant}').join(',')}';
   if (cle == _dernierePlanification) return;
   _dernierePlanification = cle;
 
-  await _plugin.cancel(id: _idRappel);
-  if (!actif) return;
-
-  final maintenant = tz.TZDateTime.now(tz.local);
-  var quand = tz.TZDateTime(tz.local, maintenant.year, maintenant.month, maintenant.day,
-      rappelHeure.value, rappelMinute.value);
-  if (!quand.isAfter(maintenant)) quand = quand.add(const Duration(days: 1));
-
-  await _plugin.zonedSchedule(
-    id: _idRappel,
-    title: t('notif_titre').replaceAll('{n}', '$nbClients'),
-    body: t('notif_texte').replaceAll('{montant}', mru(montant)),
-    scheduledDate: quand,
-    notificationDetails: NotificationDetails(
-      android: AndroidNotificationDetails(
-        'rappels_clients',
-        t('notif_canal'),
-        channelDescription: t('notif_canal_info'),
-        importance: Importance.defaultImportance,
+  await _toutAnnuler();
+  for (final (quand, p) in alertes) {
+    await _plugin.zonedSchedule(
+      id: _idPremierJour + quand.difference(premier).inDays,
+      title: t('notif_titre').replaceAll('{n}', '${p.nb}'),
+      body: t('notif_texte').replaceAll('{montant}', mru(p.montant)),
+      scheduledDate: quand,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          'rappels_clients',
+          t('notif_canal'),
+          channelDescription: t('notif_canal_info'),
+          importance: Importance.defaultImportance,
+        ),
+        iOS: const DarwinNotificationDetails(),
       ),
-      iOS: const DarwinNotificationDetails(),
-    ),
-    androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-    matchDateTimeComponents: DateTimeComponents.time,
-    payload: _payloadRelance,
-  );
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      payload: _payloadRelance,
+    );
+  }
+}
+
+/// Annule toutes les alertes, y compris l'ancienne alerte répétée (id 1).
+Future<void> _toutAnnuler() async {
+  await _plugin.cancel(id: _idRappel);
+  for (var i = 0; i < joursProgrammes; i++) {
+    await _plugin.cancel(id: _idPremierJour + i);
+  }
 }
 
 /// À la déconnexion : plus de rappel.
 Future<void> annulerRappel() async {
   _dernierePlanification = null;
-  if (_pret) await _plugin.cancel(id: _idRappel);
+  if (_pret) await _toutAnnuler();
 }
