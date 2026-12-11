@@ -16,13 +16,14 @@ class BoutiqueScreen extends StatefulWidget {
 
 class _BoutiqueScreenState extends State<BoutiqueScreen> {
   final _nom = TextEditingController();
-  final _quartier = TextEditingController();
   bool _occupe = false;
+
+  /// Le message pour les assistants reste replié : la plupart des gens sont patrons.
+  bool _voirAssistant = false;
 
   @override
   void dispose() {
     _nom.dispose();
-    _quartier.dispose();
     super.dispose();
   }
 
@@ -37,7 +38,7 @@ class _BoutiqueScreenState extends State<BoutiqueScreen> {
       [
         nouvelId(),
         nom,
-        _quartier.text.trim().isEmpty ? null : _quartier.text.trim(),
+        null, // quartier : plus demandé au démarrage
         langue.value,
         'gratuit',
         utilisateurId,
@@ -75,23 +76,27 @@ class _BoutiqueScreenState extends State<BoutiqueScreen> {
             const BandeauErreursSync(),
             TextField(
               controller: _nom,
+              autofocus: true,
               textCapitalization: TextCapitalization.words,
               decoration: InputDecoration(labelText: t('nom_boutique')),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _quartier,
-              textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(labelText: t('quartier')),
+              onSubmitted: (_) => _creer(),
             ),
             const SizedBox(height: 24),
             FilledButton(onPressed: _occupe ? null : _creer, child: Text(t('creer'))),
             const SizedBox(height: 40),
-            const Divider(),
-            const SizedBox(height: 16),
-            Text(t('employe_info'), textAlign: TextAlign.center),
-            const SizedBox(height: 8),
-            OutlinedButton(onPressed: _occupe ? null : _actualiser, child: Text(t('actualiser'))),
+            if (!_voirAssistant)
+              TextButton(
+                onPressed: () => setState(() => _voirAssistant = true),
+                child: Text(t('je_suis_assistant')),
+              )
+            else ...[
+              const Divider(),
+              const SizedBox(height: 16),
+              Text(t('employe_info'), textAlign: TextAlign.center),
+              const SizedBox(height: 8),
+              OutlinedButton(
+                  onPressed: _occupe ? null : _actualiser, child: Text(t('actualiser'))),
+            ],
           ],
         ),
       ),

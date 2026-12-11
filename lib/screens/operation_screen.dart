@@ -139,6 +139,19 @@ class _OperationScreenState extends State<OperationScreen> {
                     ),
             ),
             const Spacer(),
+            // Cas le plus courant : le client règle tout ce qu'il doit.
+            if (!_estCredit && widget.soldeActuel > 0)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () => setState(() => _chiffres = '${widget.soldeActuel}'),
+                    icon: const Icon(Icons.done_all),
+                    label: Text('${t('tout_paye')} · ${mru(widget.soldeActuel)}'),
+                  ),
+                ),
+              ),
             _Pave(onTouche: _touche),
             Padding(
               padding: const EdgeInsets.all(16),

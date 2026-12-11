@@ -76,7 +76,7 @@ class _AiguillageState extends State<_Aiguillage> with WidgetsBindingObserver {
   DateTime? _miseEnFond;
 
   /// Au-delà de ce délai en arrière-plan, l'appli redemande le code.
-  static const _delaiVerrou = Duration(minutes: 1);
+  static const _delaiVerrou = Duration(minutes: 5);
 
   @override
   void initState() {
