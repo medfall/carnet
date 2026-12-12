@@ -349,6 +349,25 @@ const _textes = <String, Map<String, String>>{
     'fr': 'limite de la formule atteinte (voir Mon abonnement)',
     'ar': 'تم بلوغ حد الباقة (انظر اشتراكي)',
   },
+  'supprimer_compte': {'fr': 'Supprimer mon compte', 'ar': 'حذف حسابي'},
+  'continuer': {'fr': 'Continuer', 'ar': 'متابعة'},
+  'supprimer_compte_patron': {
+    'fr': 'Votre boutique et tout son carnet (clients, crédits, paiements, équipe) seront effacés pour tout le monde, y compris sur les téléphones de vos assistants. Cela ne peut pas être annulé.',
+    'ar': 'سيُحذف دكانك وكل دفتره (الزبائن، الديون، الدفعات، الفريق) عند الجميع، بما في ذلك هواتف مساعديك. لا يمكن التراجع عن ذلك.',
+  },
+  'supprimer_compte_assistant': {
+    'fr': 'Votre compte sera effacé et vous n\'aurez plus accès à la boutique. Les opérations que vous avez notées restent dans le carnet de la boutique.',
+    'ar': 'سيُحذف حسابك ولن تتمكن من دخول الدكان. العمليات التي سجّلتها تبقى في دفتر الدكان.',
+  },
+  'supprimer_compte_dernier': {
+    'fr': 'Dernière confirmation : supprimer définitivement votre compte ? Il faut du réseau.',
+    'ar': 'تأكيد أخير: حذف حسابك نهائياً؟ يلزم الاتصال بالشبكة.',
+  },
+  'supprimer_definitivement': {'fr': 'Supprimer définitivement', 'ar': 'حذف نهائياً'},
+  'supprimer_compte_erreur': {
+    'fr': 'La suppression a échoué. Vérifiez le réseau et réessayez.',
+    'ar': 'تعذّر الحذف. تحقق من الشبكة وحاول مرة أخرى.',
+  },
 };
 
 /// Message de rappel WhatsApp dans la langue choisie.

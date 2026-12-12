@@ -17,6 +17,7 @@ import 'client_form.dart';
 import 'client_screen.dart';
 import 'equipe_screen.dart';
 import 'reglages_screen.dart';
+import 'supprimer_compte.dart';
 
 /// Écran principal : qui me doit quoi.
 class AccueilScreen extends StatefulWidget {
@@ -159,6 +160,8 @@ class _AccueilScreenState extends State<AccueilScreen> {
                 afficherAPropos(context);
               } else if (choix == 'deconnexion') {
                 _deconnexion();
+              } else if (choix == 'supprimer_compte') {
+                supprimerMonCompte(context, estPatron: widget.estPatron);
               }
             },
             itemBuilder: (_) => [
@@ -169,6 +172,9 @@ class _AccueilScreenState extends State<AccueilScreen> {
               PopupMenuItem(value: 'a_propos', child: Text(t('a_propos'))),
               PopupMenuItem(
                   value: 'deconnexion', child: Text(t('deconnexion'))),
+              PopupMenuItem(
+                  value: 'supprimer_compte',
+                  child: Text(t('supprimer_compte'))),
             ],
           ),
         ],
