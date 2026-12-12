@@ -366,3 +366,16 @@ String messageRappel({
   return 'السلام عليكم $client، تذكير من $boutique: المبلغ المتبقي $montant. '
       'يمكنك الدفع نقداً في المتجر أو عبر بنكيلي أو مصرفي أو سداد. شكراً!';
 }
+
+/// Reconstruit tous les widgets sous [context] (écrans empilés compris), sans
+/// perdre leur état. Sert au changement de langue : t() n'est pas un
+/// InheritedWidget, donc un écran qui ne se reconstruit pas de lui-même
+/// garderait ses textes dans l'ancienne langue.
+void reconstruireTout(BuildContext context) {
+  void marquer(Element e) {
+    e.markNeedsBuild();
+    e.visitChildren(marquer);
+  }
+
+  (context as Element).visitChildren(marquer);
+}

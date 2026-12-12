@@ -33,26 +33,51 @@ Future<void> main() async {
   });
 }
 
-class CarnetApp extends StatelessWidget {
+class CarnetApp extends StatefulWidget {
   const CarnetApp({super.key});
 
   @override
+  State<CarnetApp> createState() => _CarnetAppState();
+}
+
+class _CarnetAppState extends State<CarnetApp> {
+  @override
+  void initState() {
+    super.initState();
+    langue.addListener(_surChangementLangue);
+  }
+
+  @override
+  void dispose() {
+    langue.removeListener(_surChangementLangue);
+    super.dispose();
+  }
+
+  /// Les textes viennent de t(), qui lit la langue sans que les écrans en
+  /// dépendent : un écran qui ne se reconstruit pas garde l'ancienne langue
+  /// (accueil à moitié arabe, à moitié français). On reconstruit donc tous
+  /// les écrans ouverts, en gardant leur état (navigation, saisie, code PIN).
+  void _surChangementLangue() {
+    if (!mounted) return;
+    setState(() {});
+    reconstruireTout(context);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<String>(
-      valueListenable: langue,
-      builder: (context, code, _) => MaterialApp(
-        title: t('app'),
-        debugShowCheckedModeBanner: false,
-        theme: theme(),
-        locale: Locale(code),
-        supportedLocales: const [Locale('ar'), Locale('fr')],
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        home: const _Aiguillage(),
-      ),
+    final code = langue.value;
+    return MaterialApp(
+      title: t('app'),
+      debugShowCheckedModeBanner: false,
+      theme: theme(),
+      locale: Locale(code),
+      supportedLocales: const [Locale('ar'), Locale('fr')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      home: const _Aiguillage(),
     );
   }
 }
