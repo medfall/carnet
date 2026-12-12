@@ -266,11 +266,13 @@ class _ClientScreenState extends State<ClientScreen> {
                         label: Text(t('rappel_whatsapp')),
                       ),
                     ),
-                    // Rare : le client lit l'autre langue.
-                    IconButton(
-                      tooltip: t('autre_langue'),
-                      icon: const Icon(Icons.translate),
+                    const SizedBox(width: 8),
+                    // Rare : le client lit l'autre langue. On écrit son nom en toutes lettres,
+                    // une icône « traduire » n'était pas comprise.
+                    TextButton(
                       onPressed: () => _rappel(client, autreLangue: true),
+                      child: Text(t('langue_autre'),
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                     ),
                   ],
                 ),
