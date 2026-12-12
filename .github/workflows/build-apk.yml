@@ -4,6 +4,9 @@
 #   SENTRY_DSN (facultatif : sans lui, aucun rapport de plantage n'est envoyé)
 # Puis : onglet Actions > « Compiler l'APK » > Run workflow.
 # Le fichier .apk se télécharge en bas de la page du run (Artifacts).
+# Google Play : avec les secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD
+# et ANDROID_KEY_ALIAS, le run produit aussi un .aab signé (artifact carnet-credit-aab)
+# à envoyer dans la Play Console. Le numéro de version (versionCode) = numéro du run.
 name: Compiler l'APK
 
 on:
@@ -44,16 +47,46 @@ jobs:
                     open("env.json", "w"))
           PY
 
+      - name: Installer la clé de signature
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "Pas de clé : version signée avec la clé de debug (pas de .aab pour Google Play)."
+            exit 0
+          fi
+          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/upload-keystore.jks"
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=%s\n' \
+            "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$RUNNER_TEMP/upload-keystore.jks" \
+            > android/key.properties
+          echo "SIGNE=1" >> "$GITHUB_ENV"
+
       - name: Vérifier le code
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Tests
         run: flutter test
 
-      - name: Compiler
-        run: flutter build apk --release --dart-define-from-file=env.json
+      - name: Compiler l'APK
+        run: flutter build apk --release --build-number=${{ github.run_number }} --dart-define-from-file=env.json
 
       - uses: actions/upload-artifact@v4
         with:
           name: carnet-credit-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Compiler le .aab pour Google Play
+        if: env.SIGNE == '1'
+        run: flutter build appbundle --release --build-number=${{ github.run_number }} --dart-define-from-file=env.json
+
+      - uses: actions/upload-artifact@v4
+        if: env.SIGNE == '1'
+        with:
+          name: carnet-credit-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+
+      - name: Supprimer la clé du runner
+        if: always()
+        run: rm -f android/key.properties "$RUNNER_TEMP/upload-keystore.jks"
