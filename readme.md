@@ -12,7 +12,7 @@ lib/
   screens/                   connexion, boutique, accueil, fiche client, saisie, équipe
   i18n.dart                  textes arabe / français et message de rappel
   abonnement.dart            formules, droits de la boutique, codes d'activation
-supabase/migrations/         0001 à 0004 appliquées sur carnet-credit, 0005 (formules) et 0006 (suppression de compte) à appliquer
+supabase/migrations/         0001 à 0006 appliquées sur carnet-credit
 docs/                        pages publiques (confidentialité, suppression de compte) et textes Google Play
 powersync/sync-rules.yaml    qui reçoit quelles données
 .github/workflows/           compilation automatique de l'APK
