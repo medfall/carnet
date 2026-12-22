@@ -7,8 +7,9 @@ import '../theme.dart';
 /// Suppression du compte (exigée par Google Play).
 /// Deux confirmations, puis le serveur efface le compte ; le téléphone
 /// est ensuite vidé comme pour une déconnexion.
+/// [cleTexte] : ce qui sera effacé (boutiquier, assistant ou client).
 Future<void> supprimerMonCompte(BuildContext context,
-    {required bool estPatron}) async {
+    {required String cleTexte}) async {
   Future<bool> confirmer(String texte, String bouton) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -30,7 +31,7 @@ Future<void> supprimerMonCompte(BuildContext context,
   }
 
   if (!await confirmer(
-      t(estPatron ? 'supprimer_compte_patron' : 'supprimer_compte_assistant'),
+      t(cleTexte),
       t('continuer'))) {
     return;
   }

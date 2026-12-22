@@ -16,6 +16,7 @@ import 'abonnement_screen.dart';
 import 'client_form.dart';
 import 'client_screen.dart';
 import 'equipe_screen.dart';
+import 'mes_dettes_screen.dart';
 import 'reglages_screen.dart';
 import 'supprimer_compte.dart';
 
@@ -149,6 +150,10 @@ class _AccueilScreenState extends State<AccueilScreen> {
                 Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => EquipeScreen(boutiqueId: widget.boutiqueId),
                 ));
+              } else if (choix == 'mes_dettes') {
+                Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const MesDettesScreen(),
+                ));
               } else if (choix == 'rappels') {
                 Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => const ReglagesScreen(),
@@ -161,7 +166,10 @@ class _AccueilScreenState extends State<AccueilScreen> {
               } else if (choix == 'deconnexion') {
                 _deconnexion();
               } else if (choix == 'supprimer_compte') {
-                supprimerMonCompte(context, estPatron: widget.estPatron);
+                supprimerMonCompte(context,
+                    cleTexte: widget.estPatron
+                        ? 'supprimer_compte_patron'
+                        : 'supprimer_compte_assistant');
               }
             },
             itemBuilder: (_) => [
@@ -170,6 +178,8 @@ class _AccueilScreenState extends State<AccueilScreen> {
               if (abonnementVisible)
                 PopupMenuItem(value: 'abonnement', child: Text(t('abonnement'))),
               PopupMenuItem(value: 'rappels', child: Text(t('rappels'))),
+              // Un boutiquier peut aussi devoir de l'argent à un autre.
+              PopupMenuItem(value: 'mes_dettes', child: Text(t('mes_dettes'))),
               PopupMenuItem(value: 'a_propos', child: Text(t('a_propos'))),
               PopupMenuItem(
                   value: 'deconnexion', child: Text(t('deconnexion'))),

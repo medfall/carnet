@@ -122,6 +122,9 @@ class _FormulaireClientState extends State<_FormulaireClient> {
                 labelText: t('telephone_facultatif'),
                 prefixText: '+222 ',
                 errorText: _erreurTel,
+                // Le boutiquier doit savoir que ce numéro ouvre l'espace client.
+                helperText: t('telephone_client_info'),
+                helperMaxLines: 2,
               ),
             ),
             // Le plafond n'est proposé qu'en modification : à la création, nom et téléphone suffisent.

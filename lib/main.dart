@@ -10,8 +10,8 @@ import 'i18n.dart';
 import 'notifications.dart';
 import 'reglages.dart';
 import 'screens/accueil_screen.dart';
-import 'screens/boutique_screen.dart';
 import 'screens/connexion_screen.dart';
+import 'screens/sans_boutique_screen.dart';
 import 'suivi_erreurs.dart';
 import 'screens/pin_screen.dart';
 import 'securite.dart';
@@ -82,7 +82,8 @@ class _CarnetAppState extends State<CarnetApp> {
   }
 }
 
-/// Choisit l'écran : connexion, chargement, création de boutique ou accueil.
+/// Choisit l'écran : connexion, chargement, accueil du boutiquier, ou espace client
+/// et création de boutique pour qui n'en a pas.
 class _Aiguillage extends StatefulWidget {
   const _Aiguillage();
 
@@ -204,7 +205,7 @@ class _AiguillageState extends State<_Aiguillage> with WidgetsBindingObserver {
       builder: (context, snap) {
         if (!snap.hasData) return const _Chargement();
         final lignes = snap.data!;
-        if (lignes.isEmpty) return const BoutiqueScreen();
+        if (lignes.isEmpty) return const SansBoutiqueScreen();
         final b = lignes.first;
         return AccueilScreen(
           boutiqueId: b['id'] as String,
