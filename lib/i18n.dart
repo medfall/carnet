@@ -342,6 +342,15 @@ const _textes = <String, Map<String, String>>{
     'fr': 'Votre formule permet {n} téléphone(s) actif(s). Passez à une formule supérieure pour ajouter un assistant.',
     'ar': 'باقتك تسمح بـ {n} هاتف مفعّل. انتقل إلى باقة أعلى لإضافة مساعد.',
   },
+  // Versions iPhone : sans invitation à changer de formule (règle Apple 3.1.1).
+  'limite_clients_simple': {
+    'fr': 'Vous avez atteint la limite de {n} clients. Vos clients actuels restent tous visibles.',
+    'ar': 'لقد بلغت الحد الأقصى وهو {n} زبون. يبقى كل زبائنك الحاليين ظاهرين.',
+  },
+  'limite_telephones_simple': {
+    'fr': 'Vous avez atteint la limite de {n} téléphone(s) actif(s).',
+    'ar': 'لقد بلغت الحد الأقصى وهو {n} هاتف مفعّل.',
+  },
   'limite_titre': {'fr': 'Limite atteinte', 'ar': 'تم بلوغ الحد'},
   'voir_abonnement': {'fr': 'Voir mon abonnement', 'ar': 'عرض اشتراكي'},
   'fermer': {'fr': 'Fermer', 'ar': 'إغلاق'},

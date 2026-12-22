@@ -88,7 +88,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
     if (!droits.peutAjouterClient(nb)) {
       await afficherLimiteAtteinte(
         context,
-        message: t('limite_clients')
+        message: t(abonnementVisible ? 'limite_clients' : 'limite_clients_simple')
             .replaceAll('{n}', '${droits.formule.maxClients}'),
         boutiqueId: widget.boutiqueId,
         estPatron: widget.estPatron,
@@ -167,7 +167,8 @@ class _AccueilScreenState extends State<AccueilScreen> {
             itemBuilder: (_) => [
               if (widget.estPatron)
                 PopupMenuItem(value: 'equipe', child: Text(t('equipe'))),
-              PopupMenuItem(value: 'abonnement', child: Text(t('abonnement'))),
+              if (abonnementVisible)
+                PopupMenuItem(value: 'abonnement', child: Text(t('abonnement'))),
               PopupMenuItem(value: 'rappels', child: Text(t('rappels'))),
               PopupMenuItem(value: 'a_propos', child: Text(t('a_propos'))),
               PopupMenuItem(
@@ -254,7 +255,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
               const BandeauErreursSync(),
               StreamBuilder<Droits>(
                 stream: _droits,
-                builder: (context, s) => s.data == null
+                builder: (context, s) => s.data == null || !abonnementVisible
                     ? const SizedBox.shrink()
                     : _BandeauAbonnement(
                         droits: s.data!,

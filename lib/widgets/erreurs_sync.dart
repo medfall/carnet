@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../abonnement.dart';
 import '../db/database.dart';
 import '../format.dart';
 import '../i18n.dart';
@@ -127,7 +128,9 @@ String raisonErreur(Map l) {
   if (code == '42501') return t('raison_droits');
   if (code == 'P0001') {
     final message = l['message'] as String?;
-    if (message != null && message.startsWith('Limite')) return t('raison_limite');
+    if (message != null && message.startsWith('Limite')) {
+      return t(abonnementVisible ? 'raison_limite' : 'limite_titre');
+    }
     return message ?? t('raison_donnee');
   }
   if (code.startsWith('23')) return t('raison_conflit');
