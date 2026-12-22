@@ -30,7 +30,8 @@ Future<void> afficherLimiteAtteinte(
       content: Text(message),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('fermer'))),
-        TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(t('voir_abonnement'))),
+        if (abonnementVisible)
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(t('voir_abonnement'))),
       ],
     ),
   );

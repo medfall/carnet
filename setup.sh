@@ -93,6 +93,47 @@ open(p, "w", encoding="utf-8").write(s)
 PY3
 fi
 
+# iPhone : nom affiché, langues, notifications, iPhone seulement et icône Carnet.
+if [ -d ios/Runner ]; then
+  python3 - <<'PY4'
+import json, pathlib, plistlib, shutil
+
+runner = pathlib.Path("ios/Runner")
+
+plist = runner / "Info.plist"
+infos = plistlib.loads(plist.read_bytes())
+infos["CFBundleDisplayName"] = "Carnet"
+infos["CFBundleDevelopmentRegion"] = "fr"
+infos["CFBundleLocalizations"] = ["fr", "ar"]
+plist.write_bytes(plistlib.dumps(infos, sort_keys=False))
+
+# Demandé par flutter_local_notifications : recevoir le toucher sur le rappel.
+delegue = runner / "AppDelegate.swift"
+s = delegue.read_text(encoding="utf-8")
+if "UNUserNotificationCenter" not in s:
+    retour = "    return super.application(application, didFinishLaunchingWithOptions: launchOptions)"
+    if retour not in s:
+        raise SystemExit("AppDelegate.swift a changé : ajouter le délégué des notifications à la main.")
+    s = s.replace(retour, "    UNUserNotificationCenter.current().delegate = self as? UNUserNotificationCenterDelegate\n" + retour, 1)
+    delegue.write_text(s, encoding="utf-8")
+
+# iPhone seulement (sinon l'App Store demande aussi des captures d'iPad).
+projet = pathlib.Path("ios/Runner.xcodeproj/project.pbxproj")
+s = projet.read_text(encoding="utf-8")
+projet.write_text(s.replace('TARGETED_DEVICE_FAMILY = "1,2"', 'TARGETED_DEVICE_FAMILY = 1'), encoding="utf-8")
+
+# Une seule image de 1024 px : Xcode fabrique les autres tailles.
+icones = runner / "Assets.xcassets/AppIcon.appiconset"
+for f in icones.glob("*.png"):
+    f.unlink()
+shutil.copy("ios-modeles/icone-1024.png", icones / "icone-1024.png")
+(icones / "Contents.json").write_text(json.dumps({
+    "images": [{"filename": "icone-1024.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"}],
+    "info": {"author": "xcode", "version": 1},
+}, indent=2))
+PY4
+fi
+
 echo "--- Permissions du manifeste :"
 grep -n "uses-permission" "$manifest" || true
 

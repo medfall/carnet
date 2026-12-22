@@ -31,7 +31,8 @@ class _EquipeScreenState extends State<EquipeScreen> {
     if (mounted) {
       await afficherLimiteAtteinte(
         context,
-        message: t('limite_telephones').replaceAll('{n}', '${droits.formule.maxTelephones}'),
+        message: t(abonnementVisible ? 'limite_telephones' : 'limite_telephones_simple')
+            .replaceAll('{n}', '${droits.formule.maxTelephones}'),
         boutiqueId: widget.boutiqueId,
         estPatron: true,
       );

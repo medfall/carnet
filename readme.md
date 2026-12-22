@@ -15,7 +15,8 @@ lib/
 supabase/migrations/         0001 à 0006 appliquées sur carnet-credit
 docs/                        pages publiques (confidentialité, suppression de compte) et textes Google Play
 powersync/sync-rules.yaml    qui reçoit quelles données
-.github/workflows/           compilation automatique de l'APK
+.github/workflows/           compilation automatique de l'APK et vérification iPhone
+ios-modeles/                 icône iPhone, copiée dans ios/ par setup.sh
 ```
 
 ## Ce que fait la V1
@@ -47,6 +48,7 @@ powersync/sync-rules.yaml    qui reçoit quelles données
 - Pas de SMS au lancement : les rappels partent par WhatsApp depuis le téléphone du boutiquier, et les codes de connexion par WhatsApp (`CANAL_CODE` = `whatsapp`, réglage par défaut). Les recharges SMS existent côté serveur mais ne sont pas proposées dans l'appli.
 - Les valeurs sont dans la table `formules` (migration 0005). Les changer dans Supabase suffit : elles arrivent sur les téléphones par la synchro.
 - L'appli ne montre ni prix ni moyen de paiement (règles Google Play). Le boutiquier paie hors de l'appli (Bankily, Masrvi, Sedad, agent), reçoit un code, et le saisit dans Menu ⋮ › Mon abonnement. Il faut du réseau pour saisir un code.
+- Sur iPhone, « Mon abonnement » et la saisie de code sont cachés : Apple interdit de débloquer une formule avec un code acheté hors de l'appli (règle 3.1.1). Avant de mettre fin au lancement gratuit, il faudra choisir pour l'iPhone : achat intégré Apple, ou autre solution acceptée par Apple. Voir `docs/app-store.md`.
 - Créer des codes, dans SQL Editor (chaque code n'est affiché qu'une fois, seule son empreinte est gardée) :
   ```sql
   select * from private.creer_codes('formule', 10, 'pro', 1, null, 'Lot agent X');      -- Pro 1 mois
