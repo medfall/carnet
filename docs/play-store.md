@@ -60,7 +60,7 @@ Connexion simple avec un code reçu sur WhatsApp. Gratuit pendant le lancement.
 
 ## 2. Catégorie et coordonnées
 - Type : Application. Catégorie : Entreprise (Business).
-- E-mail de contact : [e-mail de contact]
+- E-mail de contact : contact@beltech-mr.com
 - Règles de confidentialité (URL) : https://medfall.github.io/carnet/confidentialite.html
 
 ## 3. Contenu de l'appli (Règles › Contenu de l'appli)
