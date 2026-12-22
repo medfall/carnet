@@ -1,0 +1,99 @@
+import 'package:carnet_credit/format.dart';
+import 'package:carnet_credit/i18n.dart';
+import 'package:carnet_credit/mes_dettes.dart';
+import 'package:carnet_credit/screens/mes_dettes_screen.dart';
+import 'package:carnet_credit/screens/sans_boutique_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Même forme que la réponse de mes_dettes() (migration 0007).
+const reponse = [
+  {
+    'boutique_id': 'b1',
+    'nom': 'Boutique El Baraka',
+    'quartier': null,
+    'solde_mru': 700,
+    'operations': [
+      {'id': '4', 'type': 'annulation', 'type_annule': 'credit', 'annulee': false, 'montant_mru': 500, 'description': null, 'moyen': null, 'saisi_le': '2026-12-04T10:00:00+00:00', 'reste_mru': 700},
+      {'id': '3', 'type': 'credit', 'type_annule': null, 'annulee': true, 'montant_mru': 500, 'description': 'Huile', 'moyen': null, 'saisi_le': '2026-12-03T10:00:00+00:00', 'reste_mru': 1200},
+      {'id': '2', 'type': 'paiement', 'type_annule': null, 'annulee': false, 'montant_mru': 300, 'description': null, 'moyen': 'bankily', 'saisi_le': '2026-12-02T10:00:00+00:00', 'reste_mru': 700},
+      {'id': '1', 'type': 'credit', 'type_annule': null, 'annulee': false, 'montant_mru': 1000, 'description': 'Riz et sucre', 'moyen': null, 'saisi_le': '2026-12-01T10:00:00.123456+00:00', 'reste_mru': 1000},
+    ],
+  },
+  {
+    'boutique_id': 'b2',
+    'nom': 'Épicerie Tevragh Zeina',
+    'quartier': null,
+    'solde_mru': -200,
+    'operations': [
+      {'id': '5', 'type': 'paiement', 'type_annule': null, 'annulee': false, 'montant_mru': 200, 'description': null, 'moyen': 'especes', 'saisi_le': '2026-12-05T10:00:00+00:00', 'reste_mru': -200},
+    ],
+  },
+];
+
+final dettes = MesDettes.depuisJson(reponse, '2026-12-22T20:00:00Z');
+
+Widget appli(Widget ecran) => MaterialApp(home: ecran);
+
+void main() {
+  setUp(() => langue.value = 'fr');
+
+  test('totaux : une avance ailleurs ne réduit pas la dette, les annulations ne comptent pas', () {
+    expect(dettes.total, 700);
+    expect(dettes.nbBoutiquesDues, 1);
+    final b = dettes.boutiques.first;
+    expect(b.totalCredits, 1000);
+    expect(b.totalPaye, 300);
+    expect(b.totalCredits - b.totalPaye, b.solde);
+    expect(b.dernierPaiementLe, '2026-12-02T10:00:00+00:00');
+  });
+
+  testWidgets('total, boutiques, puis historique daté d\'une boutique', (tester) async {
+    await tester.pumpWidget(appli(MesDettesScreen(
+      charger: () async => dettes,
+      lireLocales: () async => null,
+    )));
+    await tester.pumpAndSettle();
+    expect(find.text(mru(700)), findsNWidgets(2)); // total et ligne de la boutique
+    expect(find.text('Épicerie Tevragh Zeina'), findsOneWidget);
+    expect(find.text('Avance'), findsOneWidget);
+
+    await tester.tap(find.text('Boutique El Baraka'));
+    await tester.pumpAndSettle();
+    expect(find.text('Déjà payé'), findsOneWidget);
+    expect(find.text('Crédit · Riz et sucre'), findsOneWidget);
+    expect(find.textContaining(dateCourte('2026-12-02T10:00:00Z')), findsOneWidget);
+    expect(find.textContaining('Reste dû : ${mru(1200)}'), findsOneWidget);
+  });
+
+  testWidgets('hors ligne : la dernière copie reste affichée, avec un avis', (tester) async {
+    await tester.pumpWidget(appli(MesDettesScreen(
+      charger: () async => throw Exception('réseau'),
+      lireLocales: () async => dettes,
+    )));
+    await tester.pumpAndSettle();
+    expect(find.text('Boutique El Baraka'), findsOneWidget);
+    expect(find.text(t('dettes_hors_ligne')), findsOneWidget);
+  });
+
+  testWidgets('numéro inconnu des boutiquiers : message, pas d\'erreur', (tester) async {
+    await tester.pumpWidget(appli(MesDettesScreen(
+      charger: () async => const MesDettes([], '2026-12-22T20:00:00Z'),
+      lireLocales: () async => null,
+    )));
+    await tester.pumpAndSettle();
+    expect(find.text(t('aucune_dette')), findsOneWidget);
+  });
+
+  testWidgets('sans boutique mais avec des dettes : l\'espace client s\'ouvre', (tester) async {
+    await tester.pumpWidget(appli(SansBoutiqueScreen(
+      charger: () async => dettes,
+      lireLocales: () async => null,
+    )));
+    await tester.pumpAndSettle();
+    expect(find.text(t('mes_dettes')), findsOneWidget);
+    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.pumpAndSettle();
+    expect(find.text(t('creer_boutique')), findsOneWidget);
+  });
+}

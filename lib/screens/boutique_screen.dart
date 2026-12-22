@@ -8,7 +8,10 @@ import '../widgets/erreurs_sync.dart';
 /// Premier lancement : le patron crée sa boutique.
 /// Un employé voit un message lui demandant de se faire ajouter.
 class BoutiqueScreen extends StatefulWidget {
-  const BoutiqueScreen({super.key});
+  const BoutiqueScreen({super.key, required this.onVoirDettes});
+
+  /// La personne est cliente, pas boutiquière : ouvre l'espace client.
+  final VoidCallback onVoirDettes;
 
   @override
   State<BoutiqueScreen> createState() => _BoutiqueScreenState();
@@ -83,7 +86,13 @@ class _BoutiqueScreenState extends State<BoutiqueScreen> {
             ),
             const SizedBox(height: 24),
             FilledButton(onPressed: _occupe ? null : _creer, child: Text(t('creer'))),
-            const SizedBox(height: 40),
+            const SizedBox(height: 32),
+            OutlinedButton.icon(
+              onPressed: widget.onVoirDettes,
+              icon: const Icon(Icons.receipt_long_outlined),
+              label: Text(t('je_suis_client')),
+            ),
+            const SizedBox(height: 16),
             if (!_voirAssistant)
               TextButton(
                 onPressed: () => setState(() => _voirAssistant = true),

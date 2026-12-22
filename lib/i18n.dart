@@ -62,6 +62,31 @@ const _textes = <String, Map<String, String>>{
     'ar': 'هل أنت مساعد؟ اطلب من صاحب المتجر إضافتك بهذا الرقم ثم اضغط « تحديث ». إذا أُوقف حسابك فصاحب المتجر وحده يمكنه إعادة تفعيله.',
   },
   'actualiser': {'fr': 'Actualiser', 'ar': 'تحديث'},
+  // Espace client
+  'mes_dettes': {'fr': 'Ce que je dois', 'ar': 'ما عليّ من ديون'},
+  'je_suis_client': {'fr': 'Je suis client : voir ce que je dois', 'ar': 'أنا زبون: عرض ما عليّ'},
+  'vous_devez': {'fr': 'Vous devez', 'ar': 'المبلغ الذي عليك'},
+  'dans_n_boutiques': {'fr': 'dans {n} boutique(s)', 'ar': 'عدد المتاجر: {n}'},
+  'mis_a_jour_le': {'fr': 'Mis à jour le {date}', 'ar': 'آخر تحديث: {date}'},
+  'aucune_dette': {
+    'fr': 'Aucun crédit n\'est noté avec votre numéro. Si un boutiquier vous fait crédit, demandez-lui d\'ajouter votre numéro à votre fiche.',
+    'ar': 'لا يوجد دين مسجل برقمك. إذا كان لك دين عند صاحب متجر، فاطلب منه إضافة رقمك إلى بطاقتك.',
+  },
+  'dettes_hors_ligne': {
+    'fr': 'Mise à jour impossible. Vérifiez le réseau.',
+    'ar': 'تعذر التحديث. تحقق من الشبكة.',
+  },
+  'aucun_paiement': {'fr': 'Aucun paiement noté', 'ar': 'لا يوجد دفع مسجل'},
+  'dernier_paiement_le': {'fr': 'Dernier paiement : {date}', 'ar': 'آخر دفع: {date}'},
+  'avance': {'fr': 'Avance', 'ar': 'رصيد لك'},
+  'boutique_vous_doit': {'fr': 'La boutique vous doit', 'ar': 'المتجر مدين لك'},
+  'total_pris': {'fr': 'Pris à crédit', 'ar': 'مجموع الدين'},
+  'total_paye': {'fr': 'Déjà payé', 'ar': 'المدفوع'},
+  'reste_du': {'fr': 'Reste dû', 'ar': 'الباقي'},
+  'dette_erreur_info': {
+    'fr': 'Une erreur ? Voyez avec le boutiquier : lui seul peut corriger son carnet.',
+    'ar': 'هناك خطأ؟ تواصل مع صاحب المتجر: هو وحده يمكنه تصحيح دفتره.',
+  },
   // Accueil
   'total_du': {'fr': 'On vous doit', 'ar': 'المبلغ المستحق لك'},
   'clients_credit': {'fr': 'clients à crédit', 'ar': 'زبائن بالدين'},
@@ -73,6 +98,10 @@ const _textes = <String, Map<String, String>>{
   'nouveau_client': {'fr': 'Nouveau client', 'ar': 'زبون جديد'},
   'nom': {'fr': 'Nom', 'ar': 'الاسم'},
   'telephone_facultatif': {'fr': 'Téléphone (facultatif)', 'ar': 'الهاتف (اختياري)'},
+  'telephone_client_info': {
+    'fr': 'Avec ce numéro, le client pourra voir ce qu\'il vous doit.',
+    'ar': 'بهذا الرقم يمكن للزبون رؤية ما عليه لك.',
+  },
   'plafond': {'fr': 'Crédit maximum (facultatif, MRU)', 'ar': 'الحد الأقصى للدين (اختياري، أوقية)'},
   'annuler': {'fr': 'Annuler', 'ar': 'إلغاء'},
   // Rappels au boutiquier
@@ -367,6 +396,10 @@ const _textes = <String, Map<String, String>>{
   'supprimer_compte_assistant': {
     'fr': 'Votre compte sera effacé et vous n\'aurez plus accès à la boutique. Les opérations que vous avez notées restent dans le carnet de la boutique.',
     'ar': 'سيُحذف حسابك ولن تتمكن من دخول الدكان. العمليات التي سجّلتها تبقى في دفتر الدكان.',
+  },
+  'supprimer_compte_client': {
+    'fr': 'Votre compte sera effacé et vous ne verrez plus vos dettes ici. Ce que les boutiquiers ont noté reste dans leur carnet : supprimer le compte n\'efface pas une dette.',
+    'ar': 'سيُحذف حسابك ولن ترى ديونك هنا. ما سجّله أصحاب المتاجر يبقى في دفاترهم: حذف الحساب لا يمحو الدين.',
   },
   'supprimer_compte_dernier': {
     'fr': 'Dernière confirmation : supprimer définitivement votre compte ? Il faut du réseau.',

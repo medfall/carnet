@@ -95,6 +95,12 @@ const schema = Schema([
   ], indexes: [
     Index('abonnements_boutique', [IndexedColumn('boutique_id')]),
   ]),
+  // Table locale uniquement : dernière réponse de mes_dettes() (espace client),
+  // une ligne par compte (id = utilisateur), pour la relire hors ligne.
+  Table.localOnly('cache_dettes', [
+    Column.text('contenu'),
+    Column.text('recu_le'),
+  ]),
   // Table locale uniquement : envois refusés par le serveur, à montrer au patron.
   Table.localOnly('erreurs_sync', [
     Column.text('table_nom'),
