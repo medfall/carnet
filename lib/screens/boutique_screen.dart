@@ -8,10 +8,10 @@ import '../widgets/erreurs_sync.dart';
 /// Premier lancement : le patron crée sa boutique.
 /// Un employé voit un message lui demandant de se faire ajouter.
 class BoutiqueScreen extends StatefulWidget {
-  const BoutiqueScreen({super.key, required this.onVoirDettes});
+  const BoutiqueScreen({super.key, required this.onRetour});
 
-  /// La personne est cliente, pas boutiquière : ouvre l'espace client.
-  final VoidCallback onVoirDettes;
+  /// Revient à la question « boutiquier ou client ? » ou à l'espace client.
+  final VoidCallback onRetour;
 
   @override
   State<BoutiqueScreen> createState() => _BoutiqueScreenState();
@@ -59,8 +59,20 @@ class _BoutiqueScreenState extends State<BoutiqueScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // La touche retour du téléphone fait comme la flèche.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (sorti, _) {
+        if (!sorti) widget.onRetour();
+      },
+      child: _ecran(context),
+    );
+  }
+
+  Widget _ecran(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        leading: BackButton(onPressed: widget.onRetour),
         title: Text(t('creer_boutique')),
         actions: [
           const BoutonLangue(),
@@ -86,13 +98,7 @@ class _BoutiqueScreenState extends State<BoutiqueScreen> {
             ),
             const SizedBox(height: 24),
             FilledButton(onPressed: _occupe ? null : _creer, child: Text(t('creer'))),
-            const SizedBox(height: 32),
-            OutlinedButton.icon(
-              onPressed: widget.onVoirDettes,
-              icon: const Icon(Icons.receipt_long_outlined),
-              label: Text(t('je_suis_client')),
-            ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 40),
             if (!_voirAssistant)
               TextButton(
                 onPressed: () => setState(() => _voirAssistant = true),

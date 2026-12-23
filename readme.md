@@ -13,7 +13,7 @@ lib/
   i18n.dart                  textes arabe / français et message de rappel
   mes_dettes.dart            espace client : ce que je dois, par boutique
   abonnement.dart            formules, droits de la boutique, codes d'activation
-supabase/migrations/         0001 à 0006 appliquées sur carnet-credit, 0007 (espace client) à appliquer
+supabase/migrations/         0001 à 0007 appliquées sur carnet-credit
 supabase/tests/              tests SQL (voir l'en-tête du fichier)
 docs/                        pages publiques (confidentialité, suppression de compte) et textes Google Play
 powersync/sync-rules.yaml    qui reçoit quelles données
@@ -32,7 +32,7 @@ ios-modeles/                 icône iPhone, copiée dans ios/ par setup.sh
 - Annulation par appui long sur une opération, réservée au boutiquier. Une opération ne se modifie et ne se supprime jamais.
 - Rappel WhatsApp en arabe ou en français, enregistré dans `rappels`.
 - Assistants : le boutiquier ajoute un assistant par son numéro. L'assistant voit tous les clients, leurs soldes et leur historique. Il note des crédits et des paiements, ajoute des clients et envoie des rappels, mais ne peut pas annuler. Dans Équipe, un interrupteur permet de le désactiver ou de le réactiver. Un assistant désactivé perd l'accès dès que son téléphone se connecte : les données de la boutique sont effacées de son téléphone, et ses envois sont refusés par le serveur.
-- Espace client : une personne dont le numéro figure sur une fiche se connecte avec ce numéro et voit ce qu'elle doit au total et dans chaque boutique, avec l'historique daté (crédits, paiements, reste dû après chaque opération). Lecture seule. Il faut du réseau pour mettre à jour ; la dernière version reste lisible hors ligne. Sans boutique ni dette, l'appli propose de créer une boutique, avec un bouton « Je suis client ». Un boutiquier y accède par Menu ⋮ › Ce que je dois. Les données viennent de la fonction `mes_dettes()` (migration 0007), qui n'utilise que le numéro vérifié du compte : elles ne passent pas par PowerSync.
+- Espace client : une personne dont le numéro figure sur une fiche se connecte avec ce numéro et voit ce qu'elle doit au total et dans chaque boutique, avec l'historique daté (crédits, paiements, reste dû après chaque opération). Lecture seule. Il faut du réseau pour mettre à jour ; la dernière version reste lisible hors ligne. Un nouveau compte dont le numéro n'est sur aucune fiche choisit entre « Je suis boutiquier » et « Je suis client ». Un boutiquier y accède par Menu ⋮ › Ce que je dois. Les données viennent de la fonction `mes_dettes()` (migration 0007), qui n'utilise que le numéro vérifié du compte : elles ne passent pas par PowerSync.
 - Indicateur de synchronisation (« tout est sauvegardé », « 3 en attente d'envoi », « hors ligne »).
 - Interface en arabe (de droite à gauche) et en français.
 - Code PIN à 4 chiffres, choisi après la première connexion et demandé à chaque ouverture, puis après 1 minute en arrière-plan. Après 5 erreurs, ou avec « Code oublié ? », l'appli déconnecte le compte : on se reconnecte avec le code WhatsApp et on choisit un nouveau code.
