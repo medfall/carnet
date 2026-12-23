@@ -123,7 +123,7 @@ Réglage :
 
 Sans ces réglages, rien ne part et l'appli propose toujours WhatsApp.
 
-1. Sur console.firebase.google.com, créez un projet (Google Analytics inutile), puis ajoutez une application Android avec l'identifiant `mr.carnetcredit.carnet_credit`.
+1. Sur console.firebase.google.com, créez un projet (Google Analytics inutile), puis ajoutez une application Android avec l'identifiant `com.mr.carnet` (celui de Google Play, réglé par `setup.sh`).
 2. Reprenez quatre valeurs dans le `google-services.json` proposé (le fichier lui-même ne sert pas) : `project_id`, `project_number` (= `FIREBASE_SENDER_ID`), `mobilesdk_app_id` (= `FIREBASE_APP_ID`) et `current_key` (= `FIREBASE_API_KEY`). Elles ne sont pas secrètes : mettez-les dans `env.json` ou comme valeurs par défaut dans `lib/config.dart`.
 3. Dans Firebase › Paramètres du projet › Comptes de service, générez une clé privée. **Ce fichier est secret** : collez son contenu dans Supabase › Edge Functions › Secrets, sous le nom `FCM_SERVICE_ACCOUNT`, puis supprimez-le. Ne le mettez jamais dans git.
 4. Exécutez la migration 0008, puis déployez `supabase/functions/notifier-credit` **sans** vérification de JWT (l'appel est protégé par un secret partagé).
