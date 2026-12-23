@@ -45,6 +45,8 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
       await supabase.auth.signInWithOtp(
         phone: '+$tel',
         channel: Config.codeParWhatsapp ? OtpChannel.whatsapp : OtpChannel.sms,
+        // Langue du message de code pour un nouveau compte (voir envoyer-code-whatsapp).
+        data: {'langue': langue.value},
       );
       setState(() => _telephone = tel);
     } catch (e) {
@@ -66,6 +68,7 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
     });
     try {
       await supabase.auth.verifyOTP(phone: '+$_telephone', token: code, type: OtpType.sms);
+      memoriserLangueDuCompte();
       // L'écran change tout seul quand la session arrive (voir main.dart).
     } catch (e) {
       debugPrint('verifyOTP : $e');

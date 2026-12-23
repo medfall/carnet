@@ -10,6 +10,7 @@ import 'i18n.dart';
 import 'notifications.dart';
 import 'reglages.dart';
 import 'screens/accueil_screen.dart';
+import 'screens/choix_langue_screen.dart';
 import 'screens/connexion_screen.dart';
 import 'screens/sans_boutique_screen.dart';
 import 'suivi_erreurs.dart';
@@ -176,6 +177,7 @@ class _AiguillageState extends State<_Aiguillage> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    if (!langueChoisie) return ChoixLangueScreen(onChoix: () => setState(() {}));
     if (!_connecte) return const ConnexionScreen();
     if (_pinDefini == null) return const _Chargement();
     if (!_deverrouille) {
