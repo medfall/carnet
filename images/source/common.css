@@ -1,0 +1,9 @@
+@font-face{font-family:Cairo;font-weight:400;src:url(cairo-arabic-400-normal.woff2);unicode-range:U+0600-06FF,U+200C-200F,U+FE70-FEFF}
+@font-face{font-family:Cairo;font-weight:700;src:url(cairo-arabic-700-normal.woff2);unicode-range:U+0600-06FF,U+200C-200F,U+FE70-FEFF}
+@font-face{font-family:Cairo;font-weight:900;src:url(cairo-arabic-900-normal.woff2);unicode-range:U+0600-06FF,U+200C-200F,U+FE70-FEFF}
+@font-face{font-family:Cairo;font-weight:400;src:url(cairo-latin-400-normal.woff2)}
+@font-face{font-family:Cairo;font-weight:700;src:url(cairo-latin-700-normal.woff2)}
+@font-face{font-family:Cairo;font-weight:900;src:url(cairo-latin-900-normal.woff2)}
+:root{--vert:#0E6B47;--fond:#F6F4EF;--encre:#1B1F1D;--or:#F2A007}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Cairo,sans-serif;color:var(--encre);-webkit-print-color-adjust:exact;print-color-adjust:exact}

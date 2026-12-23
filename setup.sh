@@ -72,8 +72,23 @@ open(p, "w", encoding="utf-8").write(s)
 PY2
 fi
 
+# Identifiant Google Play de l'appli : com.mr.carnet (choisi dans la Play Console,
+# définitif après le premier envoi). Le code Kotlin garde son espace de noms d'origine.
+python3 - "$gradle" <<'PYID'
+import re, sys
+p = sys.argv[1]
+s = open(p, encoding="utf-8").read()
+s2 = re.sub(r'applicationId = "[^"]*"', 'applicationId = "com.mr.carnet"', s, count=1)
+if 'applicationId = "com.mr.carnet"' not in s2:
+    raise SystemExit("build.gradle.kts : applicationId introuvable, le régler à la main sur com.mr.carnet.")
+open(p, "w", encoding="utf-8").write(s2)
+PYID
+
 # Nom affiché sous l'icône du téléphone.
 sed -i.bak 's/android:label="carnet_credit"/android:label="Carnet"/' "$manifest" && rm -f "$manifest.bak"
+
+# Icône Carnet (à la place du logo Flutter) et icône des notifications.
+cp -R android-modeles/. android/app/src/main/res/
 
 # Signature « release » pour Google Play : lit android/key.properties
 # (jamais dans git). Sans ce fichier, la version release reste signée avec la clé de debug.

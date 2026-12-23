@@ -21,6 +21,7 @@ docs/                        pages publiques (confidentialité, suppression de c
 powersync/sync-rules.yaml    qui reçoit quelles données
 .github/workflows/           compilation automatique de l'APK et vérification iPhone
 ios-modeles/                 icône iPhone, copiée dans ios/ par setup.sh
+android-modeles/             icônes Android, copiées dans android/ par setup.sh
 ```
 
 ## Ce que fait la V1
@@ -72,11 +73,15 @@ Pas encore dans la V1 : le lien de paiement, la confirmation automatique des pai
 ## 1. Supabase
 
 1. Les migrations 0001 à 0003 sont déjà appliquées sur le projet carnet-credit. La 0004 (refus d'archiver un client qui doit encore de l'argent) reste à exécuter dans **SQL Editor**. Pour un autre projet, exécutez-les toutes dans l'ordre.
-2. **Code par WhatsApp (réglage par défaut, `CANAL_CODE` = `whatsapp`) :**
-   - Dans Twilio, ouvrez Messaging › Try it out › Send a WhatsApp message. Notez le numéro du bac à sable (Sandbox) et le message d'inscription « join xxx-yyy ».
-   - Chaque testeur envoie ce message d'inscription depuis son WhatsApp au numéro du bac à sable, avant de se connecter.
-   - Dans Supabase › Authentication › Sign In / Providers › Phone, choisissez **Twilio**. Mettez l'Account SID, l'Auth Token et, dans **Message Service SID**, le numéro du bac à sable au format `+14155238886`.
-   - Pour la production, il faut un numéro WhatsApp Business validé par Meta dans Twilio. Pour repasser au SMS, mettez `CANAL_CODE` à `sms`, dans `env.json` ou comme variable GitHub.
+2. **Code par WhatsApp (réglage par défaut, `CANAL_CODE` = `whatsapp`) :** en production depuis le 23/12/2026.
+   - Expéditeur WhatsApp : +222 34787000 (compte Meta BelTech), dans le Messaging Service Twilio `MG42910e3072702b53438b2e1490dbd258`.
+   - **Envoi actuel** : Supabase › Authentication › Sign In / Providers › Phone, fournisseur **Twilio Verify** (Verify Service `VA5f6af46035a2354da8b87958d23effe6`). Message en anglais, choisi par Twilio, 0,05 $ par connexion réussie.
+   - **Envoi avec nos modèles** (français ou arabe, phrase de sécurité, expiration 10 min) : fonction Edge `envoyer-code-whatsapp`, branchée sur Authentication › Hooks › **Send SMS hook**. Modèles Twilio `carnet_code_fr` et `carnet_code_ar` (catégorie Authentification, validés par Meta). La langue vient de la métadonnée `langue` du compte, que l'appli tient à jour ; arabe par défaut.
+     1. Edge Functions › Secrets : `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_MESSAGING_SERVICE_SID`, `TWILIO_CONTENT_SID_FR`, `TWILIO_CONTENT_SID_AR`.
+     2. Authentication › Hooks › Send SMS hook : type HTTPS, URL de la fonction, puis « Generate secret » et collez ce secret dans `SEND_SMS_HOOK_SECRET`.
+     3. Mettez la durée de validité du code téléphone à 600 secondes (10 min, comme dans le modèle).
+     4. Pour revenir en arrière, désactivez le hook : Twilio Verify reprend la main.
+   - Gardez un numéro de test à code fixe pour l'examen Google Play. Les numéros de test ne reçoivent aucun message.
 3. **Connexion par SMS (si `CANAL_CODE` = `sms`) :** allez dans Authentication › Sign In / Providers › Phone, activez le téléphone et choisissez **Twilio**. Collez votre Account SID, votre Auth Token et votre Message Service SID. Dans Twilio, utilisez un expéditeur alphanumérique (par exemple `CARNET`), car le réseau Chinguitel refuse les expéditeurs numériques.
 4. Pour tester sans payer de SMS, déclarez des numéros de test avec un code fixe dans le même écran, s'il le propose.
 5. Dans Authentication › Rate Limits, limitez le nombre de SMS envoyés par heure.

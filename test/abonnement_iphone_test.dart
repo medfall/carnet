@@ -27,9 +27,9 @@ void main() {
     expect(find.text(t('voir_abonnement')), findsNothing);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-  testWidgets('Android : le bouton reste', (tester) async {
-    expect(abonnementVisible, isTrue);
+  testWidgets('Android : pas de bouton non plus (règle Paiements de Google Play)', (tester) async {
+    expect(abonnementVisible, isFalse);
     await ouvrirLimite(tester);
-    expect(find.text(t('voir_abonnement')), findsOneWidget);
+    expect(find.text(t('voir_abonnement')), findsNothing);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 }

@@ -2,6 +2,8 @@
 
 À copier dans la Play Console. Les passages entre [crochets] sont à compléter.
 
+Identifiant de l'appli Android (applicationId) : `com.mr.carnet`, réglé par `setup.sh`. Il ne peut plus changer après le premier envoi. Sur un Mac qui a déjà le dossier android/, relancer `./setup.sh` avant de compiler le .aab.
+
 ## 1. Fiche de l'appli (Présence sur le Store › Fiche principale)
 
 ### Français (langue par défaut : fr-FR)

@@ -1,18 +1,47 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Langue de l'appli (arabe par défaut), mémorisée sur le téléphone.
 final langue = ValueNotifier<String>('ar');
 
+/// Faux tant que l'utilisateur n'a pas choisi sa langue (premier lancement).
+bool langueChoisie = false;
+
 Future<void> chargerLangue() async {
   final prefs = await SharedPreferences.getInstance();
+  langueChoisie = prefs.containsKey('langue');
   langue.value = prefs.getString('langue') ?? 'ar';
 }
 
+/// Choix de la langue au premier lancement.
+Future<void> choisirLangue(String code) async {
+  langueChoisie = true;
+  langue.value = code;
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setString('langue', code);
+  memoriserLangueDuCompte();
+}
+
 Future<void> changerLangue() async {
+  langueChoisie = true;
   langue.value = langue.value == 'ar' ? 'fr' : 'ar';
   final prefs = await SharedPreferences.getInstance();
   await prefs.setString('langue', langue.value);
+  memoriserLangueDuCompte();
+}
+
+/// Garde la langue dans le compte, pour que le prochain code WhatsApp
+/// arrive dans la même langue. Sans effet si on n'est pas connecté.
+Future<void> memoriserLangueDuCompte() async {
+  try {
+    final auth = Supabase.instance.client.auth;
+    if (auth.currentUser == null) return;
+    if (auth.currentUser!.userMetadata?['langue'] == langue.value) return;
+    await auth.updateUser(UserAttributes(data: {'langue': langue.value}));
+  } catch (e) {
+    debugPrint('memoriserLangueDuCompte : $e');
+  }
 }
 
 /// Texte traduit dans la langue courante.
@@ -27,6 +56,8 @@ const _textes = <String, Map<String, String>>{
     'fr': 'Carnet est une application de BelTech, en Mauritanie.',
     'ar': 'دفتر الديون تطبيق من شركة بلتك في موريتانيا.',
   },
+  'confidentialite': {'fr': 'Confidentialité', 'ar': 'سياسة الخصوصية'},
+  'suppression_compte': {'fr': 'Supprimer mon compte', 'ar': 'حذف حسابي'},
   'config_manquante': {
     'fr': 'Configuration manquante : lancez l\'appli avec --dart-define-from-file=env.json',
     'ar': 'الإعدادات ناقصة: شغّل التطبيق مع env.json',
