@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'db/database.dart';
@@ -7,10 +6,11 @@ import 'db/database.dart';
 /// le temps de racheter un code. Même délai côté serveur (migration 0005).
 const delaiGrace = Duration(days: 7);
 
-/// Sur iPhone, Apple interdit de débloquer une formule avec un code acheté hors
-/// de l'appli (règle 3.1.1) : l'écran Mon abonnement, la saisie de code et toute
-/// invitation à changer de formule y sont cachés.
-bool get abonnementVisible => defaultTargetPlatform != TargetPlatform.iOS;
+/// Apple (règle 3.1.1) et Google Play (règle Paiements) interdisent de débloquer
+/// une formule avec un code acheté hors de l'appli : l'écran Mon abonnement, la
+/// saisie de code et toute invitation à changer de formule sont cachés partout.
+/// À revoir avant la fin du lancement gratuit (achat intégré des stores).
+bool get abonnementVisible => false;
 
 /// Ce que permet une formule. Les valeurs viennent de la table `formules`,
 /// synchronisée par PowerSync ; [formulesParDefaut] sert tant qu'elle est vide.
