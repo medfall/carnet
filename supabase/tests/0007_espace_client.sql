@@ -1,7 +1,7 @@
 -- Tests de la migration 0007 (espace client), sur une base jetable :
 --   createdb carnet_test
 --   psql -v ON_ERROR_STOP=1 -d carnet_test -f supabase/tests/base_locale.sql
---   for f in supabase/migrations/*.sql; do psql -v ON_ERROR_STOP=1 -d carnet_test -f "$f"; done
+--   for f in supabase/migrations/*.sql; do grep -v 'extension if not exists pg_net' "$f" | psql -v ON_ERROR_STOP=1 -d carnet_test; done
 --   psql -v ON_ERROR_STOP=1 -d carnet_test -f supabase/tests/0007_espace_client.sql
 -- Ne jamais lancer sur la vraie base. Une erreur = un test raté.
 

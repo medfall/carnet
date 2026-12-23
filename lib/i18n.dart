@@ -114,8 +114,8 @@ const _textes = <String, Map<String, String>>{
   'nom': {'fr': 'Nom', 'ar': 'الاسم'},
   'telephone_facultatif': {'fr': 'Téléphone (facultatif)', 'ar': 'الهاتف (اختياري)'},
   'telephone_client_info': {
-    'fr': 'Avec ce numéro, le client pourra voir ce qu\'il vous doit.',
-    'ar': 'بهذا الرقم يمكن للزبون رؤية ما عليه لك.',
+    'fr': 'Vérifiez-le : avec ce numéro, le client voit ce qu\'il vous doit et est prévenu des nouveaux crédits.',
+    'ar': 'تأكد منه: بهذا الرقم يرى الزبون ما عليه لك ويصله إشعار بكل دين جديد.',
   },
   'plafond': {'fr': 'Crédit maximum (facultatif, MRU)', 'ar': 'الحد الأقصى للدين (اختياري، أوقية)'},
   'annuler': {'fr': 'Annuler', 'ar': 'إلغاء'},
@@ -145,6 +145,18 @@ const _textes = <String, Map<String, String>>{
   'notif_canal_info': {
     'fr': 'Rappel quotidien des clients en retard',
     'ar': 'تذكير يومي بالزبائن المتأخرين',
+  },
+  // Client prévenu d'un crédit
+  'credit_note': {'fr': 'Crédit noté.', 'ar': 'تم تسجيل الدين.'},
+  'client_prevenu': {
+    'fr': 'Crédit noté. {nom} sera prévenu(e) par Carnet.',
+    'ar': 'تم تسجيل الدين. سيصل إشعار إلى {nom} في كارني.',
+  },
+  'prevenir_whatsapp': {'fr': 'Prévenir par WhatsApp', 'ar': 'إعلام عبر واتساب'},
+  'notif_credit_canal': {'fr': 'Crédits à mon nom', 'ar': 'ديون باسمي'},
+  'notif_credit_canal_info': {
+    'fr': 'Quand un boutiquier note un crédit sur mon numéro',
+    'ar': 'عندما يسجل صاحب متجر ديناً برقمي',
   },
   // Code PIN
   'pin_choisir': {'fr': 'Choisissez un code à 4 chiffres', 'ar': 'اختر رمزاً من 4 أرقام'},
@@ -440,6 +452,20 @@ String messageRappel({
   }
   return 'السلام عليكم $client، تذكير من $boutique: المبلغ المتبقي $montant. '
       'يمكنك الدفع نقداً في المتجر أو عبر بنكيلي أو مصرفي أو سداد. شكراً!';
+}
+
+/// Message WhatsApp qui annonce au client un crédit qui vient d'être noté.
+String messageCredit({
+  required String langueMessage,
+  required String client,
+  required String boutique,
+  required String montant,
+  required String date,
+}) {
+  if (langueMessage == 'fr') {
+    return 'Bonjour $client, $boutique a noté un crédit de $montant à votre nom le $date.';
+  }
+  return 'السلام عليكم $client، سجّل $boutique ديناً عليك بمبلغ $montant بتاريخ $date.';
 }
 
 /// Reconstruit tous les widgets sous [context] (écrans empilés compris), sans

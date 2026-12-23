@@ -5,7 +5,9 @@ import '../db/database.dart';
 import '../db/requetes.dart';
 import '../format.dart';
 import '../i18n.dart';
+import '../push.dart';
 import '../theme.dart';
+import '../widgets/prevenir_client.dart';
 import 'client_form.dart';
 import 'operation_screen.dart';
 
@@ -36,8 +38,8 @@ class _ClientScreenState extends State<ClientScreen> {
 
   int _soldeActuel = 0;
 
-  void _saisir(String type, Map client) {
-    Navigator.of(context).push(MaterialPageRoute(
+  Future<void> _saisir(String type, Map client) async {
+    final credit = await Navigator.of(context).push<CreditNote>(MaterialPageRoute(
       builder: (_) => OperationScreen(
         type: type,
         boutiqueId: widget.boutiqueId,
@@ -47,6 +49,27 @@ class _ClientScreenState extends State<ClientScreen> {
         plafond: client['plafond_credit_mru'] as int?,
       ),
     ));
+    final tel = client['telephone'] as String?;
+    if (credit == null || tel == null || tel.isEmpty || !mounted) return;
+    await proposerDePrevenir(
+      ScaffoldMessenger.of(context),
+      credit: credit,
+      clientNom: client['nom'] as String? ?? '',
+      boutiqueNom: widget.boutiqueNom,
+      auraNotification: () => clientAuraNotification(widget.clientId),
+      ouvrirWhatsapp: (texte) => _ouvrirWhatsapp(tel, texte),
+    );
+  }
+
+  /// Ouvre WhatsApp avec le message prêt. Faux si c'est impossible.
+  Future<bool> _ouvrirWhatsapp(String tel, String texte) async {
+    final url = Uri.parse('https://wa.me/$tel?text=${Uri.encodeComponent(texte)}');
+    final ouvert = await launchUrl(url, mode: LaunchMode.externalApplication);
+    if (!ouvert && mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(t('whatsapp_impossible'))));
+    }
+    return ouvert;
   }
 
   /// Envoie le rappel dans la langue de l'appli, sauf si [autreLangue] est demandé.
@@ -67,15 +90,7 @@ class _ClientScreenState extends State<ClientScreen> {
       boutique: widget.boutiqueNom,
       montant: mru(_soldeActuel),
     );
-    final url = Uri.parse('https://wa.me/$tel?text=${Uri.encodeComponent(texte)}');
-    final ouvert = await launchUrl(url, mode: LaunchMode.externalApplication);
-    if (!ouvert) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(t('whatsapp_impossible'))));
-      }
-      return;
-    }
+    if (!await _ouvrirWhatsapp(tel, texte)) return;
     await db.execute(
       'INSERT INTO rappels (id, boutique_id, client_id, canal, langue, montant_du_mru, envoye_le, cree_le) '
       'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',

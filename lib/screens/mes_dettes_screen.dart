@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../config.dart';
 import '../db/database.dart';
 import '../format.dart';
 import '../i18n.dart';
 import '../mes_dettes.dart';
+import '../notifications.dart';
+import '../push.dart';
 import '../theme.dart';
 import '../widgets/bouton_langue.dart';
 import '../widgets/signature_beltech.dart';
@@ -42,12 +45,25 @@ class _MesDettesScreenState extends State<MesDettesScreen> with WidgetsBindingOb
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    creditRecu.addListener(_actualiser);
     _demarrer();
+    _demanderNotifications();
+  }
+
+  /// Demandée ici, où elle sert : être prévenu quand un crédit est noté.
+  static bool _autorisationDemandee = false;
+
+  Future<void> _demanderNotifications() async {
+    if (_autorisationDemandee || !Config.pushPossible) return;
+    _autorisationDemandee = true;
+    await demanderAutorisation();
+    await inscrireTelephone();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    creditRecu.removeListener(_actualiser);
     super.dispose();
   }
 

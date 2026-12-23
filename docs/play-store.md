@@ -24,7 +24,7 @@ Notez en quelques secondes ce que chaque client prend à crédit et ce qu'il rem
 • Travaillez à plusieurs : ajoutez un assistant, qui note les crédits mais ne peut rien effacer.
 • Une opération ne se modifie jamais : l'historique reste juste et vérifiable.
 • Protégé par un code à 4 chiffres, données chiffrées sur le téléphone.
-• Espace client : vos clients se connectent avec leur numéro et voient ce qu'ils doivent dans chaque boutique, avec l'historique.
+• Espace client : vos clients se connectent avec leur numéro et voient ce qu'ils doivent dans chaque boutique, avec l'historique. Ils sont prévenus quand vous notez un crédit.
 • Interface en arabe et en français.
 
 Connexion simple avec un code reçu sur WhatsApp. Gratuit pendant le lancement.
@@ -49,7 +49,7 @@ Connexion simple avec un code reçu sur WhatsApp. Gratuit pendant le lancement.
 • العمل مع مساعد: يسجّل الديون لكنه لا يستطيع حذف أي شيء.
 • لا تُعدَّل أي عملية أبداً: السجل يبقى صحيحاً.
 • محمي برمز من 4 أرقام، والبيانات مشفّرة في الهاتف.
-• فضاء الزبون: يدخل زبائنك برقمهم ويرون ما عليهم في كل دكان مع السجل.
+• فضاء الزبون: يدخل زبائنك برقمهم ويرون ما عليهم في كل دكان مع السجل، ويصلهم إشعار عند تسجيل دين جديد.
 • الواجهة بالعربية والفرنسية.
 
 الدخول برمز يصلك على واتساب. مجاني خلال فترة الإطلاق.
@@ -91,8 +91,9 @@ Connexion simple avec un code reçu sur WhatsApp. Gratuit pendant le lancement.
 | Infos personnelles › Nom (boutiquier, assistants, clients saisis) | Oui | Non | Oui | Fonctionnement de l'appli, gestion du compte |
 | Infos personnelles › Numéro de téléphone (connexion des boutiquiers, assistants et clients ; clients saisis) | Oui | Non | Oui | Fonctionnement de l'appli, gestion du compte |
 | Infos financières › Autres infos financières (crédits et paiements notés) | Oui | Non | Oui | Fonctionnement de l'appli |
+| Appareil ou autres identifiants (identifiant d'installation Firebase, pour les notifications) | Oui | Non | Non | Fonctionnement de l'appli |
 | Infos et performances de l'appli › Journaux de plantage, Diagnostics | Oui | Non | Oui | Analyse, correction des plantages |
 
-Les hébergeurs (Supabase, PowerSync, Sentry) traitent les données pour notre compte : ce n'est pas un « partage » au sens de Google.
+Les hébergeurs (Supabase, PowerSync, Google Firebase, Sentry) traitent les données pour notre compte : ce n'est pas un « partage » au sens de Google.
 
 Un client qui se connecte voit uniquement les crédits notés avec son propre numéro, vérifié par code : ce n'est pas un partage avec un tiers.

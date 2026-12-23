@@ -6,6 +6,7 @@ import '../db/requetes.dart';
 import '../format.dart';
 import '../i18n.dart';
 import '../notifications.dart';
+import '../push.dart';
 import '../reglages.dart';
 import '../theme.dart';
 import '../widgets/bouton_langue.dart';
@@ -47,10 +48,12 @@ class _AccueilScreenState extends State<AccueilScreen> {
   void initState() {
     super.initState();
     ouvrirRelances.addListener(_surNotification);
+    ouvrirMesDettes.addListener(_surCreditAnnonce);
     seuilRetard.addListener(_rafraichir);
     rappelActif.addListener(_rafraichir);
     rappelHeure.addListener(_rafraichir);
     _surNotification();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _surCreditAnnonce());
   }
 
   /// L'autorisation des notifications n'est demandée qu'au moment où elle sert :
@@ -60,6 +63,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
   @override
   void dispose() {
     ouvrirRelances.removeListener(_surNotification);
+    ouvrirMesDettes.removeListener(_surCreditAnnonce);
     seuilRetard.removeListener(_rafraichir);
     rappelActif.removeListener(_rafraichir);
     rappelHeure.removeListener(_rafraichir);
@@ -75,6 +79,23 @@ class _AccueilScreenState extends State<AccueilScreen> {
     if (!ouvrirRelances.value) return;
     ouvrirRelances.value = false;
     if (mounted) setState(() => _filtreRelance = true);
+  }
+
+  bool _dettesOuvertes = false;
+
+  /// Le boutiquier doit aussi de l'argent ailleurs, et a touché l'annonce d'un crédit.
+  void _surCreditAnnonce() {
+    if (!mounted || !ouvrirMesDettes.value) return;
+    ouvrirMesDettes.value = false;
+    if (!_dettesOuvertes) _ouvrirMesDettes();
+  }
+
+  Future<void> _ouvrirMesDettes() async {
+    _dettesOuvertes = true;
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => const MesDettesScreen(),
+    ));
+    _dettesOuvertes = false;
   }
 
   late final Stream _clients =
@@ -151,9 +172,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
                   builder: (_) => EquipeScreen(boutiqueId: widget.boutiqueId),
                 ));
               } else if (choix == 'mes_dettes') {
-                Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => const MesDettesScreen(),
-                ));
+                _ouvrirMesDettes();
               } else if (choix == 'rappels') {
                 Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => const ReglagesScreen(),
