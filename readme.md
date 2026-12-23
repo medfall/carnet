@@ -19,6 +19,7 @@ docs/                        pages publiques (confidentialité, suppression de c
 powersync/sync-rules.yaml    qui reçoit quelles données
 .github/workflows/           compilation automatique de l'APK et vérification iPhone
 ios-modeles/                 icône iPhone, copiée dans ios/ par setup.sh
+android-modeles/             icônes Android, copiées dans android/ par setup.sh
 ```
 
 ## Ce que fait la V1

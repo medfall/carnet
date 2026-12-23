@@ -59,6 +59,9 @@ fi
 # Nom affiché sous l'icône du téléphone.
 sed -i.bak 's/android:label="carnet_credit"/android:label="Carnet"/' "$manifest" && rm -f "$manifest.bak"
 
+# Icône Carnet (à la place du logo Flutter) et icône des notifications.
+cp -R android-modeles/. android/app/src/main/res/
+
 # Signature « release » pour Google Play : lit android/key.properties
 # (jamais dans git). Sans ce fichier, la version release reste signée avec la clé de debug.
 if ! grep -q 'keystoreProperties' "$gradle"; then

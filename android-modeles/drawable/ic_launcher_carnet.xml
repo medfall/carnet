@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Même carnet que ios-modeles/icone-1024.png, réduit pour la zone sûre d'Android. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="1024" android:viewportHeight="1024">
+    <group android:pivotX="512" android:pivotY="512" android:scaleX="0.75" android:scaleY="0.75">
+        <path android:fillColor="#FFFFFF" android:pathData="M328,192H696A56,56 0 0 1 752,248V776A56,56 0 0 1 696,832H328A56,56 0 0 1 272,776V248A56,56 0 0 1 328,192Z"/>
+        <path android:fillColor="#CFE3D8" android:pathData="M376,192V832H328A56,56 0 0 1 272,776V248A56,56 0 0 1 328,192Z"/>
+        <path android:fillColor="#0E6B47" android:pathData="M476,328H652A24,24 0 0 1 652,376H476A24,24 0 0 1 476,328Z"/>
+        <path android:fillColor="#0E6B47" android:pathData="M476,456H652A24,24 0 0 1 652,504H476A24,24 0 0 1 476,456Z"/>
+        <path android:fillColor="#F2A007" android:pathData="M476,584H572A24,24 0 0 1 572,632H476A24,24 0 0 1 476,584Z"/>
+    </group>
+</vector>
