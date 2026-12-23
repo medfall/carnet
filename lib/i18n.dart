@@ -56,6 +56,8 @@ const _textes = <String, Map<String, String>>{
     'fr': 'Carnet est une application de BelTech, en Mauritanie.',
     'ar': 'دفتر الديون تطبيق من شركة بلتك في موريتانيا.',
   },
+  'confidentialite': {'fr': 'Confidentialité', 'ar': 'سياسة الخصوصية'},
+  'suppression_compte': {'fr': 'Supprimer mon compte', 'ar': 'حذف حسابي'},
   'config_manquante': {
     'fr': 'Configuration manquante : lancez l\'appli avec --dart-define-from-file=env.json',
     'ar': 'الإعدادات ناقصة: شغّل التطبيق مع env.json',
