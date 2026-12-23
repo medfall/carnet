@@ -5,6 +5,7 @@ import 'package:carnet_credit/screens/mes_dettes_screen.dart';
 import 'package:carnet_credit/screens/sans_boutique_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Même forme que la réponse de mes_dettes() (migration 0007).
 const reponse = [
@@ -36,7 +37,10 @@ final dettes = MesDettes.depuisJson(reponse, '2026-12-22T20:00:00Z');
 Widget appli(Widget ecran) => MaterialApp(home: ecran);
 
 void main() {
-  setUp(() => langue.value = 'fr');
+  setUp(() {
+    langue.value = 'fr';
+    SharedPreferences.setMockInitialValues({});
+  });
 
   test('totaux : une avance ailleurs ne réduit pas la dette, les annulations ne comptent pas', () {
     expect(dettes.total, 700);
@@ -95,5 +99,37 @@ void main() {
     await tester.tap(find.byType(PopupMenuButton<String>));
     await tester.pumpAndSettle();
     expect(find.text(t('creer_boutique')), findsOneWidget);
+  });
+
+  testWidgets('numéro inconnu : on demande boutiquier ou client, et « client » est retenu',
+      (tester) async {
+    Widget ecran() => appli(SansBoutiqueScreen(
+          key: UniqueKey(),
+          charger: () async => const MesDettes([], '2026-12-22T20:00:00Z'),
+          lireLocales: () async => null,
+        ));
+    await tester.pumpWidget(ecran());
+    await tester.pumpAndSettle();
+    expect(find.text(t('choix_boutiquier')), findsOneWidget);
+    await tester.tap(find.text(t('choix_client')));
+    await tester.pumpAndSettle();
+    expect(find.text(t('aucune_dette')), findsOneWidget);
+
+    // Prochaine ouverture de l'appli : pas de nouvelle question.
+    await tester.pumpWidget(ecran());
+    await tester.pumpAndSettle();
+    expect(find.text(t('choix_client')), findsNothing);
+    expect(find.text(t('aucune_dette')), findsOneWidget);
+  });
+
+  testWidgets('hors ligne au premier lancement : la question est posée quand même',
+      (tester) async {
+    await tester.pumpWidget(appli(SansBoutiqueScreen(
+      charger: () async => throw Exception('réseau'),
+      lireLocales: () async => null,
+    )));
+    await tester.pumpAndSettle();
+    expect(find.text(t('choix_boutiquier')), findsOneWidget);
+    expect(find.text(t('choix_client')), findsOneWidget);
   });
 }

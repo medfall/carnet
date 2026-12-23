@@ -52,6 +52,22 @@ const _textes = <String, Map<String, String>>{
     'ar': 'الاتصال الأول يحتاج إلى شبكة. بعد ذلك يعمل كل شيء بدون إنترنت.',
   },
   'chargement': {'fr': 'Chargement de votre carnet…', 'ar': 'جارٍ تحميل دفترك…'},
+  // Boutiquier ou client ?
+  'choix_titre': {'fr': 'Vous êtes…', 'ar': 'أنت…'},
+  'choix_boutiquier': {'fr': 'Je suis boutiquier', 'ar': 'أنا صاحب متجر'},
+  'choix_boutiquier_detail': {
+    'fr': 'Je note les crédits de mes clients, seul ou avec un assistant.',
+    'ar': 'أسجّل ديون زبائني، وحدي أو مع مساعد.',
+  },
+  'choix_client': {'fr': 'Je suis client', 'ar': 'أنا زبون'},
+  'choix_client_detail': {
+    'fr': 'Je veux voir ce que je dois dans chaque boutique.',
+    'ar': 'أريد أن أرى ما عليّ في كل متجر.',
+  },
+  'choix_info': {
+    'fr': 'Vous pourrez toujours utiliser les deux.',
+    'ar': 'يمكنك دائماً استعمال الاثنين.',
+  },
   // Boutique
   'creer_boutique': {'fr': 'Créer ma boutique', 'ar': 'إنشاء متجري'},
   'nom_boutique': {'fr': 'Nom de la boutique', 'ar': 'اسم المتجر'},
@@ -64,7 +80,6 @@ const _textes = <String, Map<String, String>>{
   'actualiser': {'fr': 'Actualiser', 'ar': 'تحديث'},
   // Espace client
   'mes_dettes': {'fr': 'Ce que je dois', 'ar': 'ما عليّ من ديون'},
-  'je_suis_client': {'fr': 'Je suis client : voir ce que je dois', 'ar': 'أنا زبون: عرض ما عليّ'},
   'vous_devez': {'fr': 'Vous devez', 'ar': 'المبلغ الذي عليك'},
   'dans_n_boutiques': {'fr': 'dans {n} boutique(s)', 'ar': 'عدد المتاجر: {n}'},
   'mis_a_jour_le': {'fr': 'Mis à jour le {date}', 'ar': 'آخر تحديث: {date}'},
