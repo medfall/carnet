@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Langue de l'appli (arabe par défaut), mémorisée sur le téléphone.
 final langue = ValueNotifier<String>('ar');
@@ -13,6 +14,20 @@ Future<void> changerLangue() async {
   langue.value = langue.value == 'ar' ? 'fr' : 'ar';
   final prefs = await SharedPreferences.getInstance();
   await prefs.setString('langue', langue.value);
+  memoriserLangueDuCompte();
+}
+
+/// Garde la langue dans le compte, pour que le prochain code WhatsApp
+/// arrive dans la même langue. Sans effet si on n'est pas connecté.
+Future<void> memoriserLangueDuCompte() async {
+  try {
+    final auth = Supabase.instance.client.auth;
+    if (auth.currentUser == null) return;
+    if (auth.currentUser!.userMetadata?['langue'] == langue.value) return;
+    await auth.updateUser(UserAttributes(data: {'langue': langue.value}));
+  } catch (e) {
+    debugPrint('memoriserLangueDuCompte : $e');
+  }
 }
 
 /// Texte traduit dans la langue courante.
