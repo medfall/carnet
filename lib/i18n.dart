@@ -5,12 +5,26 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// Langue de l'appli (arabe par défaut), mémorisée sur le téléphone.
 final langue = ValueNotifier<String>('ar');
 
+/// Faux tant que l'utilisateur n'a pas choisi sa langue (premier lancement).
+bool langueChoisie = false;
+
 Future<void> chargerLangue() async {
   final prefs = await SharedPreferences.getInstance();
+  langueChoisie = prefs.containsKey('langue');
   langue.value = prefs.getString('langue') ?? 'ar';
 }
 
+/// Choix de la langue au premier lancement.
+Future<void> choisirLangue(String code) async {
+  langueChoisie = true;
+  langue.value = code;
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setString('langue', code);
+  memoriserLangueDuCompte();
+}
+
 Future<void> changerLangue() async {
+  langueChoisie = true;
   langue.value = langue.value == 'ar' ? 'fr' : 'ar';
   final prefs = await SharedPreferences.getInstance();
   await prefs.setString('langue', langue.value);
