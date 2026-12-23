@@ -1,0 +1,104 @@
+# Compile, signe et envoie la version iPhone sur App Store Connect (TestFlight).
+# À lancer à la main : onglet Actions > « Envoyer sur TestFlight » > Run workflow.
+#
+# Secrets à ajouter (Settings > Secrets and variables > Actions), en plus de ceux de l'APK :
+#   APPLE_TEAM_ID        identifiant d'équipe (developer.apple.com/account > Membership details)
+#   APPLE_API_KEY_ID     Key ID de la clé App Store Connect (rôle Admin, nécessaire pour signer)
+#   APPLE_API_ISSUER_ID  Issuer ID, affiché au-dessus de la liste des clés
+#   APPLE_API_KEY_P8     contenu du fichier AuthKey_XXXX.p8
+# L'appli doit déjà exister dans App Store Connect (bundle ID mr.carnetcredit.carnetCredit).
+# Le certificat est géré par Apple : aucun fichier de signature à garder.
+name: Envoyer sur TestFlight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight
+
+jobs:
+  testflight:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - name: Vérifier les secrets Apple
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+        run: |
+          manque=0
+          for nom in TEAM_ID KEY_ID ISSUER_ID KEY_P8; do
+            if [ -z "${!nom}" ]; then echo "::error::Secret Apple manquant : $nom"; manque=1; fi
+          done
+          exit $manque
+
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Préparer le projet
+        run: bash setup.sh
+
+      - name: Écrire env.json depuis les secrets
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          POWERSYNC_URL: ${{ secrets.POWERSYNC_URL }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          CANAL_CODE: ${{ vars.CANAL_CODE || 'whatsapp' }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          json.dump({k: os.environ[k] for k in ("SUPABASE_URL", "SUPABASE_ANON_KEY", "POWERSYNC_URL", "CANAL_CODE", "SENTRY_DSN")},
+                    open("env.json", "w"))
+          PY
+
+      - name: Tests
+        run: flutter test
+
+      # Archive sans signature : la signature se fait à l'export, avec le certificat
+      # de distribution géré par Apple (pas besoin d'iPhone enregistré).
+      - name: Compiler l'archive
+        run: flutter build ipa --release --no-codesign --build-number=${{ github.run_number }} --dart-define-from-file=env.json
+
+      - name: Signer et envoyer à Apple
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+        run: |
+          cle="$RUNNER_TEMP/AuthKey_$KEY_ID.p8"
+          (umask 077; printf '%s\n' "$KEY_P8" > "$cle")
+          python3 - <<'PY'
+          import os, plistlib
+          options = {
+              "method": "app-store-connect",
+              "destination": "upload",
+              "signingStyle": "automatic",
+              "teamID": os.environ["TEAM_ID"],
+              "manageAppVersionAndBuildNumber": False,
+          }
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "ExportOptions.plist"), "wb") as f:
+              plistlib.dump(options, f)
+          PY
+          xcodebuild -exportArchive \
+            -archivePath build/ios/archive/Runner.xcarchive \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$cle" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID"
+
+      - name: Supprimer la clé du runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8
