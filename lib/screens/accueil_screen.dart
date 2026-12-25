@@ -253,8 +253,8 @@ class _AccueilScreenState extends State<AccueilScreen> {
               ? base
               : base.where((l) {
                   final nom = (l['nom'] as String? ?? '').toLowerCase();
-                  final tel = l['telephone'] as String? ?? '';
-                  return nom.contains(filtre) || tel.contains(filtre);
+                  return nom.contains(filtre) ||
+                      telephoneCorrespond(l['telephone'] as String?, filtre);
                 }).toList();
 
           return Column(
@@ -488,6 +488,8 @@ class _LigneClient extends StatelessWidget {
     final jours = _joursSansPaiement(ligne);
     final enRetard = solde > 0 && jours != null && jours >= seuil;
     String sousTitre = afficherTelephone(ligne['telephone'] as String?);
+    // Isolé de gauche à droite : sinon l'arabe met le « + » à la fin.
+    if (sousTitre.isNotEmpty) sousTitre = '\u2066$sousTitre\u2069';
     if (solde > 0 && jours != null) {
       final quand = jours == 0
           ? t('aujourdhui')

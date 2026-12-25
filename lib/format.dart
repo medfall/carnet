@@ -25,19 +25,53 @@ String? normaliserTelephone(String saisie) {
   return '${Config.indicatif}$chiffres';
 }
 
-/// Numéro de connexion : mauritanien par défaut (8 chiffres), ou d'un autre pays
-/// s'il est saisi avec son indicatif (« +33 6… » ou « 0033 6… »).
-/// Renvoie les chiffres sans « + » (format international) ou null s'il est invalide.
-String? normaliserTelephoneConnexion(String saisie) {
-  final brut = saisie.trim();
-  final international = brut.startsWith('+') || brut.replaceAll(RegExp(r'\s'), '').startsWith('00');
-  if (!international) return normaliserTelephone(brut);
-  var chiffres = brut.replaceAll(RegExp(r'\D'), '');
+/// Pays où le numéro local commence par un 0 qui disparaît après l'indicatif :
+/// « +33 06 12… » s'écrit en fait « +33 6 12… ». Ailleurs (Italie, Côte d'Ivoire,
+/// Congo…), ce 0 fait partie du numéro : on n'y touche pas.
+const _indicatifsSansZero = [
+  '20', '31', '32', '33', '41', '44', '46', '49', '90', '212', '213', '966', '971', //
+];
+
+/// Vrai si le numéro est saisi avec son indicatif (« +33 6… » ou « 0033 6… »).
+bool saisieInternationale(String saisie) =>
+    RegExp(r'^(\+|00)').hasMatch(saisie.replaceAll(RegExp(r'[^\d+]'), ''));
+
+/// Numéro mauritanien par défaut (8 chiffres), ou d'un autre pays s'il est saisi
+/// avec son indicatif (« +33 6… » ou « 0033 6… »).
+/// Renvoie les chiffres sans « + », comme auth.users.phone (l'espace client et les
+/// notifications comparent les deux), ou null si le numéro est invalide.
+String? normaliserTelephoneInternational(String saisie) {
+  if (!saisieInternationale(saisie)) return normaliserTelephone(saisie);
+  var chiffres = saisie.replaceAll(RegExp(r'\D'), '');
   if (chiffres.startsWith('00')) chiffres = chiffres.substring(2);
   if (chiffres.startsWith(Config.indicatif)) return normaliserTelephone(chiffres);
+  for (final indicatif in _indicatifsSansZero) {
+    if (chiffres.startsWith('${indicatif}0')) {
+      chiffres = indicatif + chiffres.substring(indicatif.length + 1);
+      break;
+    }
+  }
   // Norme E.164 : 15 chiffres au plus, indicatif sans 0 au début.
   if (chiffres.length < 8 || chiffres.length > 15 || chiffres.startsWith('0')) return null;
   return chiffres;
+}
+
+/// Numéro enregistré -> texte à modifier dans un formulaire : 8 chiffres pour la
+/// Mauritanie (« +222 » est déjà affiché), « +33612345678 » pour un autre pays.
+String telephoneAModifier(String? tel) {
+  if (tel == null || tel.isEmpty) return '';
+  if (tel.length == 11 && tel.startsWith(Config.indicatif)) return tel.substring(3);
+  return RegExp(r'^\d+$').hasMatch(tel) ? '+$tel' : tel;
+}
+
+/// Vrai si [recherche] ressemble à un numéro contenu dans [tel], quelle que soit
+/// l'écriture : « +33 6 12 », « 0033612 » ou « 06 12 ».
+bool telephoneCorrespond(String? tel, String recherche) {
+  if (tel == null || !RegExp(r'^[\d\s+().-]+$').hasMatch(recherche)) return false;
+  final chiffres = recherche.replaceAll(RegExp(r'\D'), '');
+  if (chiffres.isEmpty) return false;
+  final sansZero = chiffres.replaceFirst(RegExp(r'^0{1,2}'), '');
+  return tel.contains(chiffres) || (sansZero.isNotEmpty && tel.contains(sansZero));
 }
 
 /// "22212345678" -> "+222 12 34 56 78"

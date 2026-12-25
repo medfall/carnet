@@ -32,9 +32,9 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
   }
 
   Future<void> _envoyerCode() async {
-    final tel = normaliserTelephoneConnexion(_numero.text);
+    final tel = normaliserTelephoneInternational(_numero.text);
     if (tel == null) {
-      setState(() => _erreur = t('telephone_invalide_connexion'));
+      setState(() => _erreur = t('telephone_invalide_international'));
       return;
     }
     setState(() {
@@ -99,7 +99,7 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
                 style: const TextStyle(fontSize: 22, letterSpacing: 2),
                 decoration: InputDecoration(
                   labelText: t('telephone'),
-                  prefixText: _numero.text.trim().startsWith('+') ? null : '+222 ',
+                  prefixText: saisieInternationale(_numero.text) ? null : '+222 ',
                   helperText: t('telephone_autre_pays'),
                 ),
                 onChanged: (_) => setState(() {}),
