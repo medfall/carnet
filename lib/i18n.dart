@@ -469,25 +469,39 @@ const _textes = <String, Map<String, String>>{
   'supprimer_compte': {'fr': 'Supprimer mon compte', 'ar': 'حذف حسابي'},
   'continuer': {'fr': 'Continuer', 'ar': 'متابعة'},
   'supprimer_compte_patron': {
-    'fr': 'Votre boutique et tout son carnet (clients, crédits, paiements, équipe) seront effacés pour tout le monde, y compris sur les téléphones de vos assistants. Cela ne peut pas être annulé.',
-    'ar': 'سيُحذف دكانك وكل دفتره (الزبائن، الديون، الدفعات، الفريق) عند الجميع، بما في ذلك هواتف مساعديك. لا يمكن التراجع عن ذلك.',
+    'fr': 'Votre boutique et tout son carnet (clients, crédits, paiements, équipe) disparaîtront pour tout le monde, y compris sur les téléphones de vos assistants.\n\nVous avez 30 jours pour tout récupérer, en vous reconnectant avec votre numéro. Ensuite, les noms, numéros et notes seront effacés pour toujours. Seuls des totaux anonymes seront gardés (montants et dates).',
+    'ar': 'سيختفي دكانك وكل دفتره (الزبائن، الديون، الدفعات، الفريق) عند الجميع، بما في ذلك هواتف مساعديك.\n\nلديك 30 يوماً لاسترجاع كل شيء بالدخول من جديد برقمك. بعد ذلك تُمحى الأسماء والأرقام والملاحظات نهائياً، ولا تبقى إلا مجاميع مجهولة الهوية (مبالغ وتواريخ).',
   },
   'supprimer_compte_assistant': {
-    'fr': 'Votre compte sera effacé et vous n\'aurez plus accès à la boutique. Les opérations que vous avez notées restent dans le carnet de la boutique.',
-    'ar': 'سيُحذف حسابك ولن تتمكن من دخول الدكان. العمليات التي سجّلتها تبقى في دفتر الدكان.',
+    'fr': 'Vous n\'aurez plus accès à la boutique. Les opérations que vous avez notées restent dans le carnet de la boutique.\n\nVous avez 30 jours pour récupérer votre compte, en vous reconnectant avec votre numéro. Ensuite, il sera effacé pour toujours.',
+    'ar': 'لن تتمكن من دخول الدكان. العمليات التي سجّلتها تبقى في دفتر الدكان.\n\nلديك 30 يوماً لاسترجاع حسابك بالدخول من جديد برقمك. بعد ذلك يُمحى نهائياً.',
   },
   'supprimer_compte_client': {
-    'fr': 'Votre compte sera effacé et vous ne verrez plus vos dettes ici. Ce que les boutiquiers ont noté reste dans leur carnet : supprimer le compte n\'efface pas une dette.',
-    'ar': 'سيُحذف حسابك ولن ترى ديونك هنا. ما سجّله أصحاب المتاجر يبقى في دفاترهم: حذف الحساب لا يمحو الدين.',
+    'fr': 'Vous ne verrez plus vos dettes ici. Ce que les boutiquiers ont noté reste dans leur carnet : supprimer le compte n\'efface pas une dette.\n\nVous avez 30 jours pour récupérer votre compte, en vous reconnectant avec votre numéro. Ensuite, il sera effacé pour toujours.',
+    'ar': 'لن ترى ديونك هنا. ما سجّله أصحاب المتاجر يبقى في دفاترهم: حذف الحساب لا يمحو الدين.\n\nلديك 30 يوماً لاسترجاع حسابك بالدخول من جديد برقمك. بعد ذلك يُمحى نهائياً.',
   },
   'supprimer_compte_dernier': {
-    'fr': 'Dernière confirmation : supprimer définitivement votre compte ? Il faut du réseau.',
-    'ar': 'تأكيد أخير: حذف حسابك نهائياً؟ يلزم الاتصال بالشبكة.',
+    'fr': 'Dernière confirmation : supprimer votre compte ? Il faut du réseau.',
+    'ar': 'تأكيد أخير: هل تريد حذف حسابك؟ يلزم الاتصال بالشبكة.',
   },
-  'supprimer_definitivement': {'fr': 'Supprimer définitivement', 'ar': 'حذف نهائياً'},
+  'supprimer_compte_attente': {
+    'fr': 'Des opérations ne sont pas encore envoyées : elles seront perdues, même si vous récupérez le compte. Attendez que tout soit sauvegardé, ou supprimez quand même.',
+    'ar': 'بعض العمليات لم تُرسل بعد: ستضيع حتى لو استرجعت الحساب. انتظر حتى يُحفظ كل شيء، أو احذف رغم ذلك.',
+  },
   'supprimer_compte_erreur': {
     'fr': 'La suppression a échoué. Vérifiez le réseau et réessayez.',
     'ar': 'تعذّر الحذف. تحقق من الشبكة وحاول مرة أخرى.',
+  },
+  'compte_supprime_titre': {'fr': 'Votre compte est supprimé', 'ar': 'حسابك محذوف'},
+  'compte_supprime_info': {
+    'fr': 'Vous pouvez encore tout récupérer. Sans action de votre part, il sera effacé pour toujours à partir du {date}.',
+    'ar': 'ما زال بإمكانك استرجاع كل شيء. إذا لم تفعل شيئاً، سيُمحى نهائياً ابتداءً من {date}.',
+  },
+  'recuperer_compte': {'fr': 'Récupérer mon compte', 'ar': 'استرجاع حسابي'},
+  'laisser_supprime': {'fr': 'Non, laisser supprimé', 'ar': 'لا، اتركه محذوفاً'},
+  'recuperer_compte_erreur': {
+    'fr': 'Votre compte n\'a pas pu être récupéré. Vérifiez le réseau et réessayez.',
+    'ar': 'تعذّر استرجاع حسابك. تحقق من الشبكة وحاول مرة أخرى.',
   },
 };
 

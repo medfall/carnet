@@ -86,7 +86,7 @@ Connexion simple avec un code reçu sur WhatsApp. Gratuit pendant le lancement.
 
 - L'appli collecte-t-elle ou partage-t-elle des données ? **Oui**.
 - Les données sont-elles chiffrées en transit ? **Oui**.
-- L'utilisateur peut-il demander la suppression ? **Oui** (dans l'appli et par la page https://medfall.github.io/carnet/suppression-compte.html).
+- L'utilisateur peut-il demander la suppression ? **Oui** (dans l'appli et par la page https://medfall.github.io/carnet/suppression-compte.html). Le compte est caché et récupérable 30 jours, puis effacé automatiquement ; il ne reste que des totaux anonymes (jour, type, montant, nombre), décrits sur cette page et dans la politique de confidentialité.
 
 | Type de données | Collectée | Partagée | Obligatoire | Pourquoi |
 |---|---|---|---|---|

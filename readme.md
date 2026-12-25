@@ -46,6 +46,10 @@ android-modeles/             icônes Android, copiées dans android/ par setup.s
 - Code PIN à 4 chiffres, choisi après la première connexion et demandé à chaque ouverture, puis après 5 minutes en arrière-plan. « Se déconnecter » ferme seulement l'appli : la session reste, seul le code PIN est redemandé. Après 5 erreurs, ou avec « Code oublié ou autre numéro ? », l'appli déconnecte le compte : on se reconnecte avec le code WhatsApp et on choisit un nouveau code.
 - Base locale chiffrée avec SQLCipher (`powersync_sqlcipher`). La clé est créée sur le téléphone et rangée dans son coffre (Keystore Android, Trousseau iOS).
 
+- Supprimer mon compte (Menu ⋮) : tout est caché aussitôt, pour toute l'équipe si c'est le créateur de la boutique, et récupérable 30 jours en se reconnectant (« Récupérer mon compte »). Ensuite, une tâche quotidienne (pg_cron, migration 0011) efface tout ; il ne reste que des totaux anonymes dans `private.statistiques` (jour, type, montant, nombre).
+  - Demande reçue par e-mail, dans SQL Editor : `select private.supprimer_compte(id) from auth.users where phone = '222XXXXXXXX';`
+  - Vérifier que la tâche tourne : `select status, return_message, start_time from cron.job_run_details order by start_time desc limit 5;`
+
 ## Formules payantes
 
 | | Gratuit | Pro | Commerçant |
