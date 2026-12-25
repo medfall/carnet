@@ -8,6 +8,8 @@ end $$;
 create schema auth;
 grant usage on schema auth to anon, authenticated;
 create table auth.users (id uuid primary key, phone text unique, phone_confirmed_at timestamptz);
+create table auth.sessions (id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade);
 create function auth.jwt() returns jsonb language sql stable as
   $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
 create function auth.uid() returns uuid language sql stable as
@@ -25,3 +27,8 @@ create function net.http_post(url text, body jsonb default '{}', params jsonb de
   headers jsonb default '{}', timeout_milliseconds int default 5000)
 returns bigint language sql as
   $$ insert into net.appels (url, body, headers) values (url, body, headers) returning id $$;
+-- pg_cron, réduit à ce que la migration 0011 utilise.
+create schema cron;
+create table cron.job (jobname text, schedule text, command text);
+create function cron.schedule(text, text, text) returns bigint language sql as
+  $$ insert into cron.job values ($1, $2, $3); select 1::bigint $$;

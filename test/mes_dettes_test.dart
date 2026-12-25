@@ -132,4 +132,64 @@ void main() {
     expect(find.text(t('choix_boutiquier')), findsOneWidget);
     expect(find.text(t('choix_client')), findsOneWidget);
   });
+
+  group('compte supprimé', () {
+    final effacement = DateTime(2027, 1, 24, 12);
+    Widget ecran({
+      required Future<DateTime?> Function() lire,
+      Future<bool> Function()? recuperer,
+    }) =>
+        appli(SansBoutiqueScreen(
+          charger: () async => dettes,
+          lireLocales: () async => null,
+          lireEffacement: lire,
+          recuperer: recuperer ?? () async => false,
+        ));
+
+    for (final code in ['fr', 'ar']) {
+      testWidgets('$code : on propose de le récupérer, avec la date', (tester) async {
+        langue.value = code;
+        await tester.pumpWidget(ecran(lire: () async => effacement));
+        await tester.pumpAndSettle();
+        expect(find.text(t('recuperer_compte')), findsOneWidget);
+        expect(find.textContaining('24/01/2027'), findsOneWidget);
+        expect(find.text(t('mes_dettes')), findsNothing);
+      });
+    }
+
+    testWidgets('récupéré : l\'espace client revient', (tester) async {
+      DateTime? date = effacement;
+      await tester.pumpWidget(ecran(
+        lire: () async => date,
+        recuperer: () async {
+          date = null;
+          return false;
+        },
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t('recuperer_compte')));
+      await tester.pumpAndSettle();
+      expect(find.text(t('mes_dettes')), findsOneWidget);
+    });
+
+    testWidgets('échec du réseau : un message, et on peut réessayer', (tester) async {
+      await tester.pumpWidget(ecran(
+        lire: () async => effacement,
+        recuperer: () async => throw Exception('réseau'),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t('recuperer_compte')));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(t('recuperer_compte_erreur')), findsOneWidget);
+      expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNotNull);
+    });
+
+    testWidgets('même si « client » était retenu sur ce téléphone', (tester) async {
+      SharedPreferences.setMockInitialValues({'profil_client': true});
+      await tester.pumpWidget(ecran(lire: () async => effacement));
+      await tester.pumpAndSettle();
+      expect(find.text(t('recuperer_compte')), findsOneWidget);
+    });
+  });
 }
