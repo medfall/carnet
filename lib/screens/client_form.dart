@@ -51,11 +51,8 @@ class _FormulaireClient extends StatefulWidget {
 
 class _FormulaireClientState extends State<_FormulaireClient> {
   late final _nom = TextEditingController(text: widget.nom ?? '');
-  late final _tel = TextEditingController(
-    text: (widget.telephone ?? '').startsWith('222') && (widget.telephone ?? '').length == 11
-        ? widget.telephone!.substring(3)
-        : widget.telephone ?? '',
-  );
+  late final _telInitial = telephoneAModifier(widget.telephone);
+  late final _tel = TextEditingController(text: _telInitial);
   late final _plafond = TextEditingController(text: widget.plafond?.toString() ?? '');
   String? _erreurTel;
 
@@ -71,10 +68,13 @@ class _FormulaireClientState extends State<_FormulaireClient> {
     final nom = _nom.text.trim();
     if (nom.isEmpty) return;
     String? tel;
-    if (_tel.text.trim().isNotEmpty) {
-      tel = normaliserTelephone(_tel.text);
+    if (widget.clientId != null && _tel.text == _telInitial) {
+      // Numéro pas touché : la fiche garde exactement celui qu'elle avait.
+      tel = widget.telephone;
+    } else if (_tel.text.trim().isNotEmpty) {
+      tel = normaliserTelephoneInternational(_tel.text);
       if (tel == null) {
-        setState(() => _erreurTel = t('telephone_invalide'));
+        setState(() => _erreurTel = t('telephone_invalide_international'));
         return;
       }
     }
@@ -120,12 +120,14 @@ class _FormulaireClientState extends State<_FormulaireClient> {
               textDirection: TextDirection.ltr,
               decoration: InputDecoration(
                 labelText: t('telephone_facultatif'),
-                prefixText: '+222 ',
+                prefixText: saisieInternationale(_tel.text) ? null : '+222 ',
                 errorText: _erreurTel,
+                errorMaxLines: 2,
                 // Le boutiquier doit savoir que ce numéro ouvre l'espace client.
-                helperText: t('telephone_client_info'),
-                helperMaxLines: 2,
+                helperText: '${t('telephone_autre_pays')}\n${t('telephone_client_info')}',
+                helperMaxLines: 4,
               ),
+              onChanged: (_) => setState(() => _erreurTel = null),
             ),
             // Le plafond n'est proposé qu'en modification : à la création, nom et téléphone suffisent.
             if (widget.clientId != null) ...[

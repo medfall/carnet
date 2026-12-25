@@ -69,7 +69,7 @@ const _textes = <String, Map<String, String>>{
     'fr': 'Autre pays : tapez + et l\'indicatif (ex. +33)',
     'ar': 'بلد آخر: اكتب + ورمز البلد (مثلا +33)',
   },
-  'telephone_invalide_connexion': {
+  'telephone_invalide_international': {
     'fr': 'Numéro mauritanien à 8 chiffres, ou +indicatif pour un autre pays',
     'ar': 'رقم موريتاني من 8 أرقام، أو + ورمز البلد لبلد آخر',
   },
