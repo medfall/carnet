@@ -20,7 +20,7 @@ class ConnexionScreen extends StatefulWidget {
 class _ConnexionScreenState extends State<ConnexionScreen> {
   final _numero = TextEditingController();
   final _code = TextEditingController();
-  String? _telephone; // "222XXXXXXXX" une fois le code envoyé
+  String? _telephone; // format international sans « + » une fois le code envoyé
   String? _erreur;
   bool _occupe = false;
 
@@ -32,9 +32,9 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
   }
 
   Future<void> _envoyerCode() async {
-    final tel = normaliserTelephone(_numero.text);
+    final tel = normaliserTelephoneConnexion(_numero.text);
     if (tel == null) {
-      setState(() => _erreur = t('telephone_invalide'));
+      setState(() => _erreur = t('telephone_invalide_connexion'));
       return;
     }
     setState(() {
@@ -97,7 +97,12 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
                 keyboardType: TextInputType.phone,
                 textDirection: TextDirection.ltr,
                 style: const TextStyle(fontSize: 22, letterSpacing: 2),
-                decoration: InputDecoration(labelText: t('telephone'), prefixText: '+222 '),
+                decoration: InputDecoration(
+                  labelText: t('telephone'),
+                  prefixText: _numero.text.trim().startsWith('+') ? null : '+222 ',
+                  helperText: t('telephone_autre_pays'),
+                ),
+                onChanged: (_) => setState(() {}),
                 onSubmitted: (_) => _envoyerCode(),
               ),
               const SizedBox(height: 16),
