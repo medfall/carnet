@@ -15,12 +15,16 @@ lib/
   abonnement.dart            formules, droits de la boutique, codes d'activation
 supabase/migrations/         0001 à 0007 appliquées sur carnet-credit
 supabase/tests/              tests SQL (voir l'en-tête du fichier)
-docs/                        pages publiques (confidentialité, suppression de compte) et textes Google Play
+docs/                        pages publiques (confidentialité, suppression de compte), textes Google Play et schéma d'architecture
 powersync/sync-rules.yaml    qui reçoit quelles données
 .github/workflows/           compilation automatique de l'APK et vérification iPhone
 ios-modeles/                 icône iPhone, copiée dans ios/ par setup.sh
 android-modeles/             icônes Android, copiées dans android/ par setup.sh
 ```
+
+## Architecture
+
+![Schéma d'architecture de Carnet : les deux espaces de l'appli, les services et leurs coûts](docs/architecture.svg)
 
 ## Ce que fait la V1
 
