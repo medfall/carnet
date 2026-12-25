@@ -6,7 +6,7 @@
 
 ### Français (langue principale)
 
-**Name (30 caractères max.)** : Carnet – crédit des clients
+**Name (30 caractères max.)** : Carnet كرنة : crédit boutique
 
 **Subtitle (30 caractères max.)** : Qui vous doit quoi, hors ligne
 
@@ -31,7 +31,7 @@ Connexion simple avec un code reçu sur WhatsApp.
 
 ### Arabe
 
-**Name** : كارني – دفتر ديون الزبائن
+**Name** : كرنة Carnet – دفتر الديون
 
 **Subtitle** : من عليه كم، بدون إنترنت
 
@@ -39,9 +39,9 @@ Connexion simple avec un code reçu sur WhatsApp.
 
 **Description**
 
-كارني يعوّض دفتر الديون في الدكان.
+تطبيق كرنة يعوّض دفتر الديون في الدكان.
 
-سجّل في ثوانٍ ما يأخذه كل زبون بالدَّين وما يسدّده. كارني يحسب الرصيد تلقائياً ويريك بنظرة واحدة من عليه كم.
+سجّل في ثوانٍ ما يأخذه كل زبون بالدَّين وما يسدّده. التطبيق يحسب الرصيد تلقائياً ويريك بنظرة واحدة من عليه كم.
 
 • يعمل بدون إنترنت: كل شيء يُحفظ في الهاتف ثم يُرسل عند عودة الشبكة.
 • الزبائن المتأخرون باللون الأحمر، وتذكير كل صباح بمن يجب تذكيره.

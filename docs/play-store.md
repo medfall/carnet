@@ -9,7 +9,7 @@ Identifiant de l'appli Android (applicationId) : `com.mr.carnet`, réglé par `s
 ### Français (langue par défaut : fr-FR)
 
 **Nom (30 caractères max.)**
-Carnet – crédit des clients
+Carnet كرنة : crédit boutique
 
 **Description courte (80 caractères max.)**
 Le carnet de crédit de votre boutique : qui vous doit quoi, même sans réseau.
@@ -34,15 +34,15 @@ Connexion simple avec un code reçu sur WhatsApp. Gratuit pendant le lancement.
 ### Arabe (ajouter la traduction ar)
 
 **الاسم**
-كارني – دفتر ديون الزبائن
+كرنة Carnet – دفتر الديون
 
 **وصف قصير**
 دفتر الديون لدكانك: من عليه كم، حتى بدون إنترنت.
 
 **الوصف الكامل**
-كارني يعوّض دفتر الديون في الدكان.
+تطبيق كرنة يعوّض دفتر الديون في الدكان.
 
-سجّل في ثوانٍ ما يأخذه كل زبون بالدَّين وما يسدّده. كارني يحسب الرصيد تلقائياً ويريك بنظرة واحدة من عليه كم.
+سجّل في ثوانٍ ما يأخذه كل زبون بالدَّين وما يسدّده. التطبيق يحسب الرصيد تلقائياً ويريك بنظرة واحدة من عليه كم.
 
 • يعمل بدون إنترنت: كل شيء يُحفظ في الهاتف ثم يُرسل عند عودة الشبكة.
 • الزبائن المتأخرون باللون الأحمر، وتذكير كل صباح بمن يجب تذكيره.
