@@ -12,8 +12,10 @@ lib/
   screens/                   connexion, boutique, accueil, fiche client, saisie, équipe
   i18n.dart                  textes arabe / français et message de rappel
   mes_dettes.dart            espace client : ce que je dois, par boutique
+  push.dart                  notification au client quand un crédit est noté (Firebase)
   abonnement.dart            formules, droits de la boutique, codes d'activation
-supabase/migrations/         0001 à 0007 appliquées sur carnet-credit
+supabase/migrations/         0001 à 0010 appliquées sur carnet-credit
+supabase/functions/          notifier-credit : envoie la notification au client
 supabase/tests/              tests SQL (voir l'en-tête du fichier)
 docs/                        pages publiques (confidentialité, suppression de compte) et textes Google Play
 powersync/sync-rules.yaml    qui reçoit quelles données
@@ -28,12 +30,13 @@ android-modeles/             icônes Android, copiées dans android/ par setup.s
 - Création de la boutique, dont le créateur devient le boutiquier.
 - Liste « qui me doit quoi » avec le total dû, la recherche, et les clients en retard en rouge (seuil réglable : 15, 30 ou 60 jours, 30 par défaut).
 - Bandeau « N clients à relancer » au-dessus de la liste : en le touchant, la liste ne montre plus qu'eux. Un client relancé depuis moins de 7 jours n'est pas recompté.
-- Rappel quotidien au boutiquier (notification locale, sans serveur), à 9 h par défaut. Rien n'est envoyé s'il n'y a personne à relancer. Menu ⋮ › Rappels pour changer le seuil, l'heure, ou le couper.
+- Rappel quotidien au boutiquier (notification locale, sans serveur), à 9 h par défaut. Rien n'est envoyé s'il n'y a personne à relancer. Menu ⋮ › Notifications pour changer le seuil, l'heure, ou le couper.
 - Fiche client : solde, historique, saisie d'un crédit ou d'un paiement avec un pavé numérique (espèces, Bankily, Masrvi ou Sedad).
 - Annulation par appui long sur une opération, réservée au boutiquier. Une opération ne se modifie et ne se supprime jamais.
 - Rappel WhatsApp en arabe ou en français, enregistré dans `rappels`.
 - Assistants : le boutiquier ajoute un assistant par son numéro. L'assistant voit tous les clients, leurs soldes et leur historique. Il note des crédits et des paiements, ajoute des clients et envoie des rappels, mais ne peut pas annuler. Dans Équipe, un interrupteur permet de le désactiver ou de le réactiver. Un assistant désactivé perd l'accès dès que son téléphone se connecte : les données de la boutique sont effacées de son téléphone, et ses envois sont refusés par le serveur.
 - Espace client : une personne dont le numéro figure sur une fiche se connecte avec ce numéro et voit ce qu'elle doit au total et dans chaque boutique, avec l'historique daté (crédits, paiements, reste dû après chaque opération). Lecture seule. Il faut du réseau pour mettre à jour ; la dernière version reste lisible hors ligne. Un nouveau compte dont le numéro n'est sur aucune fiche choisit entre « Je suis boutiquier » et « Je suis client ». Un boutiquier y accède par Menu ⋮ › Ce que je dois. Les données viennent de la fonction `mes_dettes()` (migration 0007), qui n'utilise que le numéro vérifié du compte : elles ne passent pas par PowerSync.
+- Client prévenu d'un crédit : si son numéro est celui d'un compte Carnet qui accepte les notifications, il en reçoit une (boutique, montant, date) dès que le crédit arrive sur le serveur. Sinon, ou hors ligne, l'appli propose au boutiquier « Prévenir par WhatsApp » avec le message prêt. Pas de notification pour les paiements, les annulations ou un crédit envoyé plus de 7 jours après ; 30 par jour et par client au plus. Android seulement pour l'instant. Le boutiquier peut couper la proposition WhatsApp (Menu ⋮ › Notifications) et le client ses notifications (cloche dans « Ce que je dois »). Pour un client qui les a coupées, l'appli ne propose pas WhatsApp non plus.
 - Indicateur de synchronisation (« tout est sauvegardé », « 3 en attente d'envoi », « hors ligne »).
 - Interface en arabe (de droite à gauche) et en français.
 - Code PIN à 4 chiffres, choisi après la première connexion et demandé à chaque ouverture, puis après 1 minute en arrière-plan. Après 5 erreurs, ou avec « Code oublié ? », l'appli déconnecte le compte : on se reconnecte avec le code WhatsApp et on choisit un nouveau code.
@@ -65,7 +68,7 @@ android-modeles/             icônes Android, copiées dans android/ par setup.s
 - Le serveur refuse un nouveau client au-delà de 30 + 5 (marge pour deux téléphones hors ligne) et un téléphone actif au-delà de la limite. Un refus apparaît dans « Envois refusés ».
 - Offrir une formule sans fin (par exemple à un partenaire) : `update abonnements set formule = 'pro', expire_le = null where boutique_id = '…';`
 
-Pas encore dans la V1 : le lien de paiement, la confirmation automatique des paiements (KitPay) et les notifications « push » envoyées par le serveur (par exemple quand un assistant note un crédit).
+Pas encore dans la V1 : le lien de paiement, la confirmation automatique des paiements (KitPay) et la notification au boutiquier quand un assistant note un crédit.
 
 ## 1. Supabase
 
@@ -121,7 +124,23 @@ Réglage :
 3. Dans GitHub, ajoutez-le comme secret `SENTRY_DSN`, puis relancez la compilation.
 4. Dans Sentry, Settings › Security & Privacy : activez **Prevent Storing of IP Addresses** et laissez **Data Scrubber** activé.
 
-## 5. Tests à faire
+## 5. Notifications au client (Firebase)
+
+Sans ces réglages, rien ne part et l'appli propose toujours WhatsApp.
+
+1. (Fait le 25/12, projet `carnet-6b31b`, avec l'étape 2.) Sur console.firebase.google.com, créez un projet (Google Analytics inutile), puis ajoutez une application Android avec l'identifiant `com.mr.carnet` (celui de Google Play, réglé par `setup.sh`).
+2. Reprenez quatre valeurs dans le `google-services.json` proposé (le fichier lui-même ne sert pas) : `project_id`, `project_number` (= `FIREBASE_SENDER_ID`), `mobilesdk_app_id` (= `FIREBASE_APP_ID`) et `current_key` (= `FIREBASE_API_KEY`). Elles ne sont pas secrètes : elles sont dans `lib/config.dart`, et `env.json` peut les remplacer.
+3. Dans Firebase › Paramètres du projet › Comptes de service, générez une clé privée. **Ce fichier est secret** : collez son contenu dans Supabase › Edge Functions › Secrets, sous le nom `FCM_SERVICE_ACCOUNT`, puis supprimez-le. Ne le mettez jamais dans git.
+4. (Fait le 25/12 sur carnet-credit, avec l'étape 5.) Exécutez les migrations 0008 à 0010, puis déployez `supabase/functions/notifier-credit` **sans** vérification de JWT (l'appel est protégé par un secret partagé).
+5. Dans SQL Editor, mettez en service :
+   ```sql
+   select vault.create_secret('https://VOTRE-PROJET.supabase.co/functions/v1/notifier-credit', 'notifier_credit_url');
+   select vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'notifier_credit_secret');
+   ```
+   Pour tout couper : `delete from vault.secrets where name = 'notifier_credit_url';`
+6. Relancez `bash setup.sh` si le dossier `android/` existait déjà.
+
+## 6. Tests à faire
 
 - [ ] Se connecter avec le code WhatsApp, créer la boutique, ajouter un client.
 - [ ] Noter un crédit **en mode avion** : il apparaît tout de suite, avec « 1 en attente d'envoi ».
@@ -131,5 +150,8 @@ Réglage :
 - [ ] L'assistant ne peut pas annuler, alors que le boutiquier peut le faire par appui long.
 - [ ] Désactiver l'assistant : dès que son téléphone a du réseau, la boutique disparaît de son appli. Le réactiver : elle revient.
 - [ ] Se connecter avec le numéro d'un client noté dans deux boutiques : il voit les deux, le bon total et les dates, et rien d'autre.
+- [ ] Noter un crédit à un client qui a Carnet : il reçoit la notification, appli ouverte, en arrière-plan et fermée. Après déconnexion, il n'en reçoit plus.
+- [ ] Noter un crédit à un client sans Carnet, puis en mode avion : « Prévenir par WhatsApp » ouvre le bon message.
+- [ ] Couper les notifications avec la cloche de « Ce que je dois », noter un crédit : rien n'arrive. Les réactiver : elles reviennent. Entre les deux, le boutiquier ne se voit pas proposer WhatsApp pour ce client.
 - [ ] Envoyer un rappel WhatsApp en arabe et en français.
 - [ ] Faire 2 000 opérations sur un Android d'entrée de gamme : la liste doit rester fluide.

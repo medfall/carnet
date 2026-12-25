@@ -8,6 +8,7 @@ import 'config.dart';
 import 'db/database.dart';
 import 'i18n.dart';
 import 'notifications.dart';
+import 'push.dart';
 import 'reglages.dart';
 import 'screens/accueil_screen.dart';
 import 'screens/choix_langue_screen.dart';
@@ -30,6 +31,7 @@ Future<void> main() async {
     await Supabase.initialize(url: Config.supabaseUrl, anonKey: Config.supabaseAnonKey);
     await ouvrirBase();
     await initialiserNotifications();
+    await initialiserPush();
     runApp(const CarnetApp());
   });
 }
@@ -140,6 +142,7 @@ class _AiguillageState extends State<_Aiguillage> with WidgetsBindingObserver {
   Future<void> _preparer() async {
     await rejoindreBoutiques();
     await demarrerSync();
+    unawaited(inscrireTelephone());
     try {
       await db.waitForFirstSync().timeout(const Duration(seconds: 20));
     } catch (_) {
@@ -165,6 +168,10 @@ class _AiguillageState extends State<_Aiguillage> with WidgetsBindingObserver {
           DateTime.now().difference(depuis) >= _delaiVerrou) {
         setState(() => _deverrouille = false);
       }
+      if (_connecte) inscrireTelephone();
+      // Après la reconstruction : si le code est redemandé, l'accueil n'existe plus
+      // et lira la demande une fois le code entré.
+      WidgetsBinding.instance.addPostFrameCallback((_) => livrerOuverture());
     }
   }
 

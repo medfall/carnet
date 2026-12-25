@@ -74,6 +74,8 @@ Aucune donnée ne sert au suivi publicitaire (« Tracking » : No).
 | Identifiers › User ID | identifiant du compte | Oui | App Functionality |
 | Diagnostics › Crash Data, Performance Data | rapports Sentry, sans utilisateur ni données de client | Non | App Functionality |
 
+Les notifications au client ne sont pas encore actives sur iPhone. À leur activation (clé APNs), ajouter « Identifiers › Device ID », lié à l'utilisateur, usage App Functionality.
+
 ## 3. Examen par Apple (App Review Information)
 
 - « Sign-in required » : Oui. Donner un numéro de test et son code fixe (réglage Supabase, à garder valable pendant l'examen).

@@ -153,13 +153,13 @@ const _textes = <String, Map<String, String>>{
   'nom': {'fr': 'Nom', 'ar': 'الاسم'},
   'telephone_facultatif': {'fr': 'Téléphone (facultatif)', 'ar': 'الهاتف (اختياري)'},
   'telephone_client_info': {
-    'fr': 'Avec ce numéro, le client pourra voir ce qu\'il vous doit.',
-    'ar': 'بهذا الرقم يمكن للزبون رؤية ما عليه لك.',
+    'fr': 'Vérifiez-le : avec ce numéro, le client voit ce qu\'il vous doit et est prévenu des nouveaux crédits.',
+    'ar': 'تأكد منه: بهذا الرقم يرى الزبون ما عليه لك ويصله إشعار بكل دين جديد.',
   },
   'plafond': {'fr': 'Crédit maximum (facultatif, MRU)', 'ar': 'الحد الأقصى للدين (اختياري، أوقية)'},
   'annuler': {'fr': 'Annuler', 'ar': 'إلغاء'},
   // Rappels au boutiquier
-  'rappels': {'fr': 'Alerte des retards', 'ar': 'تنبيه المتأخرين'},
+  'notifications': {'fr': 'Notifications', 'ar': 'الإشعارات'},
   'a_relancer': {'fr': '{n} client(s) à relancer', 'ar': '{n} زبون للتذكير'},
   'voir': {'fr': 'Voir', 'ar': 'عرض'},
   'tout_voir': {'fr': 'Tout voir', 'ar': 'عرض الكل'},
@@ -184,6 +184,32 @@ const _textes = <String, Map<String, String>>{
   'notif_canal_info': {
     'fr': 'Rappel quotidien des clients en retard',
     'ar': 'تذكير يومي بالزبائن المتأخرين',
+  },
+  // Client prévenu d'un crédit
+  'credit_note': {'fr': 'Crédit noté.', 'ar': 'تم تسجيل الدين.'},
+  'client_prevenu': {
+    'fr': 'Crédit noté. {nom} sera prévenu(e) par Carnet.',
+    'ar': 'تم تسجيل الدين. سيصل إشعار إلى {nom} في كارني.',
+  },
+  'prevenir_whatsapp': {'fr': 'Prévenir par WhatsApp', 'ar': 'إعلام عبر واتساب'},
+  'proposer_whatsapp': {'fr': 'Proposer WhatsApp après un crédit', 'ar': 'اقتراح واتساب بعد تسجيل دين'},
+  'proposer_whatsapp_info': {
+    'fr': 'Si le client n\'est pas prévenu par Carnet, un bouton permet de lui écrire. Rien ne part sans vous.',
+    'ar': 'إذا لم يصل إشعار كارني إلى الزبون، يظهر زر لمراسلته. لا يُرسل شيء بدونك.',
+  },
+  'notif_credit': {'fr': 'Me prévenir quand un crédit est noté', 'ar': 'أعلمني عند تسجيل دين باسمي'},
+  'notif_credit_info': {
+    'fr': 'Une notification donne la boutique, le montant et la date.',
+    'ar': 'إشعار يذكر المتجر والمبلغ والتاريخ.',
+  },
+  'notif_bloquees': {
+    'fr': 'Les notifications de Carnet sont bloquées dans les réglages du téléphone. Autorisez-les pour être prévenu.',
+    'ar': 'إشعارات كارني محظورة في إعدادات الهاتف. اسمح بها ليصلك التنبيه.',
+  },
+  'notif_credit_canal': {'fr': 'Crédits à mon nom', 'ar': 'ديون باسمي'},
+  'notif_credit_canal_info': {
+    'fr': 'Quand un boutiquier note un crédit sur mon numéro',
+    'ar': 'عندما يسجل صاحب متجر ديناً برقمي',
   },
   // Code PIN
   'pin_choisir': {'fr': 'Choisissez un code à 4 chiffres', 'ar': 'اختر رمزاً من 4 أرقام'},
@@ -479,6 +505,27 @@ String messageRappel({
   }
   return 'السلام عليكم $client، تذكير من $boutique: المبلغ المتبقي $montant. '
       'يمكنك الدفع نقداً في المتجر أو عبر بنكيلي أو مصرفي أو سداد. شكراً!';
+}
+
+/// Message WhatsApp qui annonce au client un crédit qui vient d'être noté.
+/// [description] : ce que le client a pris, si le boutiquier l'a écrit.
+/// Il informe, sans rien réclamer : pour demander l'argent, il y a [messageRappel].
+String messageCredit({
+  required String langueMessage,
+  required String client,
+  required String boutique,
+  required String montant,
+  required String date,
+  String description = '',
+}) {
+  if (langueMessage == 'fr') {
+    final detail = description.isEmpty ? ' ' : '\nDétail : $description\n';
+    return 'Bonjour $client, $boutique a noté un crédit de $montant à votre nom le $date.$detail'
+        'C\'est juste pour votre information. Merci !';
+  }
+  final detail = description.isEmpty ? ' ' : '\nالتفاصيل: $description\n';
+  return 'السلام عليكم $client، سجّل $boutique ديناً باسمك بمبلغ $montant بتاريخ $date.$detail'
+      'هذه الرسالة للعلم فقط. شكراً!';
 }
 
 /// Reconstruit tous les widgets sous [context] (écrans empilés compris), sans

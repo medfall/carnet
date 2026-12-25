@@ -4,9 +4,11 @@ import '../db/database.dart';
 import '../format.dart';
 import '../i18n.dart';
 import '../theme.dart';
+import '../widgets/prevenir_client.dart';
 
 /// Saisie d'un crédit ou d'un paiement avec un gros pavé numérique.
 /// L'opération est écrite sur le téléphone tout de suite, même sans réseau.
+/// Se ferme en renvoyant un [CreditNote] si un crédit a été noté.
 class OperationScreen extends StatefulWidget {
   const OperationScreen({
     super.key,
@@ -59,6 +61,8 @@ class _OperationScreenState extends State<OperationScreen> {
     if (_montant <= 0 || _occupe) return;
     setState(() => _occupe = true);
     final description = _description.text.trim();
+    final montant = _montant;
+    final saisiLe = maintenant();
     await db.execute(
       'INSERT INTO operations (id, boutique_id, client_id, type, montant_mru, description, moyen, saisi_par, saisi_le) '
       'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -67,14 +71,17 @@ class _OperationScreenState extends State<OperationScreen> {
         widget.boutiqueId,
         widget.clientId,
         widget.type,
-        _montant,
+        montant,
         description.isEmpty ? null : description,
         _estCredit ? null : _moyen,
         utilisateurId,
-        maintenant(),
+        saisiLe,
       ],
     );
-    if (mounted) Navigator.of(context).pop();
+    if (!mounted) return;
+    Navigator.of(context).pop(
+      _estCredit ? (montant: montant, saisiLe: saisiLe, description: description) : null,
+    );
   }
 
   String? get _avertissement {

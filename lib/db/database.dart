@@ -11,6 +11,8 @@ import 'package:uuid/uuid.dart';
 import '../config.dart';
 import '../notifications.dart';
 import '../profil.dart';
+import '../push.dart';
+import '../reglages.dart';
 import '../suivi_erreurs.dart';
 import '../securite.dart';
 import 'schema.dart';
@@ -70,6 +72,9 @@ Future<void> demarrerSync() async {
 
 /// Déconnexion : arrête la synchro et efface les données du téléphone.
 Future<void> seDeconnecter() async {
+  await oublierTelephone();
+  // Le choix appartient au compte, pas à la prochaine personne sur ce téléphone.
+  await changerNotifCredit(true);
   await db.disconnectAndClear();
   await effacerPin();
   await oublierProfil();
