@@ -85,6 +85,10 @@ class _CarnetAppState extends State<CarnetApp> {
   }
 }
 
+/// Au-delà de ce délai en arrière-plan, l'appli redemande le code.
+@visibleForTesting
+Duration delaiVerrou = const Duration(minutes: 5);
+
 /// Choisit l'écran : connexion, chargement, accueil du boutiquier, ou espace client
 /// et création de boutique pour qui n'en a pas.
 class _Aiguillage extends StatefulWidget {
@@ -103,9 +107,6 @@ class _AiguillageState extends State<_Aiguillage> with WidgetsBindingObserver {
   bool? _pinDefini;
   bool _deverrouille = false;
   DateTime? _miseEnFond;
-
-  /// Au-delà de ce délai en arrière-plan, l'appli redemande le code.
-  static const _delaiVerrou = Duration(minutes: 5);
 
   @override
   void initState() {
@@ -128,6 +129,7 @@ class _AiguillageState extends State<_Aiguillage> with WidgetsBindingObserver {
         _preparer();
         _lirePin();
       } else if (!connecte && _connecte) {
+        _fermerEcransOuverts();
         setState(() {
           _connecte = false;
           _pret = false;
@@ -152,7 +154,14 @@ class _AiguillageState extends State<_Aiguillage> with WidgetsBindingObserver {
     if (mounted) setState(() => _pret = true);
   }
 
-  void _verrouiller() => setState(() => _deverrouille = false);
+  void _verrouiller() {
+    _fermerEcransOuverts();
+    setState(() => _deverrouille = false);
+  }
+
+  /// Fiches, saisies et fenêtres s'ouvrent par-dessus cet écran : sans les fermer,
+  /// elles cacheraient l'écran du code ou de connexion, et resteraient lisibles.
+  void _fermerEcransOuverts() => Navigator.of(context).popUntil((r) => r.isFirst);
 
   Future<void> _lirePin() async {
     final defini = await pinDefini();
@@ -168,8 +177,8 @@ class _AiguillageState extends State<_Aiguillage> with WidgetsBindingObserver {
       _miseEnFond = null;
       if (depuis != null &&
           _pinDefini == true &&
-          DateTime.now().difference(depuis) >= _delaiVerrou) {
-        setState(() => _deverrouille = false);
+          DateTime.now().difference(depuis) >= delaiVerrou) {
+        _verrouiller();
       }
       if (_connecte) inscrireTelephone();
       // Après la reconstruction : si le code est redemandé, l'accueil n'existe plus

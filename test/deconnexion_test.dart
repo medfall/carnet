@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -123,6 +124,41 @@ void main() {
       expect(find.byType(PinScreen), findsOneWidget);
       expect(find.byType(ConnexionScreen), findsNothing);
       expect(stock.session, isNotNull);
+      await fermer(tester);
+    });
+
+    testWidgets('retour après un long moment : le code cache aussi une fiche ouverte',
+        (tester) async {
+      delaiVerrou = Duration.zero;
+      addTearDown(() => delaiVerrou = const Duration(minutes: 5));
+      await lancer(tester, _sessionExpiree());
+      for (final c in '2580'.split('')) {
+        await tester.tap(find.text(c));
+        await tester.pump();
+      }
+      await tester.pump(const Duration(milliseconds: 50));
+      final nav = tester.state<NavigatorState>(find.byType(Navigator));
+      unawaited(nav.push(MaterialPageRoute<void>(
+        builder: (_) => const Scaffold(body: Text('Fiche de Mariem')),
+      )));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Fiche de Mariem'), findsOneWidget);
+
+      for (final etat in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(etat);
+      }
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Fiche de Mariem'), findsNothing);
+      expect(find.text(t('pin_entrer')), findsOneWidget);
       await fermer(tester);
     });
 
