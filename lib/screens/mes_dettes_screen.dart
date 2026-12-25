@@ -6,9 +6,9 @@ import '../mes_dettes.dart';
 import '../notifications.dart';
 import '../push.dart';
 import '../reglages.dart';
+import '../securite.dart';
 import '../theme.dart';
 import '../widgets/bouton_langue.dart';
-import '../widgets/deconnexion.dart';
 import '../widgets/reglage_notif_client.dart';
 import '../widgets/signature_beltech.dart';
 import 'supprimer_compte.dart';
@@ -108,7 +108,7 @@ class _MesDettesScreenState extends State<MesDettesScreen> with WidgetsBindingOb
       case 'a_propos':
         afficherAPropos(context);
       case 'deconnexion':
-        confirmerDeconnexion(context);
+        quitterAppli();
       case 'supprimer_compte':
         supprimerMonCompte(context, cleTexte: 'supprimer_compte_client');
     }
@@ -130,7 +130,6 @@ class _MesDettesScreenState extends State<MesDettesScreen> with WidgetsBindingOb
               itemBuilder: (_) => [
                 PopupMenuItem(value: 'boutique', child: Text(t('creer_boutique'))),
                 PopupMenuItem(value: 'a_propos', child: Text(t('a_propos'))),
-                const PopupMenuDivider(),
                 PopupMenuItem(value: 'deconnexion', child: Text(t('deconnexion'))),
                 PopupMenuItem(value: 'supprimer_compte', child: Text(t('supprimer_compte'))),
               ],

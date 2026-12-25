@@ -5,15 +5,25 @@ import '../i18n.dart';
 import '../securite.dart';
 import '../theme.dart';
 import '../widgets/bouton_langue.dart';
+import '../widgets/etat_sync.dart';
 import '../widgets/signature_beltech.dart';
 
 /// Écran du code PIN : création (saisie puis confirmation) ou déverrouillage.
 class PinScreen extends StatefulWidget {
-  const PinScreen({super.key, required this.creation, required this.onValide});
+  const PinScreen({
+    super.key,
+    required this.creation,
+    required this.onValide,
+    this.enAttente = operationsEnAttente,
+    this.deconnecter = seDeconnecter,
+  });
 
   /// Vrai pour choisir un nouveau code, faux pour déverrouiller.
   final bool creation;
   final VoidCallback onValide;
+
+  final Future<int> Function() enAttente;
+  final Future<void> Function() deconnecter;
 
   @override
   State<PinScreen> createState() => _PinScreenState();
@@ -69,7 +79,7 @@ class _PinScreenState extends State<PinScreen> {
         if (restants == null) {
           widget.onValide();
         } else if (restants == 0) {
-          await seDeconnecter();
+          await widget.deconnecter();
         } else {
           setState(() {
             _saisie = '';
@@ -82,12 +92,26 @@ class _PinScreenState extends State<PinScreen> {
     }
   }
 
+  /// Seul endroit d'où l'on quitte vraiment le compte : code oublié ou autre numéro.
   Future<void> _oublie() async {
+    final attente = await widget.enAttente();
+    if (!mounted) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(t('pin_oublie')),
-        content: Text(t('pin_oublie_info')),
+        scrollable: true,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(t('pin_oublie_info')),
+            if (attente > 0) ...[
+              const SizedBox(height: 12),
+              Text(t('deconnexion_attente'), style: const TextStyle(color: rouge)),
+            ],
+          ],
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('annuler'))),
           TextButton(
@@ -97,7 +121,7 @@ class _PinScreenState extends State<PinScreen> {
         ],
       ),
     );
-    if (ok == true) await seDeconnecter();
+    if (ok == true) await widget.deconnecter();
   }
 
   @override

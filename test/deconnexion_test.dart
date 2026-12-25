@@ -4,11 +4,12 @@ import 'dart:io';
 import 'package:carnet_credit/db/database.dart';
 import 'package:carnet_credit/i18n.dart';
 import 'package:carnet_credit/main.dart';
+import 'package:carnet_credit/screens/choix_profil_screen.dart';
 import 'package:carnet_credit/screens/connexion_screen.dart';
 import 'package:carnet_credit/screens/pin_screen.dart';
 import 'package:carnet_credit/securite.dart';
-import 'package:carnet_credit/widgets/deconnexion.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
@@ -58,6 +59,18 @@ String _sessionExpiree() {
   });
 }
 
+/// Répond au système à la place du téléphone, et note les appels (fermer l'appli).
+List<String> _ecouterSysteme(WidgetTester tester) {
+  final appels = <String>[];
+  final canal = tester.binding.defaultBinaryMessenger;
+  canal.setMockMethodCallHandler(SystemChannels.platform, (appel) async {
+    appels.add(appel.method);
+    return null;
+  });
+  addTearDown(() => canal.setMockMethodCallHandler(SystemChannels.platform, null));
+  return appels;
+}
+
 void main() {
   group('réouverture après fermeture de l\'appli, sans réseau', () {
     setUpAll(() => db = _FausseBase());
@@ -97,6 +110,18 @@ void main() {
       expect(find.byType(PinScreen), findsOneWidget);
       expect(find.text(t('pin_entrer')), findsOneWidget);
       expect(find.byType(ConnexionScreen), findsNothing);
+      _ecouterSysteme(tester);
+      // Le bon code ouvre ; « Se déconnecter » redemande ce code, pas WhatsApp.
+      for (final c in '2580'.split('')) {
+        await tester.tap(find.text(c));
+        await tester.pump();
+      }
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byType(PinScreen), findsNothing);
+      await quitterAppli();
+      await tester.pump();
+      expect(find.byType(PinScreen), findsOneWidget);
+      expect(find.byType(ConnexionScreen), findsNothing);
       expect(stock.session, isNotNull);
       await fermer(tester);
     });
@@ -109,53 +134,58 @@ void main() {
     });
   });
 
-  group('confirmation', () {
+  testWidgets('« Se déconnecter » verrouille et ferme l\'appli, sans toucher à la session',
+      (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    await definirPin('2580');
+    final appels = _ecouterSysteme(tester);
+    final avant = demandeVerrou.value;
+    await tester.pumpWidget(MaterialApp(
+      home: ChoixProfilScreen(onBoutiquier: () {}, onClient: () {}),
+    ));
+    await tester.tap(find.byIcon(Icons.logout));
+    await tester.pump();
+    expect(appels, contains('SystemNavigator.pop'));
+    expect(demandeVerrou.value, avant + 1);
+    expect(await pinDefini(), isTrue);
+  });
+
+  group('changer de numéro depuis l\'écran du code', () {
     Future<List<String>> ouvrir(WidgetTester tester, {int attente = 0}) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       final appels = <String>[];
       await tester.pumpWidget(MaterialApp(
-        home: Builder(
-          builder: (context) => TextButton(
-            onPressed: () => confirmerDeconnexion(
-              context,
-              enAttente: () async => attente,
-              deconnecter: () async => appels.add('deconnecte'),
-            ),
-            child: const Text('ouvrir'),
-          ),
+        home: PinScreen(
+          creation: false,
+          onValide: () {},
+          enAttente: () async => attente,
+          deconnecter: () async => appels.add('deconnecte'),
         ),
       ));
-      await tester.tap(find.text('ouvrir'));
+      await tester.tap(find.text(t('pin_oublie')));
       await tester.pumpAndSettle();
       return appels;
     }
 
     for (final code in ['fr', 'ar']) {
-      testWidgets('$code : prévient du code WhatsApp, et « rester » ne déconnecte pas',
-          (tester) async {
+      testWidgets('$code : prévient du code WhatsApp, annuler ne fait rien', (tester) async {
         langue.value = code;
         final appels = await ouvrir(tester);
-        expect(find.text(t('deconnexion_info')), findsOneWidget);
+        expect(find.text(t('pin_oublie_info')), findsOneWidget);
         expect(find.text(t('deconnexion_attente')), findsNothing);
-        await tester.tap(find.text(t('rester_connecte')));
+        await tester.tap(find.text(t('annuler')));
         await tester.pumpAndSettle();
         expect(appels, isEmpty);
       });
     }
 
-    testWidgets('toucher à côté ne déconnecte pas', (tester) async {
-      langue.value = 'fr';
-      final appels = await ouvrir(tester);
-      await tester.tapAt(const Offset(5, 5));
-      await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsNothing);
-      expect(appels, isEmpty);
-    });
-
-    testWidgets('opérations non envoyées signalées, puis déconnexion confirmée', (tester) async {
+    testWidgets('opérations non envoyées signalées, puis on quitte le compte', (tester) async {
       langue.value = 'fr';
       final appels = await ouvrir(tester, attente: 2);
       expect(find.text(t('deconnexion_attente')), findsOneWidget);
-      await tester.tap(find.text(t('deconnecter_quand_meme')));
+      await tester.tap(find.text(t('pin_reconnecter')));
       await tester.pumpAndSettle();
       expect(appels, ['deconnecte']);
     });

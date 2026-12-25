@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../i18n.dart';
+import '../securite.dart';
 import '../theme.dart';
 import '../widgets/bouton_langue.dart';
-import '../widgets/deconnexion.dart';
 import '../widgets/signature_beltech.dart';
 
 /// Nouveau compte, numéro inconnu des boutiquiers : boutiquier ou client ?
@@ -21,7 +21,11 @@ class ChoixProfilScreen extends StatelessWidget {
         title: Text(t('app')),
         actions: [
           const BoutonLangue(),
-          const MenuDeconnexion(),
+          IconButton(
+            tooltip: t('deconnexion'),
+            icon: const Icon(Icons.logout),
+            onPressed: quitterAppli,
+          ),
         ],
       ),
       body: SafeArea(

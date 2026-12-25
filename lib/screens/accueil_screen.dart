@@ -8,9 +8,9 @@ import '../i18n.dart';
 import '../notifications.dart';
 import '../push.dart';
 import '../reglages.dart';
+import '../securite.dart';
 import '../theme.dart';
 import '../widgets/bouton_langue.dart';
-import '../widgets/deconnexion.dart';
 import '../widgets/signature_beltech.dart';
 import '../widgets/erreurs_sync.dart';
 import '../widgets/etat_sync.dart';
@@ -159,7 +159,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
               } else if (choix == 'a_propos') {
                 afficherAPropos(context);
               } else if (choix == 'deconnexion') {
-                confirmerDeconnexion(context);
+                quitterAppli();
               } else if (choix == 'supprimer_compte') {
                 supprimerMonCompte(context,
                     cleTexte: widget.estPatron
@@ -176,7 +176,6 @@ class _AccueilScreenState extends State<AccueilScreen> {
               // Un boutiquier peut aussi devoir de l'argent à un autre.
               PopupMenuItem(value: 'mes_dettes', child: Text(t('mes_dettes'))),
               PopupMenuItem(value: 'a_propos', child: Text(t('a_propos'))),
-              const PopupMenuDivider(),
               PopupMenuItem(
                   value: 'deconnexion', child: Text(t('deconnexion'))),
               PopupMenuItem(

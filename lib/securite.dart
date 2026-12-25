@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Coffre du téléphone (Keystore Android, Trousseau iOS) :
@@ -32,6 +34,17 @@ Future<String> cleDeChiffrement() async {
   final cle = _aleatoire(32);
   await _coffre.write(key: _cleBase, value: cle);
   return cle;
+}
+
+/// Change à chaque demande de verrouillage : main.dart redemande alors le code.
+final demandeVerrou = ValueNotifier<int>(0);
+
+/// « Se déconnecter » : verrouille et ferme l'appli. La session et les données
+/// restent sur le téléphone, seul le code PIN est redemandé au retour.
+/// Un iPhone ne laisse pas une appli se fermer : elle reste sur l'écran du code.
+Future<void> quitterAppli() async {
+  demandeVerrou.value++;
+  await SystemNavigator.pop();
 }
 
 /// Vrai si une clé existait déjà (la base actuelle est donc chiffrée).

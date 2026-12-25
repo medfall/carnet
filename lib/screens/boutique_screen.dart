@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../db/database.dart';
 import '../i18n.dart';
+import '../securite.dart';
 import '../widgets/bouton_langue.dart';
-import '../widgets/deconnexion.dart';
 import '../widgets/erreurs_sync.dart';
 
 /// Premier lancement : le patron crée sa boutique.
@@ -77,7 +77,11 @@ class _BoutiqueScreenState extends State<BoutiqueScreen> {
         title: Text(t('creer_boutique')),
         actions: [
           const BoutonLangue(),
-          const MenuDeconnexion(),
+          IconButton(
+            tooltip: t('deconnexion'),
+            icon: const Icon(Icons.logout),
+            onPressed: quitterAppli,
+          ),
         ],
       ),
       body: SafeArea(

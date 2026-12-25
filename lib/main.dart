@@ -111,6 +111,7 @@ class _AiguillageState extends State<_Aiguillage> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    demandeVerrou.addListener(_verrouiller);
     if (_connecte) {
       _preparer();
       _lirePin();
@@ -151,6 +152,8 @@ class _AiguillageState extends State<_Aiguillage> with WidgetsBindingObserver {
     if (mounted) setState(() => _pret = true);
   }
 
+  void _verrouiller() => setState(() => _deverrouille = false);
+
   Future<void> _lirePin() async {
     final defini = await pinDefini();
     if (mounted) setState(() => _pinDefini = defini);
@@ -178,6 +181,7 @@ class _AiguillageState extends State<_Aiguillage> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    demandeVerrou.removeListener(_verrouiller);
     _auth.cancel();
     super.dispose();
   }
