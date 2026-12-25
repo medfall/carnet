@@ -43,7 +43,7 @@ android-modeles/             icônes Android, copiées dans android/ par setup.s
 - Client prévenu d'un crédit : si son numéro est celui d'un compte Carnet qui accepte les notifications, il en reçoit une (boutique, montant, date) dès que le crédit arrive sur le serveur. Sinon, ou hors ligne, l'appli propose au boutiquier « Prévenir par WhatsApp » avec le message prêt. Pas de notification pour les paiements, les annulations ou un crédit envoyé plus de 7 jours après ; 30 par jour et par client au plus. Android seulement pour l'instant. Le boutiquier peut couper la proposition WhatsApp (Menu ⋮ › Notifications) et le client ses notifications (cloche dans « Ce que je dois »). Pour un client qui les a coupées, l'appli ne propose pas WhatsApp non plus.
 - Indicateur de synchronisation (« tout est sauvegardé », « 3 en attente d'envoi », « hors ligne »).
 - Interface en arabe (de droite à gauche) et en français.
-- Code PIN à 4 chiffres, choisi après la première connexion et demandé à chaque ouverture, puis après 1 minute en arrière-plan. Après 5 erreurs, ou avec « Code oublié ? », l'appli déconnecte le compte : on se reconnecte avec le code WhatsApp et on choisit un nouveau code.
+- Code PIN à 4 chiffres, choisi après la première connexion et demandé à chaque ouverture, puis après 5 minutes en arrière-plan. Fermer l'appli garde la session ; seul « Se déconnecter » (avec confirmation) redemande un code WhatsApp. Après 5 erreurs, ou avec « Code oublié ? », l'appli déconnecte le compte : on se reconnecte avec le code WhatsApp et on choisit un nouveau code.
 - Base locale chiffrée avec SQLCipher (`powersync_sqlcipher`). La clé est créée sur le téléphone et rangée dans son coffre (Keystore Android, Trousseau iOS).
 
 ## Formules payantes

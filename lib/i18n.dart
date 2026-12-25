@@ -236,6 +236,12 @@ const _textes = <String, Map<String, String>>{
   'enregistrer': {'fr': 'Enregistrer', 'ar': 'حفظ'},
   'equipe': {'fr': 'Équipe', 'ar': 'الفريق'},
   'deconnexion': {'fr': 'Se déconnecter', 'ar': 'تسجيل الخروج'},
+  'deconnexion_titre': {'fr': 'Se déconnecter ?', 'ar': 'تسجيل الخروج؟'},
+  'deconnexion_info': {
+    'fr': 'Pour quitter l\'appli, il suffit de la fermer : seul votre code à 4 chiffres sera demandé au retour.\n\nSi vous vous déconnectez, il faudra un nouveau code WhatsApp pour revenir.',
+    'ar': 'للخروج من التطبيق يكفي إغلاقه: عند العودة سيُطلب منك فقط رمزك المكوّن من 4 أرقام.\n\nإذا سجّلت الخروج، ستحتاج إلى رمز واتساب جديد للعودة.',
+  },
+  'rester_connecte': {'fr': 'Rester connecté', 'ar': 'البقاء متصلاً'},
   'deconnexion_attente': {
     'fr': 'Des opérations ne sont pas encore envoyées. Si vous vous déconnectez maintenant, elles seront perdues.',
     'ar': 'بعض العمليات لم تُرسل بعد. إذا خرجت الآن ستضيع.',
