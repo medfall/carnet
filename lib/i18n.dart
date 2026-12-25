@@ -189,13 +189,13 @@ const _textes = <String, Map<String, String>>{
   'credit_note': {'fr': 'Crédit noté.', 'ar': 'تم تسجيل الدين.'},
   'client_prevenu': {
     'fr': 'Crédit noté. {nom} sera prévenu(e) par Carnet.',
-    'ar': 'تم تسجيل الدين. سيصل إشعار إلى {nom} في كارني.',
+    'ar': 'تم تسجيل الدين. سيصل إشعار إلى {nom} في كرنة.',
   },
   'prevenir_whatsapp': {'fr': 'Prévenir par WhatsApp', 'ar': 'إعلام عبر واتساب'},
   'proposer_whatsapp': {'fr': 'Proposer WhatsApp après un crédit', 'ar': 'اقتراح واتساب بعد تسجيل دين'},
   'proposer_whatsapp_info': {
     'fr': 'Si le client n\'est pas prévenu par Carnet, un bouton permet de lui écrire. Rien ne part sans vous.',
-    'ar': 'إذا لم يصل إشعار كارني إلى الزبون، يظهر زر لمراسلته. لا يُرسل شيء بدونك.',
+    'ar': 'إذا لم يصل إشعار كرنة إلى الزبون، يظهر زر لمراسلته. لا يُرسل شيء بدونك.',
   },
   'notif_credit': {'fr': 'Me prévenir quand un crédit est noté', 'ar': 'أعلمني عند تسجيل دين باسمي'},
   'notif_credit_info': {
@@ -204,7 +204,7 @@ const _textes = <String, Map<String, String>>{
   },
   'notif_bloquees': {
     'fr': 'Les notifications de Carnet sont bloquées dans les réglages du téléphone. Autorisez-les pour être prévenu.',
-    'ar': 'إشعارات كارني محظورة في إعدادات الهاتف. اسمح بها ليصلك التنبيه.',
+    'ar': 'إشعارات كرنة محظورة في إعدادات الهاتف. اسمح بها ليصلك التنبيه.',
   },
   'notif_credit_canal': {'fr': 'Crédits à mon nom', 'ar': 'ديون باسمي'},
   'notif_credit_canal_info': {
