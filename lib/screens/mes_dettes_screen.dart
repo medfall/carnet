@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../db/database.dart';
 import '../format.dart';
 import '../i18n.dart';
 import '../mes_dettes.dart';
 import '../notifications.dart';
 import '../push.dart';
 import '../reglages.dart';
+import '../securite.dart';
 import '../theme.dart';
 import '../widgets/bouton_langue.dart';
 import '../widgets/reglage_notif_client.dart';
@@ -108,7 +108,7 @@ class _MesDettesScreenState extends State<MesDettesScreen> with WidgetsBindingOb
       case 'a_propos':
         afficherAPropos(context);
       case 'deconnexion':
-        seDeconnecter();
+        quitterAppli();
       case 'supprimer_compte':
         supprimerMonCompte(context, cleTexte: 'supprimer_compte_client');
     }

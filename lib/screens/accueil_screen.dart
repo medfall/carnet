@@ -8,6 +8,7 @@ import '../i18n.dart';
 import '../notifications.dart';
 import '../push.dart';
 import '../reglages.dart';
+import '../securite.dart';
 import '../theme.dart';
 import '../widgets/bouton_langue.dart';
 import '../widgets/signature_beltech.dart';
@@ -133,31 +134,6 @@ class _AccueilScreenState extends State<AccueilScreen> {
     ));
   }
 
-  Future<void> _deconnexion() async {
-    final attente = await operationsEnAttente();
-    if (!mounted) return;
-    if (attente > 0) {
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          content: Text(t('deconnexion_attente')),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: Text(t('annuler'))),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(t('deconnecter_quand_meme'),
-                  style: const TextStyle(color: rouge)),
-            ),
-          ],
-        ),
-      );
-      if (ok != true) return;
-    }
-    await seDeconnecter();
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -183,7 +159,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
               } else if (choix == 'a_propos') {
                 afficherAPropos(context);
               } else if (choix == 'deconnexion') {
-                _deconnexion();
+                quitterAppli();
               } else if (choix == 'supprimer_compte') {
                 supprimerMonCompte(context,
                     cleTexte: widget.estPatron

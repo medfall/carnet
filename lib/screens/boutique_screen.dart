@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../db/database.dart';
 import '../i18n.dart';
+import '../securite.dart';
 import '../widgets/bouton_langue.dart';
 import '../widgets/erreurs_sync.dart';
 
@@ -79,7 +80,7 @@ class _BoutiqueScreenState extends State<BoutiqueScreen> {
           IconButton(
             tooltip: t('deconnexion'),
             icon: const Icon(Icons.logout),
-            onPressed: seDeconnecter,
+            onPressed: quitterAppli,
           ),
         ],
       ),

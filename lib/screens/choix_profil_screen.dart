@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../db/database.dart';
 import '../i18n.dart';
+import '../securite.dart';
 import '../theme.dart';
 import '../widgets/bouton_langue.dart';
 import '../widgets/signature_beltech.dart';
@@ -24,7 +24,7 @@ class ChoixProfilScreen extends StatelessWidget {
           IconButton(
             tooltip: t('deconnexion'),
             icon: const Icon(Icons.logout),
-            onPressed: seDeconnecter,
+            onPressed: quitterAppli,
           ),
         ],
       ),
