@@ -89,7 +89,7 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
           padding: const EdgeInsets.all(24),
           children: [
             const SizedBox(height: 24),
-            const Icon(Icons.menu_book_rounded, size: 72),
+            Center(child: Image.asset('assets/logo.png', width: 80, height: 80)),
             const SizedBox(height: 24),
             if (!etapeCode) ...[
               TextField(

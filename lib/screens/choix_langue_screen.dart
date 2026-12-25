@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../i18n.dart';
-import '../theme.dart';
 import '../widgets/signature_beltech.dart';
 
 /// Premier lancement : le boutiquier choisit sa langue avant tout.
@@ -33,7 +32,7 @@ class ChoixLangueScreen extends StatelessWidget {
           child: Column(
             children: [
               const Spacer(),
-              const Icon(Icons.menu_book_rounded, size: 72, color: vert),
+              Image.asset('assets/logo.png', width: 80, height: 80),
               const SizedBox(height: 16),
               const Text('اختر اللغة', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
               const SizedBox(height: 4),
