@@ -1,4 +1,4 @@
-// Texte de la notification : boutique, montant et date.
+// Texte de la notification : boutique, montant, date, et ce que le client a pris.
 
 export type Langue = "ar" | "fr";
 
@@ -6,6 +6,8 @@ export interface Credit {
   boutique: string;
   montant_mru: number;
   saisi_le: string;
+  /** Ce que le client a pris, si le boutiquier l'a écrit. */
+  description?: string | null;
 }
 
 /** 12500 -> "12 500 MRU", avec l'espace insécable de mru() dans l'appli. */
@@ -19,9 +21,28 @@ export function dateCourte(iso: string): string {
   return `${jour.split("-").reverse().join("/")} ${heure.slice(0, 5)}`;
 }
 
+const LONGUEUR_MAX = 120;
+
+/** Sur une ligne et coupé s'il est trop long : le détail complet est dans l'appli. */
+export function resume(description: string): string {
+  const lettres = [...description.replace(/\s+/g, " ").trim()];
+  return lettres.length <= LONGUEUR_MAX
+    ? lettres.join("")
+    : lettres.slice(0, LONGUEUR_MAX - 1).join("").trimEnd() + "…";
+}
+
 export function texte(credit: Credit, langue: Langue): { title: string; body: string } {
   const montant = mru(credit.montant_mru);
   const date = dateCourte(credit.saisi_le);
+  const pris = resume(credit.description ?? "");
+  if (pris) {
+    // Le détail d'abord : une notification repliée ne montre que la première ligne.
+    // U+2068/U+2069 : un détail en français reste lisible dans un texte arabe, et inversement.
+    const detail = `\u2068${pris}\u2069`;
+    return langue === "fr"
+      ? { title: credit.boutique, body: `Crédit de ${montant} : ${detail}\nNoté à votre nom le ${date}.` }
+      : { title: credit.boutique, body: `دين بمبلغ ${montant}: ${detail}\nسُجّل عليك بتاريخ ${date}.` };
+  }
   return langue === "fr"
     ? { title: credit.boutique, body: `Crédit de ${montant} noté à votre nom le ${date}.` }
     : { title: credit.boutique, body: `سُجّل عليك دين بمبلغ ${montant} بتاريخ ${date}.` };

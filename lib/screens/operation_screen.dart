@@ -79,7 +79,9 @@ class _OperationScreenState extends State<OperationScreen> {
       ],
     );
     if (!mounted) return;
-    Navigator.of(context).pop(_estCredit ? (montant: montant, saisiLe: saisiLe) : null);
+    Navigator.of(context).pop(
+      _estCredit ? (montant: montant, saisiLe: saisiLe, description: description) : null,
+    );
   }
 
   String? get _avertissement {

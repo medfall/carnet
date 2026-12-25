@@ -508,6 +508,7 @@ String messageRappel({
 }
 
 /// Message WhatsApp qui annonce au client un crédit qui vient d'être noté.
+/// [description] : ce que le client a pris, si le boutiquier l'a écrit.
 /// Il informe, sans rien réclamer : pour demander l'argent, il y a [messageRappel].
 String messageCredit({
   required String langueMessage,
@@ -515,12 +516,15 @@ String messageCredit({
   required String boutique,
   required String montant,
   required String date,
+  String description = '',
 }) {
   if (langueMessage == 'fr') {
-    return 'Bonjour $client, $boutique a noté un crédit de $montant à votre nom le $date. '
+    final detail = description.isEmpty ? ' ' : '\nDétail : $description\n';
+    return 'Bonjour $client, $boutique a noté un crédit de $montant à votre nom le $date.$detail'
         'C\'est juste pour votre information. Merci !';
   }
-  return 'السلام عليكم $client، سجّل $boutique ديناً باسمك بمبلغ $montant بتاريخ $date. '
+  final detail = description.isEmpty ? ' ' : '\nالتفاصيل: $description\n';
+  return 'السلام عليكم $client، سجّل $boutique ديناً باسمك بمبلغ $montant بتاريخ $date.$detail'
       'هذه الرسالة للعلم فقط. شكراً!';
 }
 

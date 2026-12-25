@@ -107,6 +107,8 @@ Future<void> afficherCredit({
         channelDescription: t('notif_credit_canal_info'),
         importance: Importance.high,
         priority: Priority.high,
+        // Dépliée, elle montre tout le texte, comme celles que Firebase affiche.
+        styleInformation: BigTextStyleInformation(texte),
       ),
     ),
     payload: _payloadDettes,

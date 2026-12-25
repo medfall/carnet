@@ -6,7 +6,7 @@ import '../push.dart';
 import '../reglages.dart';
 
 /// Un crédit qui vient d'être noté.
-typedef CreditNote = ({int montant, String saisiLe});
+typedef CreditNote = ({int montant, String saisiLe, String description});
 
 /// Après un crédit : dit que le client sera prévenu par Carnet, ou propose de
 /// lui écrire sur WhatsApp (sauf si le boutiquier a coupé
@@ -38,6 +38,7 @@ Future<void> proposerDePrevenir(
               boutique: boutiqueNom,
               montant: mru(credit.montant),
               date: dateCourte(credit.saisiLe),
+              description: credit.description,
             )),
           ),
   ));

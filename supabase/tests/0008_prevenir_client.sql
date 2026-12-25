@@ -1,4 +1,4 @@
--- Tests des migrations 0008 et 0009 (prévenir le client). Base jetable, préparée comme
+-- Tests des migrations 0008 à 0010 (prévenir le client). Base jetable, préparée comme
 -- dans l'en-tête de 0007_espace_client.sql. Une erreur = un test raté.
 
 insert into auth.users (id, phone, phone_confirmed_at) values
@@ -30,8 +30,8 @@ declare i uuid := ('20000000-0000-0000-0008-' || lpad(p_id::text, 12, '0'))::uui
 begin
   perform pg_temp.connecter('00000000-0000-0000-0008-0000000000a1');
   set local role authenticated;
-  insert into public.operations (id, boutique_id, client_id, type, montant_mru, saisi_le)
-  values (i, '00000000-0000-0000-0008-00000000b0a1', ('00000000-0000-0000-0008-0000000000' || p_client)::uuid, p_type, 500, p_le);
+  insert into public.operations (id, boutique_id, client_id, type, montant_mru, description, saisi_le)
+  values (i, '00000000-0000-0000-0008-00000000b0a1', ('00000000-0000-0000-0008-0000000000' || p_client)::uuid, p_type, 500, 'Riz 5 kg', p_le);
   reset role;
   return i;
 end $$;
@@ -89,7 +89,7 @@ select pg_temp.verifier(pg_temp.appels() = 1, 'ni paiement, ni numéro non véri
 
 -- Ce que lit la fonction Edge
 set role service_role;
-select pg_temp.verifier(r - 'saisi_le' = '{"boutique": "Boutique A", "montant_mru": 500, "appareils": [{"fid": "fid-c1", "langue": "fr"}]}', 'boutique, montant, téléphone et dernière langue')
+select pg_temp.verifier(r - 'saisi_le' = '{"boutique": "Boutique A", "montant_mru": 500, "description": "Riz 5 kg", "appareils": [{"fid": "fid-c1", "langue": "fr"}]}', 'boutique, montant, détail, téléphone et dernière langue')
   from credit_a_notifier('20000000-0000-0000-0008-000000000003') r;
 select pg_temp.verifier(credit_a_notifier('20000000-0000-0000-0008-000000000003') is null, 'une seule fois par crédit');
 select pg_temp.verifier(credit_a_notifier('20000000-0000-0000-0008-000000000004') is null, 'pas pour un paiement');

@@ -11,9 +11,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   // Sans « Z » : la date reste la même quel que soit le fuseau de la machine.
-  const credit = (montant: 12500, saisiLe: '2026-12-23T14:05:00');
+  const credit = (montant: 12500, saisiLe: '2026-12-23T14:05:00', description: '');
 
-  Future<List<String>> noter(WidgetTester tester, {required NotifClient etat}) async {
+  Future<List<String>> noter(
+    WidgetTester tester, {
+    required NotifClient etat,
+    CreditNote credit = credit,
+  }) async {
     final envoyes = <String>[];
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
@@ -51,6 +55,21 @@ void main() {
       'Bonjour Mariem, Boutique A a noté un crédit de ${mru(12500)} à votre nom le 23/12/2026 14:05. '
           'C\'est juste pour votre information. Merci !',
     ]);
+  });
+
+  testWidgets('ce que le client a pris est dans le message', (tester) async {
+    const detaille =
+        (montant: 500, saisiLe: '2026-12-23T14:05:00', description: 'Riz 5 kg, huile');
+    for (final (l, detail) in [
+      ('fr', '\nDétail : Riz 5 kg, huile\n'),
+      ('ar', '\nالتفاصيل: Riz 5 kg, huile\n'),
+    ]) {
+      langue.value = l;
+      final envoyes = await noter(tester, etat: NotifClient.inconnu, credit: detaille);
+      await tester.tap(find.text(t('prevenir_whatsapp')));
+      expect(envoyes.single, contains(detail));
+      await tester.pumpAndSettle();
+    }
   });
 
   testWidgets('le message suit la langue de l\'appli', (tester) async {
