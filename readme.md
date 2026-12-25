@@ -14,7 +14,7 @@ lib/
   mes_dettes.dart            espace client : ce que je dois, par boutique
   push.dart                  notification au client quand un crédit est noté (Firebase)
   abonnement.dart            formules, droits de la boutique, codes d'activation
-supabase/migrations/         0001 à 0008 appliquées sur carnet-credit
+supabase/migrations/         0001 à 0009 appliquées sur carnet-credit
 supabase/functions/          notifier-credit : envoie la notification au client
 supabase/tests/              tests SQL (voir l'en-tête du fichier)
 docs/                        pages publiques (confidentialité, suppression de compte) et textes Google Play
@@ -36,7 +36,7 @@ android-modeles/             icônes Android, copiées dans android/ par setup.s
 - Rappel WhatsApp en arabe ou en français, enregistré dans `rappels`.
 - Assistants : le boutiquier ajoute un assistant par son numéro. L'assistant voit tous les clients, leurs soldes et leur historique. Il note des crédits et des paiements, ajoute des clients et envoie des rappels, mais ne peut pas annuler. Dans Équipe, un interrupteur permet de le désactiver ou de le réactiver. Un assistant désactivé perd l'accès dès que son téléphone se connecte : les données de la boutique sont effacées de son téléphone, et ses envois sont refusés par le serveur.
 - Espace client : une personne dont le numéro figure sur une fiche se connecte avec ce numéro et voit ce qu'elle doit au total et dans chaque boutique, avec l'historique daté (crédits, paiements, reste dû après chaque opération). Lecture seule. Il faut du réseau pour mettre à jour ; la dernière version reste lisible hors ligne. Un nouveau compte dont le numéro n'est sur aucune fiche choisit entre « Je suis boutiquier » et « Je suis client ». Un boutiquier y accède par Menu ⋮ › Ce que je dois. Les données viennent de la fonction `mes_dettes()` (migration 0007), qui n'utilise que le numéro vérifié du compte : elles ne passent pas par PowerSync.
-- Client prévenu d'un crédit : si son numéro est celui d'un compte Carnet qui accepte les notifications, il en reçoit une (boutique, montant, date) dès que le crédit arrive sur le serveur. Sinon, ou hors ligne, l'appli propose au boutiquier « Prévenir par WhatsApp » avec le message prêt. Pas de notification pour les paiements, les annulations ou un crédit envoyé plus de 7 jours après ; 30 par jour et par client au plus. Android seulement pour l'instant. Le boutiquier peut couper la proposition WhatsApp (Menu ⋮ › Notifications) et le client ses notifications (cloche dans « Ce que je dois »). Un client qui les coupe est traité comme un client sans Carnet.
+- Client prévenu d'un crédit : si son numéro est celui d'un compte Carnet qui accepte les notifications, il en reçoit une (boutique, montant, date) dès que le crédit arrive sur le serveur. Sinon, ou hors ligne, l'appli propose au boutiquier « Prévenir par WhatsApp » avec le message prêt. Pas de notification pour les paiements, les annulations ou un crédit envoyé plus de 7 jours après ; 30 par jour et par client au plus. Android seulement pour l'instant. Le boutiquier peut couper la proposition WhatsApp (Menu ⋮ › Notifications) et le client ses notifications (cloche dans « Ce que je dois »). Pour un client qui les a coupées, l'appli ne propose pas WhatsApp non plus.
 - Indicateur de synchronisation (« tout est sauvegardé », « 3 en attente d'envoi », « hors ligne »).
 - Interface en arabe (de droite à gauche) et en français.
 - Code PIN à 4 chiffres, choisi après la première connexion et demandé à chaque ouverture, puis après 1 minute en arrière-plan. Après 5 erreurs, ou avec « Code oublié ? », l'appli déconnecte le compte : on se reconnecte avec le code WhatsApp et on choisit un nouveau code.
@@ -131,7 +131,7 @@ Sans ces réglages, rien ne part et l'appli propose toujours WhatsApp.
 1. Sur console.firebase.google.com, créez un projet (Google Analytics inutile), puis ajoutez une application Android avec l'identifiant `com.mr.carnet` (celui de Google Play, réglé par `setup.sh`).
 2. Reprenez quatre valeurs dans le `google-services.json` proposé (le fichier lui-même ne sert pas) : `project_id`, `project_number` (= `FIREBASE_SENDER_ID`), `mobilesdk_app_id` (= `FIREBASE_APP_ID`) et `current_key` (= `FIREBASE_API_KEY`). Elles ne sont pas secrètes : mettez-les dans `env.json` ou comme valeurs par défaut dans `lib/config.dart`.
 3. Dans Firebase › Paramètres du projet › Comptes de service, générez une clé privée. **Ce fichier est secret** : collez son contenu dans Supabase › Edge Functions › Secrets, sous le nom `FCM_SERVICE_ACCOUNT`, puis supprimez-le. Ne le mettez jamais dans git.
-4. (Fait le 25/12 sur carnet-credit, avec l'étape 5.) Exécutez la migration 0008, puis déployez `supabase/functions/notifier-credit` **sans** vérification de JWT (l'appel est protégé par un secret partagé).
+4. (Fait le 25/12 sur carnet-credit, avec l'étape 5.) Exécutez les migrations 0008 et 0009, puis déployez `supabase/functions/notifier-credit` **sans** vérification de JWT (l'appel est protégé par un secret partagé).
 5. Dans SQL Editor, mettez en service :
    ```sql
    select vault.create_secret('https://VOTRE-PROJET.supabase.co/functions/v1/notifier-credit', 'notifier_credit_url');
@@ -152,6 +152,6 @@ Sans ces réglages, rien ne part et l'appli propose toujours WhatsApp.
 - [ ] Se connecter avec le numéro d'un client noté dans deux boutiques : il voit les deux, le bon total et les dates, et rien d'autre.
 - [ ] Noter un crédit à un client qui a Carnet : il reçoit la notification, appli ouverte, en arrière-plan et fermée. Après déconnexion, il n'en reçoit plus.
 - [ ] Noter un crédit à un client sans Carnet, puis en mode avion : « Prévenir par WhatsApp » ouvre le bon message.
-- [ ] Couper les notifications avec la cloche de « Ce que je dois », noter un crédit : rien n'arrive. Les réactiver : elles reviennent.
+- [ ] Couper les notifications avec la cloche de « Ce que je dois », noter un crédit : rien n'arrive. Les réactiver : elles reviennent. Entre les deux, le boutiquier ne se voit pas proposer WhatsApp pour ce client.
 - [ ] Envoyer un rappel WhatsApp en arabe et en français.
 - [ ] Faire 2 000 opérations sur un Android d'entrée de gamme : la liste doit rester fluide.

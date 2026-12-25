@@ -56,7 +56,7 @@ class _ClientScreenState extends State<ClientScreen> {
       credit: credit,
       clientNom: client['nom'] as String? ?? '',
       boutiqueNom: widget.boutiqueNom,
-      auraNotification: () => clientAuraNotification(widget.clientId),
+      etatNotif: () => notifClient(widget.clientId),
       ouvrirWhatsapp: (texte) => _ouvrirWhatsapp(tel, texte),
     );
   }

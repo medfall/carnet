@@ -2,23 +2,27 @@ import 'package:flutter/material.dart';
 
 import '../format.dart';
 import '../i18n.dart';
+import '../push.dart';
 import '../reglages.dart';
 
 /// Un crédit qui vient d'être noté.
 typedef CreditNote = ({int montant, String saisiLe});
 
 /// Après un crédit : dit que le client sera prévenu par Carnet, ou propose de
-/// lui écrire sur WhatsApp (sauf si le boutiquier a coupé [proposerWhatsapp]). Le message est prêt, le boutiquier l'envoie lui-même.
+/// lui écrire sur WhatsApp (sauf si le boutiquier a coupé
+/// [proposerWhatsapp], ou si le client a coupé ses notifications). Le message est prêt, le boutiquier l'envoie lui-même.
 Future<void> proposerDePrevenir(
   ScaffoldMessengerState messager, {
   required CreditNote credit,
   required String clientNom,
   required String boutiqueNom,
-  required Future<bool> Function() auraNotification,
+  required Future<NotifClient> Function() etatNotif,
   required void Function(String texte) ouvrirWhatsapp,
 }) async {
-  final parCarnet = await auraNotification();
-  if (!messager.mounted || (!parCarnet && !proposerWhatsapp.value)) return;
+  final etat = await etatNotif();
+  if (!messager.mounted || etat == NotifClient.refuse) return;
+  final parCarnet = etat == NotifClient.prevenu;
+  if (!parCarnet && !proposerWhatsapp.value) return;
   messager.hideCurrentSnackBar();
   messager.showSnackBar(SnackBar(
     persist: false,

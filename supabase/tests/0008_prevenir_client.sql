@@ -1,4 +1,4 @@
--- Tests de la migration 0008 (prévenir le client). Base jetable, préparée comme
+-- Tests des migrations 0008 et 0009 (prévenir le client). Base jetable, préparée comme
 -- dans l'en-tête de 0007_espace_client.sql. Une erreur = un test raté.
 
 insert into auth.users (id, phone, phone_confirmed_at) values
@@ -52,12 +52,27 @@ select pg_temp.connecter('00000000-0000-0000-0008-0000000000a1');
 select enregistrer_appareil('fid-a1', 'fr');
 select oublier_appareil('fid-c1');
 
-select pg_temp.verifier(client_a_carnet('00000000-0000-0000-0008-0000000000f1'), 'cliente inscrite : reconnue, et un autre compte ne peut pas l''effacer');
-select pg_temp.verifier(not client_a_carnet('00000000-0000-0000-0008-0000000000f2'), 'numéro non vérifié : non');
-select pg_temp.verifier(not client_a_carnet('00000000-0000-0000-0008-0000000000f3'), 'sans numéro : non');
-select pg_temp.verifier(not client_a_carnet('00000000-0000-0000-0008-0000000000f4'), 'sa propre fiche : non');
+select pg_temp.verifier(notif_client('00000000-0000-0000-0008-0000000000f1') = 'prevenu', 'cliente inscrite : reconnue, et un autre compte ne peut pas l''effacer');
+select pg_temp.verifier(notif_client('00000000-0000-0000-0008-0000000000f2') = 'inconnu', 'numéro non vérifié : non');
+select pg_temp.verifier(notif_client('00000000-0000-0000-0008-0000000000f3') = 'inconnu', 'sans numéro : non');
+select pg_temp.verifier(notif_client('00000000-0000-0000-0008-0000000000f4') = 'inconnu', 'sa propre fiche : non');
 select pg_temp.connecter('00000000-0000-0000-0008-0000000000a2');
-select pg_temp.verifier(not client_a_carnet('00000000-0000-0000-0008-0000000000f1'), 'interdit à une autre boutique');
+select pg_temp.verifier(notif_client('00000000-0000-0000-0008-0000000000f1') = 'inconnu', 'interdit à une autre boutique');
+
+-- Le client coupe ses notifications, puis les remet
+select pg_temp.connecter('00000000-0000-0000-0008-0000000000c1');
+select regler_notifications(false);
+select oublier_appareil('fid-c1');
+select pg_temp.connecter('00000000-0000-0000-0008-0000000000a2');
+select pg_temp.verifier(notif_client('00000000-0000-0000-0008-0000000000f1') = 'inconnu', 'refus caché à une autre boutique');
+select pg_temp.connecter('00000000-0000-0000-0008-0000000000a1');
+select pg_temp.verifier(notif_client('00000000-0000-0000-0008-0000000000f1') = 'refuse', 'notifications coupées : refus');
+select pg_temp.connecter('00000000-0000-0000-0008-0000000000c1');
+select regler_notifications(true);
+select pg_temp.connecter('00000000-0000-0000-0008-0000000000a1');
+select pg_temp.verifier(notif_client('00000000-0000-0000-0008-0000000000f1') = 'inconnu', 'refus levé');
+select pg_temp.connecter('00000000-0000-0000-0008-0000000000c1');
+select enregistrer_appareil('fid-c1', 'fr');
 reset role;
 
 -- Pas encore mis en service
@@ -98,7 +113,7 @@ set role authenticated;
 select pg_temp.connecter('00000000-0000-0000-0008-0000000000a2');
 select enregistrer_appareil('fid-c1', 'fr');
 select pg_temp.connecter('00000000-0000-0000-0008-0000000000a1');
-select pg_temp.verifier(not client_a_carnet('00000000-0000-0000-0008-0000000000f1'), 'téléphone passé à un autre compte');
+select pg_temp.verifier(notif_client('00000000-0000-0000-0008-0000000000f1') = 'inconnu', 'téléphone passé à un autre compte');
 select pg_temp.connecter('00000000-0000-0000-0008-0000000000c1');
 select enregistrer_appareil('fid-c1', 'fr');
 select supprimer_mon_compte();
@@ -110,6 +125,6 @@ select pg_temp.verifier(
   and not has_function_privilege('authenticated', 'public.appareil_perdu(text)', 'execute')
   and not has_function_privilege('authenticated', 'public.secret_notifier_valide(text)', 'execute')
   and not has_function_privilege('anon', 'public.enregistrer_appareil(text, text)', 'execute')
-  and not has_function_privilege('anon', 'public.client_a_carnet(uuid)', 'execute')
+  and not has_function_privilege('anon', 'public.notif_client(uuid)', 'execute')
   and not has_table_privilege('authenticated', 'private.appareils', 'select'),
   'fonctions et tables fermées à qui n''y a pas droit');

@@ -32,6 +32,7 @@ const _cleFid = 'push_fid';
 bool _pret = false;
 bool _aOuvrir = false;
 String? _dernierEnvoi;
+String? _dernierChoix;
 
 /// Vrai si ce téléphone peut recevoir les notifications (réglages Firebase, Android).
 bool get pushDisponible => _pret;
@@ -75,10 +76,11 @@ Future<void> initialiserPush() async {
 /// À appeler une fois connecté, puis au retour dans l'appli : l'autorisation
 /// a pu changer dans les réglages du téléphone. Aussi après un changement de
 /// [notifCredit]. Sans autorisation, ou si le client a coupé, le téléphone n'est
-/// pas inscrit, pour que le boutiquier sache qu'il faut passer par WhatsApp.
+/// pas inscrit.
 Future<void> inscrireTelephone() async {
   if (!_pret || utilisateurId == null) return;
   try {
+    await _envoyerChoix();
     if (!await _voulues()) {
       await _oublierSurServeur();
       return;
@@ -95,6 +97,20 @@ Future<void> oublierTelephone() async {
   if (!_pret) return;
   await _oublierSurServeur();
   await _desinscrire();
+}
+
+/// Dit au serveur si le client veut être prévenu : s'il a coupé, le boutiquier
+/// ne se voit pas proposer WhatsApp à la place. Un échec est réessayé au retour
+/// dans l'appli.
+Future<void> _envoyerChoix() async {
+  final choix = '$utilisateurId|${notifCredit.value}';
+  if (choix == _dernierChoix) return;
+  try {
+    await supabase.rpc('regler_notifications', params: {'p_actives': notifCredit.value});
+    _dernierChoix = choix;
+  } catch (e) {
+    debugPrint('regler_notifications : $e');
+  }
 }
 
 Future<void> _surInscription(String fid) async {
@@ -157,16 +173,26 @@ void livrerOuverture() {
   ouvrirMesDettes.value = true;
 }
 
-/// Le client de cette fiche recevra-t-il la notification ? Faux hors ligne ou
-/// en cas de doute : mieux vaut proposer WhatsApp pour rien que l'inverse.
-Future<bool> clientAuraNotification(String clientId) async {
-  if (!db.currentStatus.connected) return false;
+/// Le client d'une fiche recevra-t-il la notification ?
+enum NotifClient {
+  prevenu,
+
+  /// Il a coupé les notifications dans Carnet : ne pas insister sur WhatsApp.
+  refuse,
+
+  /// Pas de compte Carnet, notifications bloquées par son téléphone, ou hors ligne.
+  inconnu,
+}
+
+Future<NotifClient> notifClient(String clientId) async {
+  if (!db.currentStatus.connected) return NotifClient.inconnu;
   try {
-    return await supabase
-        .rpc('client_a_carnet', params: {'p_client': clientId})
-        .timeout(const Duration(seconds: 3)) as bool;
+    final r = await supabase
+        .rpc('notif_client', params: {'p_client': clientId})
+        .timeout(const Duration(seconds: 3));
+    return NotifClient.values.asNameMap()[r] ?? NotifClient.inconnu;
   } catch (e) {
-    debugPrint('client_a_carnet : $e');
-    return false;
+    debugPrint('notif_client : $e');
+    return NotifClient.inconnu;
   }
 }

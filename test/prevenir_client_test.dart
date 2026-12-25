@@ -1,5 +1,6 @@
 import 'package:carnet_credit/format.dart';
 import 'package:carnet_credit/i18n.dart';
+import 'package:carnet_credit/push.dart';
 import 'package:carnet_credit/reglages.dart';
 import 'package:carnet_credit/screens/reglages_screen.dart';
 import 'package:carnet_credit/widgets/prevenir_client.dart';
@@ -12,7 +13,7 @@ void main() {
   // Sans « Z » : la date reste la même quel que soit le fuseau de la machine.
   const credit = (montant: 12500, saisiLe: '2026-12-23T14:05:00');
 
-  Future<List<String>> noter(WidgetTester tester, {required bool parCarnet}) async {
+  Future<List<String>> noter(WidgetTester tester, {required NotifClient etat}) async {
     final envoyes = <String>[];
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
@@ -23,7 +24,7 @@ void main() {
               credit: credit,
               clientNom: 'Mariem',
               boutiqueNom: 'Boutique A',
-              auraNotification: () async => parCarnet,
+              etatNotif: () async => etat,
               ouvrirWhatsapp: envoyes.add,
             ),
             child: const Text('noter'),
@@ -44,7 +45,7 @@ void main() {
   });
 
   testWidgets('client sans Carnet : WhatsApp avec boutique, montant et date', (tester) async {
-    final envoyes = await noter(tester, parCarnet: false);
+    final envoyes = await noter(tester, etat: NotifClient.inconnu);
     await tester.tap(find.text(t('prevenir_whatsapp')));
     expect(envoyes, [
       'Bonjour Mariem, Boutique A a noté un crédit de ${mru(12500)} à votre nom le 23/12/2026 14:05. '
@@ -54,23 +55,28 @@ void main() {
 
   testWidgets('le message suit la langue de l\'appli', (tester) async {
     langue.value = 'ar';
-    final envoyes = await noter(tester, parCarnet: false);
+    final envoyes = await noter(tester, etat: NotifClient.inconnu);
     await tester.tap(find.text(t('prevenir_whatsapp')));
     expect(envoyes.single, contains('سجّل Boutique A ديناً باسمك بمبلغ ${mru(12500)}'));
   });
 
   testWidgets('client avec Carnet : pas de bouton, on dit qu\'il sera prévenu', (tester) async {
-    await noter(tester, parCarnet: true);
+    await noter(tester, etat: NotifClient.prevenu);
     expect(find.text(t('client_prevenu').replaceAll('{nom}', 'Mariem')), findsOneWidget);
     expect(find.text(t('prevenir_whatsapp')), findsNothing);
   });
 
   testWidgets('proposition coupée par le boutiquier : rien, sauf si Carnet prévient', (tester) async {
     proposerWhatsapp.value = false;
-    await noter(tester, parCarnet: false);
+    await noter(tester, etat: NotifClient.inconnu);
     expect(find.byType(SnackBar), findsNothing);
-    await noter(tester, parCarnet: true);
+    await noter(tester, etat: NotifClient.prevenu);
     expect(find.byType(SnackBar), findsOneWidget);
+  });
+
+  testWidgets('client qui a coupé ses notifications : WhatsApp n\'est pas proposé', (tester) async {
+    await noter(tester, etat: NotifClient.refuse);
+    expect(find.byType(SnackBar), findsNothing);
   });
 
   testWidgets('le boutiquier coupe la proposition, et c\'est retenu', (tester) async {
@@ -112,7 +118,7 @@ void main() {
   });
 
   testWidgets('la proposition disparaît seule', (tester) async {
-    await noter(tester, parCarnet: false);
+    await noter(tester, etat: NotifClient.inconnu);
     await tester.pump(const Duration(seconds: 11));
     await tester.pumpAndSettle();
     expect(find.text(t('prevenir_whatsapp')), findsNothing);
