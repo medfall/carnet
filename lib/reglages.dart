@@ -15,6 +15,13 @@ final rappelActif = ValueNotifier<bool>(true);
 final rappelHeure = ValueNotifier<int>(9);
 final rappelMinute = ValueNotifier<int>(0);
 
+/// Boutiquier : proposer WhatsApp après un crédit, si le client n'est pas
+/// prévenu par Carnet.
+final proposerWhatsapp = ValueNotifier<bool>(true);
+
+/// Client : être prévenu quand un boutiquier note un crédit sur son numéro.
+final notifCredit = ValueNotifier<bool>(true);
+
 Future<void> chargerReglages() async {
   final p = await SharedPreferences.getInstance();
   final seuil = p.getInt('seuil_retard') ?? 30;
@@ -22,6 +29,8 @@ Future<void> chargerReglages() async {
   rappelActif.value = p.getBool('rappel_actif') ?? true;
   rappelHeure.value = p.getInt('rappel_heure') ?? 9;
   rappelMinute.value = p.getInt('rappel_minute') ?? 0;
+  proposerWhatsapp.value = p.getBool('proposer_whatsapp') ?? true;
+  notifCredit.value = p.getBool('notif_credit') ?? true;
 }
 
 Future<void> changerSeuil(int jours) async {
@@ -32,6 +41,16 @@ Future<void> changerSeuil(int jours) async {
 Future<void> changerRappelActif(bool actif) async {
   rappelActif.value = actif;
   await (await SharedPreferences.getInstance()).setBool('rappel_actif', actif);
+}
+
+Future<void> changerProposerWhatsapp(bool actif) async {
+  proposerWhatsapp.value = actif;
+  await (await SharedPreferences.getInstance()).setBool('proposer_whatsapp', actif);
+}
+
+Future<void> changerNotifCredit(bool actif) async {
+  notifCredit.value = actif;
+  await (await SharedPreferences.getInstance()).setBool('notif_credit', actif);
 }
 
 Future<void> changerHeureRappel(int heure, int minute) async {

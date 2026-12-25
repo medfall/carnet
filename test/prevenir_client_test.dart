@@ -1,8 +1,12 @@
 import 'package:carnet_credit/format.dart';
 import 'package:carnet_credit/i18n.dart';
+import 'package:carnet_credit/reglages.dart';
+import 'package:carnet_credit/screens/reglages_screen.dart';
 import 'package:carnet_credit/widgets/prevenir_client.dart';
+import 'package:carnet_credit/widgets/reglage_notif_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   // Sans « Z » : la date reste la même quel que soit le fuseau de la machine.
@@ -32,13 +36,19 @@ void main() {
     return envoyes;
   }
 
-  setUp(() => langue.value = 'fr');
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    langue.value = 'fr';
+    proposerWhatsapp.value = true;
+    notifCredit.value = true;
+  });
 
   testWidgets('client sans Carnet : WhatsApp avec boutique, montant et date', (tester) async {
     final envoyes = await noter(tester, parCarnet: false);
     await tester.tap(find.text(t('prevenir_whatsapp')));
     expect(envoyes, [
-      'Bonjour Mariem, Boutique A a noté un crédit de ${mru(12500)} à votre nom le 23/12/2026 14:05.',
+      'Bonjour Mariem, Boutique A a noté un crédit de ${mru(12500)} à votre nom le 23/12/2026 14:05. '
+          'C\'est juste pour votre information. Merci !',
     ]);
   });
 
@@ -46,13 +56,59 @@ void main() {
     langue.value = 'ar';
     final envoyes = await noter(tester, parCarnet: false);
     await tester.tap(find.text(t('prevenir_whatsapp')));
-    expect(envoyes.single, contains('سجّل Boutique A ديناً عليك بمبلغ ${mru(12500)}'));
+    expect(envoyes.single, contains('سجّل Boutique A ديناً باسمك بمبلغ ${mru(12500)}'));
   });
 
   testWidgets('client avec Carnet : pas de bouton, on dit qu\'il sera prévenu', (tester) async {
     await noter(tester, parCarnet: true);
     expect(find.text(t('client_prevenu').replaceAll('{nom}', 'Mariem')), findsOneWidget);
     expect(find.text(t('prevenir_whatsapp')), findsNothing);
+  });
+
+  testWidgets('proposition coupée par le boutiquier : rien, sauf si Carnet prévient', (tester) async {
+    proposerWhatsapp.value = false;
+    await noter(tester, parCarnet: false);
+    expect(find.byType(SnackBar), findsNothing);
+    await noter(tester, parCarnet: true);
+    expect(find.byType(SnackBar), findsOneWidget);
+  });
+
+  testWidgets('le boutiquier coupe la proposition, et c\'est retenu', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: ReglagesScreen()));
+    await tester.ensureVisible(find.text(t('proposer_whatsapp')));
+    await tester.tap(find.text(t('proposer_whatsapp')));
+    await tester.pumpAndSettle();
+    expect(proposerWhatsapp.value, isFalse);
+    await chargerReglages();
+    expect(proposerWhatsapp.value, isFalse);
+  });
+
+  testWidgets('le client coupe puis remet ses notifications', (tester) async {
+    var inscriptions = 0;
+    var autorisees = true;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: BoutonNotifClient(
+          autorisees: () async => autorisees,
+          demander: () async {},
+          inscrire: () async => inscriptions++,
+        ),
+      ),
+    ));
+    await tester.tap(find.byType(IconButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect((notifCredit.value, inscriptions), (false, 1));
+    expect(find.byIcon(Icons.notifications_off_outlined), findsOneWidget);
+    expect(find.text(t('notif_bloquees')), findsNothing);
+
+    // Remises, mais bloquées par le téléphone : on le dit.
+    autorisees = false;
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect((notifCredit.value, inscriptions), (true, 2));
+    expect(find.text(t('notif_bloquees')), findsOneWidget);
   });
 
   testWidgets('la proposition disparaît seule', (tester) async {

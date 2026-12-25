@@ -5,7 +5,8 @@ import '../notifications.dart';
 import '../reglages.dart';
 import '../theme.dart';
 
-/// Réglages des rappels : volontairement trois choses seulement.
+/// Notifications du boutiquier : alerte des retards, et WhatsApp après un crédit.
+/// Volontairement peu de choix.
 class ReglagesScreen extends StatelessWidget {
   const ReglagesScreen({super.key});
 
@@ -21,9 +22,9 @@ class ReglagesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: Text(t('rappels'))),
+      appBar: AppBar(title: Text(t('notifications'))),
       body: ListenableBuilder(
-        listenable: Listenable.merge([seuilRetard, rappelActif, rappelHeure, rappelMinute]),
+        listenable: Listenable.merge([seuilRetard, rappelActif, rappelHeure, rappelMinute, proposerWhatsapp]),
         builder: (context, _) {
           final heure = TimeOfDay(hour: rappelHeure.value, minute: rappelMinute.value);
           return ListView(
@@ -66,6 +67,15 @@ class ReglagesScreen extends StatelessWidget {
                 trailing: Text(heure.format(context),
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                 onTap: () => _choisirHeure(context),
+              ),
+              const Divider(height: 40),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(t('proposer_whatsapp'), style: style.titleMedium),
+                subtitle: Text(t('proposer_whatsapp_info')),
+                value: proposerWhatsapp.value,
+                activeThumbColor: vert,
+                onChanged: changerProposerWhatsapp,
               ),
             ],
           );

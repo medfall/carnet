@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 
-import '../config.dart';
 import '../db/database.dart';
 import '../format.dart';
 import '../i18n.dart';
 import '../mes_dettes.dart';
 import '../notifications.dart';
 import '../push.dart';
+import '../reglages.dart';
 import '../theme.dart';
 import '../widgets/bouton_langue.dart';
+import '../widgets/reglage_notif_client.dart';
 import '../widgets/signature_beltech.dart';
 import 'supprimer_compte.dart';
 
@@ -54,7 +55,7 @@ class _MesDettesScreenState extends State<MesDettesScreen> with WidgetsBindingOb
   static bool _autorisationDemandee = false;
 
   Future<void> _demanderNotifications() async {
-    if (_autorisationDemandee || !Config.pushPossible) return;
+    if (_autorisationDemandee || !pushDisponible || !notifCredit.value) return;
     _autorisationDemandee = true;
     await demanderAutorisation();
     await inscrireTelephone();
@@ -121,6 +122,7 @@ class _MesDettesScreenState extends State<MesDettesScreen> with WidgetsBindingOb
       appBar: AppBar(
         title: Text(t('mes_dettes')),
         actions: [
+          if (pushDisponible) const BoutonNotifClient(),
           const BoutonLangue(),
           if (estAccueil)
             PopupMenuButton<String>(

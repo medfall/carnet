@@ -159,7 +159,7 @@ const _textes = <String, Map<String, String>>{
   'plafond': {'fr': 'Crédit maximum (facultatif, MRU)', 'ar': 'الحد الأقصى للدين (اختياري، أوقية)'},
   'annuler': {'fr': 'Annuler', 'ar': 'إلغاء'},
   // Rappels au boutiquier
-  'rappels': {'fr': 'Alerte des retards', 'ar': 'تنبيه المتأخرين'},
+  'notifications': {'fr': 'Notifications', 'ar': 'الإشعارات'},
   'a_relancer': {'fr': '{n} client(s) à relancer', 'ar': '{n} زبون للتذكير'},
   'voir': {'fr': 'Voir', 'ar': 'عرض'},
   'tout_voir': {'fr': 'Tout voir', 'ar': 'عرض الكل'},
@@ -192,6 +192,20 @@ const _textes = <String, Map<String, String>>{
     'ar': 'تم تسجيل الدين. سيصل إشعار إلى {nom} في كارني.',
   },
   'prevenir_whatsapp': {'fr': 'Prévenir par WhatsApp', 'ar': 'إعلام عبر واتساب'},
+  'proposer_whatsapp': {'fr': 'Proposer WhatsApp après un crédit', 'ar': 'اقتراح واتساب بعد تسجيل دين'},
+  'proposer_whatsapp_info': {
+    'fr': 'Si le client n\'est pas prévenu par Carnet, un bouton permet de lui écrire. Rien ne part sans vous.',
+    'ar': 'إذا لم يصل إشعار كارني إلى الزبون، يظهر زر لمراسلته. لا يُرسل شيء بدونك.',
+  },
+  'notif_credit': {'fr': 'Me prévenir quand un crédit est noté', 'ar': 'أعلمني عند تسجيل دين باسمي'},
+  'notif_credit_info': {
+    'fr': 'Une notification donne la boutique, le montant et la date.',
+    'ar': 'إشعار يذكر المتجر والمبلغ والتاريخ.',
+  },
+  'notif_bloquees': {
+    'fr': 'Les notifications de Carnet sont bloquées dans les réglages du téléphone. Autorisez-les pour être prévenu.',
+    'ar': 'إشعارات كارني محظورة في إعدادات الهاتف. اسمح بها ليصلك التنبيه.',
+  },
   'notif_credit_canal': {'fr': 'Crédits à mon nom', 'ar': 'ديون باسمي'},
   'notif_credit_canal_info': {
     'fr': 'Quand un boutiquier note un crédit sur mon numéro',
@@ -494,6 +508,7 @@ String messageRappel({
 }
 
 /// Message WhatsApp qui annonce au client un crédit qui vient d'être noté.
+/// Il informe, sans rien réclamer : pour demander l'argent, il y a [messageRappel].
 String messageCredit({
   required String langueMessage,
   required String client,
@@ -502,9 +517,11 @@ String messageCredit({
   required String date,
 }) {
   if (langueMessage == 'fr') {
-    return 'Bonjour $client, $boutique a noté un crédit de $montant à votre nom le $date.';
+    return 'Bonjour $client, $boutique a noté un crédit de $montant à votre nom le $date. '
+        'C\'est juste pour votre information. Merci !';
   }
-  return 'السلام عليكم $client، سجّل $boutique ديناً عليك بمبلغ $montant بتاريخ $date.';
+  return 'السلام عليكم $client، سجّل $boutique ديناً باسمك بمبلغ $montant بتاريخ $date. '
+      'هذه الرسالة للعلم فقط. شكراً!';
 }
 
 /// Reconstruit tous les widgets sous [context] (écrans empilés compris), sans

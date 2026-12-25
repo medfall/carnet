@@ -196,7 +196,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
                 PopupMenuItem(value: 'equipe', child: Text(t('equipe'))),
               if (abonnementVisible)
                 PopupMenuItem(value: 'abonnement', child: Text(t('abonnement'))),
-              PopupMenuItem(value: 'rappels', child: Text(t('rappels'))),
+              PopupMenuItem(value: 'rappels', child: Text(t('notifications'))),
               // Un boutiquier peut aussi devoir de l'argent à un autre.
               PopupMenuItem(value: 'mes_dettes', child: Text(t('mes_dettes'))),
               PopupMenuItem(value: 'a_propos', child: Text(t('a_propos'))),

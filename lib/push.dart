@@ -10,6 +10,7 @@ import 'config.dart';
 import 'db/database.dart';
 import 'i18n.dart';
 import 'notifications.dart';
+import 'reglages.dart';
 
 /// Notification au client quand un boutiquier note un crédit sur son numéro.
 /// Elle est envoyée par le serveur (migration 0008, fonction notifier-credit)
@@ -32,6 +33,12 @@ bool _pret = false;
 bool _aOuvrir = false;
 String? _dernierEnvoi;
 
+/// Vrai si ce téléphone peut recevoir les notifications (réglages Firebase, Android).
+bool get pushDisponible => _pret;
+
+/// Le client les veut (réglage de l'appli) et le téléphone les autorise.
+Future<bool> _voulues() async => notifCredit.value && await notificationsAutorisees();
+
 Future<void> initialiserPush() async {
   // iPhone : à activer avec le compte Apple Developer (clé APNs).
   if (!Config.pushPossible || !Platform.isAndroid) return;
@@ -48,7 +55,7 @@ Future<void> initialiserPush() async {
     FirebaseMessaging.onMessage.listen((m) {
       // Appli ouverte : Android n'affiche rien de lui-même.
       final n = m.notification;
-      if (n == null) return;
+      if (n == null || !notifCredit.value) return;
       creditRecu.value++;
       afficherCredit(titre: n.title ?? '', texte: n.body ?? '', cle: m.messageId ?? '');
     });
@@ -66,12 +73,13 @@ Future<void> initialiserPush() async {
 }
 
 /// À appeler une fois connecté, puis au retour dans l'appli : l'autorisation
-/// a pu changer dans les réglages du téléphone. Sans autorisation, le téléphone
-/// n'est pas inscrit, pour que le boutiquier sache qu'il faut passer par WhatsApp.
+/// a pu changer dans les réglages du téléphone. Aussi après un changement de
+/// [notifCredit]. Sans autorisation, ou si le client a coupé, le téléphone n'est
+/// pas inscrit, pour que le boutiquier sache qu'il faut passer par WhatsApp.
 Future<void> inscrireTelephone() async {
   if (!_pret || utilisateurId == null) return;
   try {
-    if (!await notificationsAutorisees()) {
+    if (!await _voulues()) {
       await _oublierSurServeur();
       return;
     }
@@ -103,7 +111,7 @@ Future<void> _renvoyer() async {
   final envoi = '$uid|$fid|${langue.value}';
   if (envoi == _dernierEnvoi) return;
   try {
-    if (!await notificationsAutorisees()) return;
+    if (!await _voulues()) return;
     await supabase.rpc('enregistrer_appareil', params: {'p_fid': fid, 'p_langue': langue.value});
     _dernierEnvoi = envoi;
   } catch (e) {
