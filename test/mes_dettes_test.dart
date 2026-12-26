@@ -66,8 +66,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Déjà payé'), findsOneWidget);
     expect(find.text('Crédit · Riz et sucre'), findsOneWidget);
-    expect(find.textContaining(dateCourte('2026-12-02T10:00:00Z')), findsOneWidget);
-    expect(find.textContaining('Reste dû : ${mru(1200)}'), findsOneWidget);
+    expect(find.textContaining('2 déc. 2026 · Bankily'), findsOneWidget);
+    // 300 payés sur 1 000 : le crédit est encore à régler, pour 700.
+    expect(find.text('reste ${mru(700)}'), findsOneWidget);
   });
 
   testWidgets('hors ligne : la dernière copie reste affichée, avec un avis', (tester) async {

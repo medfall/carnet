@@ -34,7 +34,7 @@ WHERE o.client_id = ?''';
 /// Paramètres : client_id.
 const sqlHistorique = '''
 SELECT o.id, o.type, o.montant_mru, o.description, o.moyen, o.saisi_le,
-  o.annule_operation_id, a.type AS type_annule,
+  o.annule_operation_id, o.regle_operation_id, a.type AS type_annule,
   EXISTS (SELECT 1 FROM operations x WHERE x.annule_operation_id = o.id) AS est_annulee,
   m.nom AS saisi_par_nom, m.telephone AS saisi_par_tel
 FROM operations o

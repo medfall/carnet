@@ -1,0 +1,139 @@
+import 'dart:async';
+
+import 'package:carnet_credit/db/database.dart';
+import 'package:carnet_credit/format.dart';
+import 'package:carnet_credit/i18n.dart';
+import 'package:carnet_credit/screens/client_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:powersync_sqlcipher/powersync.dart';
+import 'package:powersync_sqlcipher/sqlite3_common.dart' show ResultSet;
+import 'package:powersync_sqlcipher/sqlite_async.dart' show SqliteWriteContext;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Base en mémoire : garde les opérations ajoutées et rafraîchit l'écran.
+class _BaseMemoire implements PowerSyncDatabase {
+  final ops = <Map<String, Object?>>[];
+  final _changement = StreamController<void>.broadcast();
+
+  static ResultSet _table(List<Map<String, Object?>> lignes) {
+    final colonnes = {for (final l in lignes) ...l.keys}.toList();
+    return ResultSet(colonnes, null, [
+      for (final l in lignes) [for (final c in colonnes) l[c]],
+    ]);
+  }
+
+  bool _annulee(Map<String, Object?> op) =>
+      ops.any((x) => x['annule_operation_id'] == op['id']);
+
+  ResultSet _lire(String sql) {
+    if (sql.contains('FROM clients')) {
+      return _table([{'id': 'c', 'nom': 'Mariem', 'telephone': '22222123456'}]);
+    }
+    if (sql.contains('AS solde')) {
+      final solde = ops.where((o) => o['type'] != 'annulation' && !_annulee(o)).fold(
+          0, (s, o) => s + (o['type'] == 'credit' ? 1 : -1) * (o['montant_mru']! as int));
+      return _table([{'solde': solde}]);
+    }
+    return _table([
+      for (final o in ops.reversed) {...o, 'est_annulee': _annulee(o) ? 1 : 0},
+    ]);
+  }
+
+  Stream<ResultSet> _suivre(String sql) async* {
+    yield _lire(sql);
+    yield* _changement.stream.map((_) => _lire(sql));
+  }
+
+  @override
+  Future<T> writeTransaction<T>(Future<T> Function(SqliteWriteContext tx) callback,
+      {Duration? lockTimeout}) async {
+    final r = await callback(_Transaction(this));
+    _changement.add(null);
+    return r;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation i) {
+    if (i.memberName == #watch) return _suivre(i.positionalArguments.first as String);
+    return super.noSuchMethod(i);
+  }
+}
+
+class _Transaction implements SqliteWriteContext {
+  _Transaction(this.base);
+  final _BaseMemoire base;
+
+  @override
+  Future<ResultSet> execute(String sql, [List<Object?> parameters = const []]) async {
+    final colonnes = RegExp(r'operations \((.*?)\)').firstMatch(sql)![1]!.split(', ');
+    base.ops.add(Map.fromIterables(colonnes, parameters));
+    return _BaseMemoire._table(const []);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+void main() {
+  final base = _BaseMemoire();
+  setUpAll(() => db = base);
+
+  testWidgets('cocher deux crédits, les marquer payés, puis annuler un des paiements',
+      (tester) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    langue.value = 'fr';
+    SharedPreferences.setMockInitialValues({});
+    await tester.runAsync(() => Supabase.initialize(
+          url: 'http://localhost',
+          anonKey: 'cle',
+          authOptions: const FlutterAuthClientOptions(
+              localStorage: EmptyLocalStorage(), detectSessionInUri: false),
+        ));
+    for (final (id, montant, quoi) in [('1', 60, 'eau'), ('2', 5000, 'coca'), ('3', 300, 'riz')]) {
+      base.ops.add({
+        'id': id, 'type': 'credit', 'montant_mru': montant, 'description': quoi, //
+        'saisi_le': '2026-12-20T12:00:00', 'annule_operation_id': null,
+        'regle_operation_id': null, 'moyen': null,
+      });
+    }
+    await tester.pumpWidget(const MaterialApp(
+      home: ClientScreen(clientId: 'c', boutiqueId: 'b', boutiqueNom: 'B', estPatron: true),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text(mru(5360)), findsOneWidget);
+
+    await tester.tap(find.text('Crédit · eau'));
+    await tester.tap(find.text('Crédit · coca'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Il a payé ${mru(5060)}'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t('marquer_paye')));
+    await tester.pumpAndSettle();
+
+    final paiements = base.ops.where((o) => o['type'] == 'paiement');
+    expect({for (final p in paiements) p['regle_operation_id']: p['montant_mru']},
+        {'1': 60, '2': 5000});
+    expect(find.text('payé'), findsNWidgets(2));
+    expect(find.text(mru(300)), findsOneWidget); // le solde
+    expect(find.byType(Checkbox), findsOneWidget);
+    expect(find.textContaining('Il a payé'), findsNothing);
+
+    // Erreur sur « eau » : le crédit redevient à régler.
+    final ligneEau = find.ancestor(of: find.text('Crédit · eau'), matching: find.byType(InkWell));
+    await tester.tap(find.descendant(of: ligneEau, matching: find.text(t('annuler'))));
+    await tester.pumpAndSettle();
+    expect(find.text(t('annuler_reglement')), findsOneWidget);
+    await tester.tap(find.text(t('confirmer_annulation')));
+    await tester.pumpAndSettle();
+    expect(find.text(mru(360)), findsOneWidget);
+    expect(find.text('payé'), findsOneWidget);
+    expect(find.byType(Checkbox), findsNWidgets(2));
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(() => Supabase.instance.dispose());
+  });
+}

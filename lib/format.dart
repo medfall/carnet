@@ -1,4 +1,5 @@
 import 'config.dart';
+import 'i18n.dart';
 
 /// 12500 -> "12 500 MRU"
 String mru(int montant) {
@@ -98,4 +99,38 @@ String dateCourte(String? iso) {
   if (d == null) return '';
   String deux(int v) => v.toString().padLeft(2, '0');
   return '${deux(d.day)}/${deux(d.month)}/${d.year} ${deux(d.hour)}:${deux(d.minute)}';
+}
+
+const _mois = {
+  'fr': [
+    'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', //
+    'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.',
+  ],
+  'ar': [
+    'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', //
+    'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
+  ],
+};
+
+/// "2026-12-26T10:05:00Z" -> "26 déc. 2026", dans la langue de l'appli.
+String dateJour(String? iso) {
+  final d = iso == null ? null : DateTime.tryParse(iso)?.toLocal();
+  if (d == null) return '';
+  return '${d.day} ${_mois[langue.value]![d.month - 1]} ${d.year}';
+}
+
+/// Date à enregistrer pour une opération du [jour] choisi (null : maintenant).
+/// Un jour passé est enregistré à midi pile : l'heure n'est pas connue, et midi
+/// donne le même jour sur un téléphone réglé sur un fuseau voisin.
+String saisiLePour(DateTime? jour) {
+  final d = jour == null ? DateTime.now() : DateTime(jour.year, jour.month, jour.day, 12);
+  return d.toUtc().toIso8601String();
+}
+
+/// Comme [dateCourte], sans l'heure si elle n'est pas connue (voir [saisiLePour]).
+String dateNotee(String iso) {
+  final d = DateTime.tryParse(iso)?.toLocal();
+  if (d == null) return '';
+  final midiPile = d == DateTime(d.year, d.month, d.day, 12);
+  return midiPile ? dateCourte(iso).split(' ').first : dateCourte(iso);
 }

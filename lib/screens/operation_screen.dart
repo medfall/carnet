@@ -4,6 +4,8 @@ import '../db/database.dart';
 import '../format.dart';
 import '../i18n.dart';
 import '../theme.dart';
+import '../widgets/choix_date.dart';
+import '../widgets/choix_moyen.dart';
 import '../widgets/prevenir_client.dart';
 
 /// Saisie d'un crédit ou d'un paiement avec un gros pavé numérique.
@@ -34,6 +36,7 @@ class OperationScreen extends StatefulWidget {
 class _OperationScreenState extends State<OperationScreen> {
   String _chiffres = '';
   String _moyen = 'especes';
+  DateTime? _jour; // null : aujourd'hui
   final _description = TextEditingController();
   bool _occupe = false;
 
@@ -62,7 +65,7 @@ class _OperationScreenState extends State<OperationScreen> {
     setState(() => _occupe = true);
     final description = _description.text.trim();
     final montant = _montant;
-    final saisiLe = maintenant();
+    final saisiLe = saisiLePour(_jour);
     await db.execute(
       'INSERT INTO operations (id, boutique_id, client_id, type, montant_mru, description, moyen, saisi_par, saisi_le) '
       'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -97,7 +100,10 @@ class _OperationScreenState extends State<OperationScreen> {
   Widget build(BuildContext context) {
     final couleur = _estCredit ? rouge : vert;
     final avertissement = _avertissement;
+    final choixDate = ChoixDate(jour: _jour, onChange: (j) => setState(() => _jour = j));
     return Scaffold(
+      // Le clavier passe par-dessus le pavé : la description et la date restent visibles.
+      resizeToAvoidBottomInset: false,
       appBar: AppBar(
         backgroundColor: couleur,
         title: Text('${t(widget.type)} · ${widget.clientNom}'),
@@ -105,55 +111,54 @@ class _OperationScreenState extends State<OperationScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
-              child: Column(
-                children: [
-                  Text(t('montant'), style: Theme.of(context).textTheme.bodyMedium),
-                  const SizedBox(height: 4),
-                  Text(
-                    mru(_montant),
-                    textDirection: TextDirection.ltr,
-                    style: TextStyle(fontSize: 40, fontWeight: FontWeight.w700, color: couleur),
-                  ),
-                  if (avertissement != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(avertissement,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(color: Colors.orange)),
-                    ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _estCredit
-                  ? TextField(
-                      controller: _description,
-                      decoration: InputDecoration(labelText: t('description'), isDense: true),
-                    )
-                  : Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+            // Défile si l'écran est petit : le pavé et le bouton restent toujours visibles.
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+                    child: Column(
                       children: [
-                        for (final m in const ['especes', 'bankily', 'masrvi', 'sedad'])
-                          ChoiceChip(
-                            // Le logo reste visible même sélectionné : la sélection
-                            // se voit à la couleur et à la bordure.
-                            showCheckmark: false,
-                            avatar: _LogoMoyen(m),
-                            label: Text(t(m)),
-                            selected: _moyen == m,
-                            side: _moyen == m
-                                ? BorderSide(color: Theme.of(context).colorScheme.primary, width: 2)
-                                : null,
-                            onSelected: (_) => setState(() => _moyen = m),
+                        Text(t('montant'), style: Theme.of(context).textTheme.bodyMedium),
+                        const SizedBox(height: 4),
+                        Text(
+                          mru(_montant),
+                          textDirection: TextDirection.ltr,
+                          style: TextStyle(fontSize: 40, fontWeight: FontWeight.w700, color: couleur),
+                        ),
+                        if (avertissement != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(avertissement,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(color: Colors.orange)),
                           ),
                       ],
                     ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: _estCredit
+                        ? TextField(
+                            controller: _description,
+                            decoration: InputDecoration(labelText: t('description'), isDense: true),
+                          )
+                        : ChoixMoyen(
+                            moyen: _moyen,
+                            onChange: (m) => setState(() => _moyen = m),
+                            suite: [choixDate],
+                          ),
+                  ),
+                  if (_estCredit)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      child: Align(alignment: AlignmentDirectional.centerStart, child: choixDate),
+                    ),
+                  ],
+                ),
+              ),
             ),
-            const Spacer(),
             // Cas le plus courant : le client règle tout ce qu'il doit.
             if (!_estCredit && widget.soldeActuel > 0)
               Padding(
@@ -221,32 +226,6 @@ class _Pave extends StatelessWidget {
               ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Logo officiel de l'application de paiement (icône des stores),
-/// ou un billet pour les espèces.
-class _LogoMoyen extends StatelessWidget {
-  const _LogoMoyen(this.moyen);
-
-  final String moyen;
-
-  @override
-  Widget build(BuildContext context) {
-    if (moyen == 'especes') {
-      return const Icon(Icons.payments_outlined, size: 22);
-    }
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(5),
-      child: Image.asset(
-        'assets/paiement/$moyen.png',
-        width: 24,
-        height: 24,
-        fit: BoxFit.cover,
-        // Si le fichier manque, on garde juste le nom.
-        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../format.dart';
+import '../historique.dart';
 import '../i18n.dart';
 import '../mes_dettes.dart';
 import '../notifications.dart';
@@ -9,6 +10,7 @@ import '../reglages.dart';
 import '../securite.dart';
 import '../theme.dart';
 import '../widgets/bouton_langue.dart';
+import '../widgets/historique_operations.dart';
 import '../widgets/reglage_notif_client.dart';
 import '../widgets/signature_beltech.dart';
 import 'supprimer_compte.dart';
@@ -292,9 +294,9 @@ class DetteBoutiqueScreen extends StatelessWidget {
     final b = dette;
     return Scaffold(
       appBar: AppBar(title: Text(b.nom)),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
-        children: [
+      body: HistoriqueOperations(
+        lignes: suivreCredits(b.lignes),
+        entete: [
           Container(
             width: double.infinity,
             color: vert,
@@ -318,14 +320,8 @@ class DetteBoutiqueScreen extends StatelessWidget {
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-            child: Text(t('historique'), style: Theme.of(context).textTheme.titleMedium),
-          ),
-          for (final l in b.lignes) ...[
-            _LigneHistorique(ligne: l),
-            const Divider(height: 1),
-          ],
+        ],
+        pied: [
           Padding(
             padding: const EdgeInsets.all(16),
             child: Text(t('dette_erreur_info'),
@@ -354,53 +350,6 @@ class _Chiffre extends StatelessWidget {
             style: const TextStyle(
                 color: Colors.white, fontSize: 17, fontWeight: FontWeight.w600)),
       ],
-    );
-  }
-}
-
-class _LigneHistorique extends StatelessWidget {
-  const _LigneHistorique({required this.ligne});
-
-  final LigneDette ligne;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = ligne;
-    final (icone, couleur, signe) = switch (l.type) {
-      'credit' => (Icons.arrow_upward, rouge, '+'),
-      'paiement' => (Icons.arrow_downward, vert, '−'),
-      _ => (Icons.undo, Colors.black54, l.typeAnnule == 'credit' ? '−' : '+'),
-    };
-    final barre = l.annulee ? TextDecoration.lineThrough : null;
-    final description = l.description;
-    final reste = l.reste < 0
-        ? '${t('avance')} : ${mru(-l.reste)}'
-        : '${t('reste_du')} : ${mru(l.reste)}';
-    return ListTile(
-      leading: Icon(icone, color: couleur),
-      title: Text(
-        [t(l.type), if (description != null && description.isNotEmpty) description].join(' · '),
-        style: TextStyle(decoration: barre),
-      ),
-      subtitle: Text([
-        [
-          dateCourte(l.saisiLe),
-          if (l.moyen != null) t(l.moyen!),
-          if (l.annulee) t('annulee'),
-        ].join(' · '),
-        reste,
-      ].join('\n')),
-      isThreeLine: true,
-      trailing: Text(
-        '$signe${mru(l.montant)}',
-        textDirection: TextDirection.ltr,
-        style: TextStyle(
-          color: l.annulee ? Colors.black38 : couleur,
-          fontWeight: FontWeight.w700,
-          fontSize: 16,
-          decoration: barre,
-        ),
-      ),
     );
   }
 }

@@ -46,6 +46,7 @@ const schema = Schema([
     Column.text('saisi_par'),
     Column.text('saisi_le'),
     Column.text('annule_operation_id'),
+    Column.text('regle_operation_id'),
   ], indexes: [
     Index('operations_client', [IndexedColumn('client_id')]),
     Index('operations_boutique', [IndexedColumn('boutique_id'), IndexedColumn('saisi_le')]),
