@@ -14,7 +14,7 @@ lib/
   mes_dettes.dart            espace client : ce que je dois, par boutique
   push.dart                  notification au client quand un crédit est noté (Firebase)
   abonnement.dart            formules, droits de la boutique, codes d'activation
-supabase/migrations/         0001 à 0011 appliquées sur carnet-credit ; 0012 à appliquer
+supabase/migrations/         0001 à 0012 appliquées sur carnet-credit
 supabase/functions/          notifier-credit : envoie la notification au client
 supabase/tests/              tests SQL (voir l'en-tête du fichier)
 docs/                        pages publiques (confidentialité, suppression de compte), textes Google Play et schéma d'architecture
