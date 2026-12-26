@@ -1,50 +1,12 @@
 import 'dart:convert';
 
 import 'db/database.dart';
+import 'historique.dart';
 
 /// Espace client : ce que la personne connectée doit, boutique par boutique.
 /// Les données viennent de la fonction serveur mes_dettes() (migration 0007),
 /// qui les retrouve avec le numéro vérifié du compte. Une copie est gardée
 /// dans la base chiffrée du téléphone pour rester lisible hors ligne.
-
-/// Une ligne de l'historique : crédit, paiement ou annulation.
-class LigneDette {
-  const LigneDette({
-    required this.id,
-    required this.type,
-    required this.montant,
-    required this.reste,
-    required this.saisiLe,
-    this.typeAnnule,
-    this.annulee = false,
-    this.description,
-    this.moyen,
-  });
-
-  factory LigneDette.depuisJson(Map<String, dynamic> j) => LigneDette(
-        id: j['id'] as String,
-        type: j['type'] as String,
-        typeAnnule: j['type_annule'] as String?,
-        annulee: j['annulee'] as bool? ?? false,
-        montant: (j['montant_mru'] as num).toInt(),
-        reste: (j['reste_mru'] as num).toInt(),
-        description: j['description'] as String?,
-        moyen: j['moyen'] as String?,
-        saisiLe: j['saisi_le'] as String,
-      );
-
-  final String id;
-  final String type; // credit, paiement, annulation
-  final String? typeAnnule;
-  final bool annulee;
-  final int montant;
-
-  /// Ce qui restait dû dans cette boutique juste après l'opération.
-  final int reste;
-  final String? description;
-  final String? moyen;
-  final String saisiLe;
-}
 
 class DetteBoutique {
   const DetteBoutique({

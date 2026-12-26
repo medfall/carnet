@@ -136,7 +136,6 @@ const _textes = <String, Map<String, String>>{
   'boutique_vous_doit': {'fr': 'La boutique vous doit', 'ar': 'المتجر مدين لك'},
   'total_pris': {'fr': 'Pris à crédit', 'ar': 'مجموع الدين'},
   'total_paye': {'fr': 'Déjà payé', 'ar': 'المدفوع'},
-  'reste_du': {'fr': 'Reste dû', 'ar': 'الباقي'},
   'dette_erreur_info': {
     'fr': 'Une erreur ? Voyez avec le boutiquier : lui seul peut corriger son carnet.',
     'ar': 'هناك خطأ؟ تواصل مع صاحب المتجر: هو وحده يمكنه تصحيح دفتره.',
@@ -279,6 +278,29 @@ const _textes = <String, Map<String, String>>{
   'whatsapp_impossible': {'fr': 'Impossible d\'ouvrir WhatsApp.', 'ar': 'تعذر فتح واتساب.'},
   'historique': {'fr': 'Historique', 'ar': 'السجل'},
   'aucune_operation': {'fr': 'Aucune opération.', 'ar': 'لا توجد عمليات.'},
+  'date': {'fr': 'Date', 'ar': 'التاريخ'},
+  'filtre_tout': {'fr': 'Tout', 'ar': 'الكل'},
+  'filtre_a_regler': {'fr': 'À régler', 'ar': 'غير مدفوع'},
+  'filtre_paye': {'fr': 'Payé', 'ar': 'مدفوع'},
+  'filtre_vide': {'fr': 'Rien ici.', 'ar': 'لا شيء هنا.'},
+  'badge_paye': {'fr': 'payé', 'ar': 'مدفوع'},
+  'paye_le': {'fr': 'payé le {date}', 'ar': 'دُفع في {date}'},
+  'reste_montant': {'fr': 'reste {montant}', 'ar': 'الباقي \u2066{montant}\u2069'},
+  'cochez_credits': {
+    'fr': 'Cochez les crédits à marquer comme payés.',
+    'ar': 'حدّد الديون التي دفعها الزبون.',
+  },
+  'regler_coches': {'fr': 'Il a payé {montant}', 'ar': 'دفع \u2066{montant}\u2069'},
+  'regler_titre': {
+    'fr': '{n} crédit(s) payé(s) : {montant}',
+    'ar': 'الديون المدفوعة ({n}): \u2066{montant}\u2069',
+  },
+  'marquer_paye': {'fr': 'Marquer comme payé', 'ar': 'تسجيل كمدفوع'},
+  'annuler_reglement': {'fr': 'Annuler ce paiement ?', 'ar': 'إلغاء هذا الدفع؟'},
+  'annuler_reglement_detail': {
+    'fr': 'Le crédit sera de nouveau à régler.',
+    'ar': 'سيعود هذا الدين غير مدفوع.',
+  },
   'annuler_operation': {'fr': 'Annuler cette opération ?', 'ar': 'إلغاء هذه العملية؟'},
   'annuler_operation_detail': {
     'fr': 'Une ligne d\'annulation sera ajoutée. L\'historique reste complet.',

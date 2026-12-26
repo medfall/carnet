@@ -1,13 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../db/database.dart';
 import '../db/requetes.dart';
 import '../format.dart';
+import '../historique.dart';
 import '../i18n.dart';
 import '../push.dart';
 import '../theme.dart';
+import '../widgets/historique_operations.dart';
 import '../widgets/prevenir_client.dart';
+import '../widgets/regler_credits.dart';
 import 'client_form.dart';
 import 'operation_screen.dart';
 
@@ -34,9 +39,38 @@ class _ClientScreenState extends State<ClientScreen> {
   late final Stream _client =
       db.watch('SELECT * FROM clients WHERE id = ?', parameters: [widget.clientId]);
   late final Stream _solde = db.watch(sqlSoldeClient, parameters: [widget.clientId]);
-  late final Stream _historique = db.watch(sqlHistorique, parameters: [widget.clientId]);
+  late final StreamSubscription _historique;
 
   int _soldeActuel = 0;
+  List<LigneSuivie> _lignes = const [];
+  final _coches = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _historique = db.watch(sqlHistorique, parameters: [widget.clientId]).listen((ops) {
+      setState(() => _lignes = suivreCredits([for (final op in ops) _ligne(op)]));
+    });
+  }
+
+  @override
+  void dispose() {
+    _historique.cancel();
+    super.dispose();
+  }
+
+  static LigneDette _ligne(Map op) => LigneDette(
+        id: op['id'] as String,
+        type: op['type'] as String? ?? '',
+        typeAnnule: op['type_annule'] as String?,
+        annulee: op['est_annulee'] == 1,
+        montant: op['montant_mru'] as int? ?? 0,
+        description: op['description'] as String?,
+        moyen: op['moyen'] as String?,
+        saisiLe: op['saisi_le'] as String? ?? '',
+        regleId: op['regle_operation_id'] as String?,
+        par: op['saisi_par_nom'] as String? ?? afficherTelephone(op['saisi_par_tel'] as String?),
+      );
 
   Future<void> _saisir(String type, Map client) async {
     final credit = await Navigator.of(context).push<CreditNote>(MaterialPageRoute(
@@ -56,7 +90,12 @@ class _ClientScreenState extends State<ClientScreen> {
       credit: credit,
       clientNom: client['nom'] as String? ?? '',
       boutiqueNom: widget.boutiqueNom,
-      etatNotif: () => notifClient(widget.clientId),
+      etatNotif: () async {
+        final etat = await notifClient(widget.clientId);
+        // Le serveur n'annonce pas un crédit daté de plus de 7 jours (migration 0008).
+        final ancien = (joursDepuis(credit.saisiLe) ?? 0) >= 6;
+        return ancien && etat == NotifClient.prevenu ? NotifClient.inconnu : etat;
+      },
       ouvrirWhatsapp: (texte) => _ouvrirWhatsapp(tel, texte),
     );
   }
@@ -107,18 +146,64 @@ class _ClientScreenState extends State<ClientScreen> {
     );
   }
 
-  Future<void> _annuler(Map op) async {
+  void _cocher(LigneSuivie l) => setState(() {
+        if (!_coches.remove(l.ligne.id)) _coches.add(l.ligne.id);
+      });
+
+  /// Crédits cochés et toujours à régler (un assistant a pu en régler un entre-temps).
+  List<LigneSuivie> get _choisis =>
+      [for (final l in _lignes) if (l.aRegler && _coches.contains(l.ligne.id)) l];
+
+  /// Un paiement par crédit coché, du montant qu'il restait à payer dessus.
+  Future<void> _regler() async {
+    // Montants figés ici : ce sont ceux que le boutiquier voit et encaisse.
+    final credits = [for (final l in _choisis) (id: l.ligne.id, montant: l.reste)];
+    if (credits.isEmpty) return;
+    final r = await demanderReglement(
+      context,
+      nombre: credits.length,
+      total: credits.fold(0, (s, c) => s + c.montant),
+    );
+    if (r == null) return;
+    await db.writeTransaction((tx) async {
+      for (final c in credits) {
+        await tx.execute(
+          'INSERT INTO operations (id, boutique_id, client_id, type, montant_mru, moyen, saisi_par, saisi_le, regle_operation_id) '
+          'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          [
+            nouvelId(),
+            widget.boutiqueId,
+            widget.clientId,
+            'paiement',
+            c.montant,
+            r.moyen,
+            utilisateurId,
+            r.saisiLe,
+            c.id,
+          ],
+        );
+      }
+    });
+    if (mounted) setState(_coches.clear);
+  }
+
+  /// Annule l'opération. Pour un crédit réglé en le cochant, annule d'abord ce
+  /// paiement : le crédit redevient à régler, et peut alors être annulé à son tour.
+  Future<void> _annuler(LigneSuivie suivie) async {
     if (!widget.estPatron) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(t('seul_patron_annule'))));
       return;
     }
+    final reglement = suivie.reglements.isNotEmpty;
+    final ops = reglement ? List.of(suivie.reglements) : [suivie.ligne];
+    final montant = ops.fold(0, (s, o) => s + o.montant);
+    final cle = reglement ? 'annuler_reglement' : 'annuler_operation';
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(t('annuler_operation')),
-        content: Text(
-            '${t(op['type'] as String)} · ${mru(op['montant_mru'] as int? ?? 0)}\n\n${t('annuler_operation_detail')}'),
+        title: Text(t(cle)),
+        content: Text('${t(ops.first.type)} · ${mru(montant)}\n\n${t('${cle}_detail')}'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('garder'))),
           TextButton(
@@ -129,20 +214,24 @@ class _ClientScreenState extends State<ClientScreen> {
       ),
     );
     if (ok != true) return;
-    await db.execute(
-      'INSERT INTO operations (id, boutique_id, client_id, type, montant_mru, saisi_par, saisi_le, annule_operation_id) '
-      'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      [
-        nouvelId(),
-        widget.boutiqueId,
-        widget.clientId,
-        'annulation',
-        op['montant_mru'],
-        utilisateurId,
-        maintenant(),
-        op['id'],
-      ],
-    );
+    await db.writeTransaction((tx) async {
+      for (final op in ops) {
+        await tx.execute(
+          'INSERT INTO operations (id, boutique_id, client_id, type, montant_mru, saisi_par, saisi_le, annule_operation_id) '
+          'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          [
+            nouvelId(),
+            widget.boutiqueId,
+            widget.clientId,
+            'annulation',
+            op.montant,
+            utilisateurId,
+            maintenant(),
+            op.id,
+          ],
+        );
+      }
+    });
   }
 
   Future<void> _modifier(Map client) async {
@@ -217,171 +306,107 @@ class _ClientScreenState extends State<ClientScreen> {
               ),
             ],
           ),
-          body: Column(
-            children: [
-              StreamBuilder(
-                stream: _solde,
-                builder: (context, snap) {
-                  final l = (snap.data as List?) ?? const [];
-                  _soldeActuel = l.isEmpty ? 0 : (l.first['solde'] as int? ?? 0);
-                  final tel = afficherTelephone(client['telephone'] as String?);
-                  return Container(
-                    width: double.infinity,
-                    color: vert,
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (tel.isNotEmpty)
-                          Text(tel,
-                              textDirection: TextDirection.ltr,
-                              style: const TextStyle(color: Colors.white70)),
-                        const SizedBox(height: 8),
-                        Text(t('solde'), style: const TextStyle(color: Colors.white70)),
-                        Text(mru(_soldeActuel),
-                            textDirection: TextDirection.ltr,
-                            style: const TextStyle(
-                                color: Colors.white, fontSize: 34, fontWeight: FontWeight.w700)),
-                      ],
-                    ),
-                  );
-                },
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(backgroundColor: rouge),
-                        onPressed: () => _saisir('credit', client),
-                        icon: const Icon(Icons.add),
-                        label: Text(t('credit')),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: () => _saisir('paiement', client),
-                        icon: const Icon(Icons.payments_outlined),
-                        label: Text(t('paiement')),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => _rappel(client),
-                        icon: const Icon(Icons.send_outlined),
-                        label: Text(t('rappel_whatsapp')),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    // Rare : le client lit l'autre langue. On écrit son nom en toutes lettres,
-                    // une icône « traduire » n'était pas comprise.
-                    TextButton(
-                      onPressed: () => _rappel(client, autreLangue: true),
-                      child: Text(t('langue_autre'),
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(t('historique'), style: Theme.of(context).textTheme.titleMedium),
-                ),
-              ),
-              Expanded(
-                child: StreamBuilder(
-                  stream: _historique,
-                  builder: (context, snap) {
-                    final ops = (snap.data as List?) ?? const [];
-                    if (ops.isEmpty) return Center(child: Text(t('aucune_operation')));
-                    return ListView.separated(
-                      itemCount: ops.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
-                      itemBuilder: (context, i) => _LigneOperation(
-                        op: Map.of(ops[i] as Map),
-                        onAnnuler: (op) => _annuler(op),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
+          body: HistoriqueOperations(
+            lignes: _lignes,
+            entete: _entete(client),
+            coches: _coches,
+            onCocher: _cocher,
+            onAnnuler: _annuler,
           ),
+          bottomNavigationBar: _barreReglement(),
         );
       },
     );
   }
-}
 
-class _LigneOperation extends StatelessWidget {
-  const _LigneOperation({required this.op, required this.onAnnuler});
-
-  final Map op;
-  final void Function(Map op) onAnnuler;
-
-  @override
-  Widget build(BuildContext context) {
-    final type = op['type'] as String? ?? '';
-    final montant = op['montant_mru'] as int? ?? 0;
-    final annulee = (op['est_annulee'] as int? ?? 0) == 1;
-    final description = op['description'] as String?;
-    final moyen = op['moyen'] as String?;
-    final par = (op['saisi_par_nom'] as String?) ?? afficherTelephone(op['saisi_par_tel'] as String?);
-
-    final IconData icone;
-    final Color couleur;
-    String signe;
-    switch (type) {
-      case 'credit':
-        icone = Icons.arrow_upward;
-        couleur = rouge;
-        signe = '+';
-      case 'paiement':
-        icone = Icons.arrow_downward;
-        couleur = vert;
-        signe = '−';
-      default:
-        icone = Icons.undo;
-        couleur = Colors.black54;
-        signe = op['type_annule'] == 'credit' ? '−' : '+';
-    }
-
-    final details = <String>[
-      dateCourte(op['saisi_le'] as String?),
-      if (moyen != null) t(moyen),
-      if (par.isNotEmpty) par,
-    ].join(' · ');
-
-    final peutAnnuler = type != 'annulation' && !annulee;
-    return ListTile(
-      // Un simple toucher propose l'annulation (avec confirmation).
-      onTap: peutAnnuler ? () => onAnnuler(op) : null,
-      onLongPress: peutAnnuler ? () => onAnnuler(op) : null,
-      leading: Icon(icone, color: couleur),
-      title: Text(
-        [t(type), if (description != null && description.isNotEmpty) description].join(' · '),
-        style: TextStyle(decoration: annulee ? TextDecoration.lineThrough : null),
+  List<Widget> _entete(Map client) => [
+      StreamBuilder(
+        stream: _solde,
+        builder: (context, snap) {
+          final l = (snap.data as List?) ?? const [];
+          _soldeActuel = l.isEmpty ? 0 : (l.first['solde'] as int? ?? 0);
+          final tel = afficherTelephone(client['telephone'] as String?);
+          return Container(
+            width: double.infinity,
+            color: vert,
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (tel.isNotEmpty)
+                  Text(tel,
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(color: Colors.white70)),
+                const SizedBox(height: 8),
+                Text(t('solde'), style: const TextStyle(color: Colors.white70)),
+                Text(mru(_soldeActuel),
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(
+                        color: Colors.white, fontSize: 34, fontWeight: FontWeight.w700)),
+              ],
+            ),
+          );
+        },
       ),
-      subtitle: Text(annulee ? '$details · ${t('annulee')}' : details),
-      trailing: Text(
-        '$signe${mru(montant)}',
-        textDirection: TextDirection.ltr,
-        style: TextStyle(
-          color: annulee ? Colors.black38 : couleur,
-          fontWeight: FontWeight.w700,
-          fontSize: 16,
-          decoration: annulee ? TextDecoration.lineThrough : null,
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: rouge),
+                onPressed: () => _saisir('credit', client),
+                icon: const Icon(Icons.add),
+                label: Text(t('credit')),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: () => _saisir('paiement', client),
+                icon: const Icon(Icons.payments_outlined),
+                label: Text(t('paiement')),
+              ),
+            ),
+          ],
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => _rappel(client),
+                icon: const Icon(Icons.send_outlined),
+                label: Text(t('rappel_whatsapp')),
+              ),
+            ),
+            const SizedBox(width: 8),
+            // Rare : le client lit l'autre langue. On écrit son nom en toutes lettres,
+            // une icône « traduire » n'était pas comprise.
+            TextButton(
+              onPressed: () => _rappel(client, autreLangue: true),
+              child: Text(t('langue_autre'),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+            ),
+          ],
+        ),
+      ),
+      ];
+
+  /// Total des crédits cochés, avec le bouton pour les marquer comme payés.
+  Widget? _barreReglement() {
+    final choisis = _choisis;
+    if (choisis.isEmpty) return null;
+    final total = choisis.fold(0, (s, l) => s + l.reste);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+        child: FilledButton.icon(
+          onPressed: _regler,
+          icon: const Icon(Icons.done_all),
+          label: Text(t('regler_coches').replaceAll('{montant}', mru(total))),
         ),
       ),
     );

@@ -37,7 +37,7 @@ Future<void> proposerDePrevenir(
               client: clientNom,
               boutique: boutiqueNom,
               montant: mru(credit.montant),
-              date: dateCourte(credit.saisiLe),
+              date: dateNotee(credit.saisiLe),
               description: credit.description,
             )),
           ),
