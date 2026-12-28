@@ -98,4 +98,6 @@ Connexion simple avec un code reçu sur WhatsApp. Gratuit pendant le lancement.
 
 Les hébergeurs (Supabase, PowerSync, Google Firebase, Sentry) traitent les données pour notre compte : ce n'est pas un « partage » au sens de Google.
 
+Dictée (« Reprendre mon cahier ») : l'appli demande le micro (autorisation RECORD_AUDIO) quand le boutiquier touche « Dicter ». Carnet n'enregistre pas le son et ne le reçoit pas sur ses serveurs : le service vocal du téléphone (en général Google) l'écoute et renvoie le texte. Avant d'envoyer une version avec la dictée, relire la question « Fichiers audio › Enregistrements vocaux » du formulaire et publier la page de confidentialité à jour.
+
 Un client qui se connecte voit uniquement les crédits notés avec son propre numéro, vérifié par code : ce n'est pas un partage avec un tiers.

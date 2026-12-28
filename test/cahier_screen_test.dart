@@ -1,0 +1,332 @@
+import 'dart:async';
+
+import 'package:carnet_credit/db/database.dart';
+import 'package:carnet_credit/dictee.dart';
+import 'package:carnet_credit/format.dart';
+import 'package:carnet_credit/i18n.dart';
+import 'package:carnet_credit/screens/cahier_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:powersync_sqlcipher/powersync.dart';
+import 'package:powersync_sqlcipher/sqlite3_common.dart' as sqlite show Row;
+import 'package:powersync_sqlcipher/sqlite3_common.dart' show ResultSet;
+import 'package:powersync_sqlcipher/sqlite_async.dart' show SqliteWriteContext;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+typedef _Ligne = Map<String, Object?>;
+
+/// Base en mémoire : trois tables, et le strict nécessaire de SQL.
+class _BaseMemoire implements PowerSyncDatabase {
+  final tables = <String, List<_Ligne>>{};
+  final _changement = StreamController<void>.broadcast();
+
+  /// Nombre de transactions, et numéro de celle à faire échouer.
+  int transactions = 0;
+  int? panne;
+
+  List<_Ligne> table(String nom) => tables[nom] ??= [];
+
+  void vider() {
+    tables.clear();
+    transactions = 0;
+    panne = null;
+  }
+
+  static ResultSet _resultat(List<_Ligne> lignes) {
+    final colonnes = {for (final l in lignes) ...l.keys}.toList();
+    return ResultSet(colonnes, null, [
+      for (final l in lignes) [for (final c in colonnes) l[c]],
+    ]);
+  }
+
+  void ecrire(String sql, List<Object?> p) {
+    if (RegExp(r'INSERT INTO (\w+) \((.*?)\) VALUES \((.*?)\)').firstMatch(sql) case final m?) {
+      final valeurs = m[3]!.split(', ');
+      var i = 0;
+      table(m[1]!).add(Map.fromIterables(
+          m[2]!.split(', '), [for (final v in valeurs) v == '?' ? p[i++] : int.parse(v)]));
+    } else if (RegExp(r'UPDATE (\w+) SET (.*) WHERE id = \?').firstMatch(sql) case final m?) {
+      final colonnes = [for (final c in m[2]!.split(', ')) c.split(' ').first];
+      table(m[1]!)
+          .firstWhere((l) => l['id'] == p.last)
+          .addAll(Map.fromIterables(colonnes, p.take(colonnes.length)));
+    } else if (RegExp(r'DELETE FROM (\w+) WHERE id = \?').firstMatch(sql) case final m?) {
+      table(m[1]!).removeWhere((l) => l['id'] == p.single);
+    } else {
+      throw UnsupportedError(sql);
+    }
+  }
+
+  ResultSet _lire(String sql) {
+    if (sql.contains('FROM lignes_cahier')) {
+      return _resultat(table('lignes_cahier').reversed.toList());
+    }
+    return _resultat([
+      for (final c in table('clients'))
+        {
+          ...c,
+          'telephone': c['telephone'],
+          'solde': table('operations')
+              .where((o) => o['client_id'] == c['id'])
+              .fold<int>(0, (s, o) => s + (o['montant_mru']! as int)),
+        },
+    ]);
+  }
+
+  Stream<ResultSet> _suivre(String sql) async* {
+    yield _lire(sql);
+    yield* _changement.stream.map((_) => _lire(sql));
+  }
+
+  @override
+  Future<ResultSet> execute(String sql, [List<Object?> parameters = const []]) async {
+    ecrire(sql, parameters);
+    _changement.add(null);
+    return _resultat(const []);
+  }
+
+  @override
+  Future<sqlite.Row> get(String sql, [List<Object?> parameters = const []]) async =>
+      _resultat([{'n': table('clients').length}]).first;
+
+  @override
+  Future<sqlite.Row?> getOptional(String sql, [List<Object?> parameters = const []]) async => null;
+
+  @override
+  Future<ResultSet> getAll(String sql, [List<Object?> parameters = const []]) async =>
+      _resultat(const []);
+
+  @override
+  Future<T> writeTransaction<T>(Future<T> Function(SqliteWriteContext tx) callback,
+      {Duration? lockTimeout}) async {
+    if (++transactions == panne) throw StateError('panne');
+    final r = await callback(_Transaction(this));
+    _changement.add(null);
+    return r;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation i) {
+    if (i.memberName == #watch) return _suivre(i.positionalArguments.first as String);
+    return super.noSuchMethod(i);
+  }
+}
+
+class _Transaction implements SqliteWriteContext {
+  _Transaction(this.base);
+  final _BaseMemoire base;
+
+  @override
+  Future<ResultSet> execute(String sql, [List<Object?> parameters = const []]) async {
+    base.ecrire(sql, parameters);
+    return _BaseMemoire._resultat(const []);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+/// Dictée dont le test choisit les réponses.
+class _DicteeTest implements Dictee {
+  late void Function(List<String>, bool) onTexte;
+  late void Function(ErreurDictee?) onFin;
+  String? langue;
+
+  @override
+  Future<void> ecouter({
+    required String langue,
+    required void Function(List<String> textes, bool fini) onTexte,
+    required void Function(ErreurDictee? erreur) onFin,
+  }) async {
+    this.langue = langue;
+    this.onTexte = onTexte;
+    this.onFin = onFin;
+  }
+
+  @override
+  Future<void> terminer() async {}
+
+  @override
+  Future<void> annuler() async {}
+}
+
+void main() {
+  final base = _BaseMemoire();
+  final voix = _DicteeTest();
+
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues({});
+    await Supabase.initialize(
+      url: 'http://localhost',
+      publishableKey: 'x',
+      authOptions: const FlutterAuthClientOptions(
+          localStorage: EmptyLocalStorage(), detectSessionInUri: false),
+    );
+    db = base;
+    dictee = voix;
+  });
+
+  setUp(() {
+    langue.value = 'fr';
+    base.vider();
+  });
+
+  Future<void> ouvrir(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (context) => TextButton(
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => const CahierScreen(boutiqueId: 'b', estPatron: true))),
+          child: const Text('ouvrir'),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('ouvrir'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> dire(WidgetTester tester, List<String> textes) async {
+    await tester.tap(find.text(t('dicter')));
+    await tester.pump();
+    voix.onTexte(textes, true);
+    voix.onFin(null);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> taper(WidgetTester tester, String nom, String montant) async {
+    await tester.enterText(find.byType(TextField).at(0), nom);
+    await tester.enterText(find.byType(TextField).at(1), montant);
+    await tester.tap(find.text(t('ajouter_ligne')));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> valider(WidgetTester tester, int n) async {
+    await tester.tap(find.text('Tout enregistrer ($n)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t('enregistrer')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('dicter et taper, puis tout enregistrer d\'un coup', (tester) async {
+    await ouvrir(tester);
+    await dire(tester, ['Ahmed 3500']);
+    await taper(tester, 'Mariem', '1 200');
+    expect(find.text(mru(3500)), findsOneWidget);
+    expect(find.text(mru(1200)), findsOneWidget);
+    // Rien dans le carnet avant l'accord.
+    expect(base.table('clients'), isEmpty);
+    expect(base.table('operations'), isEmpty);
+
+    await valider(tester, 2);
+    expect(base.table('clients').map((c) => c['nom']), ['Ahmed', 'Mariem']);
+    expect(base.table('operations').map((o) => o['montant_mru']), [3500, 1200]);
+    expect(base.table('operations').map((o) => o['client_id']),
+        base.table('clients').map((c) => c['id']));
+    expect(base.table('operations').every((o) => o['type'] == 'credit'), isTrue);
+    expect(base.table('lignes_cahier'), isEmpty);
+    expect(find.text('ouvrir'), findsOneWidget);
+  });
+
+  testWidgets('le nom puis le montant, en deux fois', (tester) async {
+    await ouvrir(tester);
+    await dire(tester, ['Ahmed']);
+    expect(find.text(t('dictee_montant_manque')), findsOneWidget);
+    expect(base.table('lignes_cahier'), isEmpty);
+    await dire(tester, ['500']);
+    expect(base.table('lignes_cahier').single, containsPair('nom', 'Ahmed'));
+    expect(base.table('lignes_cahier').single, containsPair('montant_mru', 500));
+  });
+
+  testWidgets('la dictée suit la langue choisie et explique ses erreurs', (tester) async {
+    await ouvrir(tester);
+    await tester.tap(find.text('عربي'));
+    await tester.pump();
+    await tester.tap(find.text(t('dicter')));
+    await tester.pump();
+    expect(voix.langue, 'ar');
+    voix.onFin(ErreurDictee.reseau);
+    await tester.pump();
+    expect(find.text(t('dictee_reseau')), findsOneWidget);
+    expect(find.text(t('dicter')), findsOneWidget);
+  });
+
+  testWidgets('client déjà dans Carnet : le même, son solde augmente', (tester) async {
+    base.table('clients').add({'id': 'c1', 'nom': 'Ahmed'});
+    base.table('operations').add({'client_id': 'c1', 'montant_mru': 500, 'type': 'credit'});
+    await ouvrir(tester);
+    await taper(tester, 'ahmed', '3500');
+
+    // Bloqué tant que le boutiquier n'a pas choisi.
+    await tester.tap(find.text('Tout enregistrer (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text(t('enregistrer')), findsNothing);
+
+    await tester.tap(find.text(t('deja_dans_carnet')));
+    await tester.pumpAndSettle();
+    expect(find.text('Il doit déjà ${mru(500)}. Avec le cahier : ${mru(4000)}.'), findsOneWidget);
+    await tester.tap(find.text(t('meme_client')));
+    await tester.pumpAndSettle();
+
+    await valider(tester, 1);
+    expect(base.table('clients'), hasLength(1));
+    expect(base.table('operations').last, containsPair('client_id', 'c1'));
+  });
+
+  testWidgets('client déjà dans Carnet : une autre personne', (tester) async {
+    base.table('clients').add({'id': 'c1', 'nom': 'Ahmed'});
+    await ouvrir(tester);
+    await taper(tester, 'Ahmed', '3500');
+    await tester.tap(find.text(t('deja_dans_carnet')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t('autre_client')));
+    await tester.pumpAndSettle();
+    await valider(tester, 1);
+    expect(base.table('clients'), hasLength(2));
+    expect(base.table('operations').single['client_id'], isNot('c1'));
+  });
+
+  testWidgets('corriger et retirer une ligne', (tester) async {
+    await ouvrir(tester);
+    await taper(tester, 'Ahmed', '7500');
+    await tester.tap(find.text('Ahmed'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '1500');
+    await tester.tap(find.text(t('enregistrer')));
+    await tester.pumpAndSettle();
+    expect(base.table('lignes_cahier').single['montant_mru'], 1500);
+    await tester.tap(find.byTooltip(t('retirer')));
+    await tester.pumpAndSettle();
+    expect(base.table('lignes_cahier'), isEmpty);
+  });
+
+  testWidgets('panne au milieu : on reprend sans doublon', (tester) async {
+    await ouvrir(tester);
+    await taper(tester, 'Ahmed', '100');
+    await taper(tester, 'Mariem', '200');
+    base.panne = 2;
+    await valider(tester, 2);
+    expect(find.text(t('cahier_erreur')), findsOneWidget);
+    expect(base.table('lignes_cahier').single['nom'], 'Mariem');
+
+    await valider(tester, 1);
+    expect(base.table('clients').map((c) => c['nom']), ['Ahmed', 'Mariem']);
+    expect(base.table('operations'), hasLength(2));
+  });
+
+  testWidgets('au-delà de la limite de clients, rien n\'est enregistré', (tester) async {
+    for (var i = 0; i < 30; i++) {
+      base.table('clients').add({'id': 'c$i', 'nom': 'Client $i'});
+    }
+    await ouvrir(tester);
+    await taper(tester, 'Ahmed', '100');
+    await tester.tap(find.text('Tout enregistrer (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text(t('limite_titre')), findsOneWidget);
+    expect(base.table('operations'), isEmpty);
+  });
+}

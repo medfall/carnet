@@ -1,0 +1,91 @@
+import 'package:carnet_credit/cahier.dart';
+import 'package:carnet_credit/dictee.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  void lit(String phrase, String nom, int? montant) => test('« $phrase »', () {
+        expect(analyserDictee(phrase), (nom: nom, montant: montant));
+      });
+
+  group('en chiffres', () {
+    lit('Ahmed 3500', 'Ahmed', 3500);
+    lit('Ahmed, 3 500 MRU.', 'Ahmed', 3500);
+    lit('Ahmed Vall 3.500 ouguiyas', 'Ahmed Vall', 3500);
+    lit('Sidi 1 250 000', 'Sidi', 1250000);
+    lit('Fatimetou me doit 800', 'Fatimetou', 800);
+    lit('3500 Ahmed', 'Ahmed', 3500);
+    lit('El-Hadj 40', 'El-Hadj', 40);
+    lit('أحمد ٣٥٠٠ أوقية', 'أحمد', 3500);
+  });
+
+  group('en lettres, français', () {
+    lit('Ahmed trois mille cinq cents', 'Ahmed', 3500);
+    lit('Ahmed mille', 'Ahmed', 1000);
+    lit('Ahmed 3 mille 500', 'Ahmed', 3500);
+    lit('Awa vingt et un', 'Awa', 21);
+    lit('Awa quatre-vingt-dix-sept', 'Awa', 97);
+    lit('Awa soixante et onze', 'Awa', 71);
+    lit('Awa cent quatre vingts', 'Awa', 180);
+    lit('Awa vingt-quatre mille deux cent dix', 'Awa', 24210);
+    lit('Awa deux millions trois cent mille', 'Awa', 2300000);
+  });
+
+  group('en lettres, arabe', () {
+    lit('أحمد ثلاثة آلاف وخمسمئة', 'أحمد', 3500);
+    lit('أحمد ثلاثة آلاف و خمسمائة', 'أحمد', 3500);
+    lit('محمد ألف', 'محمد', 1000);
+    lit('محمد ألفين ومئتين', 'محمد', 2200);
+    lit('مريم خمسة وعشرين ألف', 'مريم', 25000);
+    lit('مريم مية وخمسين', 'مريم', 150);
+    lit('مريم خمسة عشر ألف', 'مريم', 15000);
+    lit('مريم 3 آلاف', 'مريم', 3000);
+  });
+
+  group('pas clair : le montant reste à compléter', () {
+    lit('Ahmed', 'Ahmed', null);
+    lit('3500', '', 3500);
+    lit('Ahmed 46 12 34 56', 'Ahmed', null);
+    lit('Ahmed trois cinq cents', 'Ahmed', null);
+    lit('Ahmed zéro', 'Ahmed zéro', null);
+    lit('Ahmed 0', 'Ahmed', null);
+    lit('Ahmed 5000000000', 'Ahmed', null);
+    lit('Ahmed et', 'Ahmed et', null);
+    lit('', '', null);
+  });
+
+  test('montant tapé', () {
+    expect(lireMontant('3 500'), 3500);
+    expect(lireMontant('٣٥٠٠'), 3500);
+    expect(lireMontant('0'), isNull);
+    expect(lireMontant(''), isNull);
+    expect(lireMontant('1000000000'), isNull);
+  });
+
+  test('même nom malgré les majuscules, accents, espaces et variantes arabes', () {
+    expect(cleNom(' Mohamed  VALL '), cleNom('mohamed vall'));
+    expect(cleNom('Aïcha'), cleNom('Aicha'));
+    expect(cleNom('El-Hadj'), cleNom('el hadj'));
+    expect(cleNom('أحمد'), cleNom('احمد'));
+    expect(cleNom('فاطمة'), cleNom('فاطمه'));
+    expect(cleNom('Ahmed'), isNot(cleNom('Ahmedou')));
+  });
+
+  test('un nom déjà dans Carnet demande un choix, qui ne vaut que pour ce client', () {
+    const ahmed = (id: 'c1', nom: 'Ahmed', telephone: null, solde: 500);
+    LigneCahier ligne(String? choix) =>
+        LigneCahier(id: 'l', nom: 'ahmed', montant: 100, choix: choix);
+    expect(ligne(null).aChoisir(const []), isFalse);
+    expect(ligne(null).aChoisir(const [ahmed]), isTrue);
+    expect(ligne(autreClient).aChoisir(const [ahmed]), isFalse);
+    expect(ligne('c1').clientChoisi(const [ahmed]), ahmed);
+    // Client archivé ou renommé entre-temps : on redemande.
+    expect(ligne('parti').aChoisir(const [ahmed]), isTrue);
+  });
+
+  test('erreurs de la dictée', () {
+    expect(erreurDepuisCode('error_permission'), ErreurDictee.micro);
+    expect(erreurDepuisCode('error_network_timeout'), ErreurDictee.reseau);
+    expect(erreurDepuisCode('error_language_unavailable'), ErreurDictee.indisponible);
+    expect(erreurDepuisCode('error_no_match'), ErreurDictee.rien);
+  });
+}

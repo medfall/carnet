@@ -58,6 +58,19 @@ open(p, "w", encoding="utf-8").write(s)
 PY2
 fi
 
+# Dictée de « Reprendre mon cahier » : micro, et accès au service vocal du téléphone.
+# Le micro reste facultatif : sans lui, l'appli s'installe et on tape au clavier.
+if ! grep -q 'android.permission.RECORD_AUDIO' "$manifest"; then
+  python3 - "$manifest" <<'PY2'
+import sys
+p = sys.argv[1]
+s = open(p, encoding="utf-8").read()
+s = s.replace("<application", '<uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <uses-feature android:name="android.hardware.microphone" android:required="false"/>\n    <application', 1)
+s = s.replace("</manifest>", '    <queries>\n        <intent>\n            <action android:name="android.speech.RecognitionService"/>\n        </intent>\n    </queries>\n</manifest>', 1)
+open(p, "w", encoding="utf-8").write(s)
+PY2
+fi
+
 # flutter_local_notifications demande le « desugaring » Java côté Android.
 gradle=android/app/build.gradle.kts
 if ! grep -q 'isCoreLibraryDesugaringEnabled' "$gradle"; then
@@ -137,6 +150,9 @@ infos = plistlib.loads(plist.read_bytes())
 infos["CFBundleDisplayName"] = "Carnet"
 infos["CFBundleDevelopmentRegion"] = "fr"
 infos["CFBundleLocalizations"] = ["fr", "ar"]
+# Dictée de « Reprendre mon cahier » (sans ces textes, iOS ferme l'appli).
+infos["NSMicrophoneUsageDescription"] = "Pour dicter le nom et le total dû de vos clients."
+infos["NSSpeechRecognitionUsageDescription"] = "Pour écrire à votre place ce que vous dictez."
 plist.write_bytes(plistlib.dumps(infos, sort_keys=False))
 
 # Demandé par flutter_local_notifications : recevoir le toucher sur le rappel.
