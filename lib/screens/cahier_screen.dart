@@ -126,6 +126,10 @@ class _CahierScreenState extends State<CahierScreen> {
           setState(() => _entendu = textes.first);
         }
       },
+      // Le nom ou le montant peut déjà être dans les champs, dit juste avant.
+      complet: (textes) => textes.map(analyserDictee).any((l) =>
+          (l.nom.isNotEmpty || _nom.text.trim().isNotEmpty) &&
+          (l.montant != null || lireMontant(_montant.text) != null)),
       onFin: (erreur) {
         if (!mounted) return;
         setState(() => _ecoute = false);

@@ -137,6 +137,7 @@ class _DicteeTest implements Dictee {
   Future<void> ecouter({
     required String langue,
     required void Function(List<String> textes, bool fini) onTexte,
+    required bool Function(List<String> textes) complet,
     required void Function(ErreurDictee? erreur) onFin,
   }) async {
     this.langue = langue;
