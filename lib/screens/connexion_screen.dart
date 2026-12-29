@@ -8,7 +8,7 @@ import '../format.dart';
 import '../i18n.dart';
 import '../pays.dart';
 import '../widgets/bouton_langue.dart';
-import '../widgets/choix_pays.dart';
+import '../widgets/champ_telephone.dart';
 import '../widgets/signature_beltech.dart';
 
 /// Connexion par numéro de téléphone et code reçu par WhatsApp (ou SMS).
@@ -32,19 +32,6 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
     _numero.dispose();
     _code.dispose();
     super.dispose();
-  }
-
-  /// Un numéro collé ou tapé avec son indicatif (« +33 6… ») change le drapeau,
-  /// et l'indicatif, déjà affiché à côté, est retiré du champ.
-  void _surNumero(String saisie) {
-    final pays = paysDeLaSaisie(saisie, actuel: _pays);
-    if (pays == null) return;
-    final reste = sansIndicatif(saisie, pays);
-    _numero.value = TextEditingValue(
-      text: reste,
-      selection: TextSelection.collapsed(offset: reste.length),
-    );
-    setState(() => _pays = pays);
   }
 
   Future<void> _envoyerCode() async {
@@ -108,25 +95,11 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
             Center(child: Image.asset('assets/logo.png', width: 80, height: 80)),
             const SizedBox(height: 24),
             if (!etapeCode) ...[
-              // Drapeau, indicatif puis numéro : de gauche à droite, aussi en arabe.
-              Row(
-                textDirection: TextDirection.ltr,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ChoixPays(pays: _pays, onChange: (p) => setState(() => _pays = p)),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TextField(
-                      controller: _numero,
-                      keyboardType: TextInputType.phone,
-                      textDirection: TextDirection.ltr,
-                      style: const TextStyle(fontSize: 20, letterSpacing: 1),
-                      decoration: InputDecoration(labelText: t('telephone')),
-                      onChanged: _surNumero,
-                      onSubmitted: (_) => _envoyerCode(),
-                    ),
-                  ),
-                ],
+              ChampTelephone(
+                controller: _numero,
+                pays: _pays,
+                onPays: (p) => setState(() => _pays = p),
+                onSubmitted: _envoyerCode,
               ),
               const SizedBox(height: 16),
               FilledButton(

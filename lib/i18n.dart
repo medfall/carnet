@@ -65,14 +65,6 @@ const _textes = <String, Map<String, String>>{
   // Connexion
   'telephone': {'fr': 'Numéro de téléphone', 'ar': 'رقم الهاتف'},
   'telephone_invalide': {'fr': 'Numéro à 8 chiffres', 'ar': 'رقم من 8 أرقام'},
-  'telephone_autre_pays': {
-    'fr': 'Autre pays : tapez + et l\'indicatif (ex. +33)',
-    'ar': 'بلد آخر: اكتب + ورمز البلد (مثلا +33)',
-  },
-  'telephone_invalide_international': {
-    'fr': 'Numéro mauritanien à 8 chiffres, ou +indicatif pour un autre pays',
-    'ar': 'رقم موريتاني من 8 أرقام، أو + ورمز البلد لبلد آخر',
-  },
   'telephone_invalide_pays': {
     'fr': 'Numéro incorrect. Vérifiez le numéro et le pays choisi (le drapeau).',
     'ar': 'الرقم غير صحيح. تحقق من الرقم ومن البلد المختار (العلم).',
