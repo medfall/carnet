@@ -6,7 +6,9 @@ import '../config.dart';
 import '../db/database.dart';
 import '../format.dart';
 import '../i18n.dart';
+import '../pays.dart';
 import '../widgets/bouton_langue.dart';
+import '../widgets/choix_pays.dart';
 import '../widgets/signature_beltech.dart';
 
 /// Connexion par numéro de téléphone et code reçu par WhatsApp (ou SMS).
@@ -20,6 +22,7 @@ class ConnexionScreen extends StatefulWidget {
 class _ConnexionScreenState extends State<ConnexionScreen> {
   final _numero = TextEditingController();
   final _code = TextEditingController();
+  Pays _pays = mauritanie;
   String? _telephone; // format international sans « + » une fois le code envoyé
   String? _erreur;
   bool _occupe = false;
@@ -31,10 +34,23 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
     super.dispose();
   }
 
+  /// Un numéro collé ou tapé avec son indicatif (« +33 6… ») change le drapeau,
+  /// et l'indicatif, déjà affiché à côté, est retiré du champ.
+  void _surNumero(String saisie) {
+    final pays = paysDeLaSaisie(saisie, actuel: _pays);
+    if (pays == null) return;
+    final reste = sansIndicatif(saisie, pays);
+    _numero.value = TextEditingValue(
+      text: reste,
+      selection: TextSelection.collapsed(offset: reste.length),
+    );
+    setState(() => _pays = pays);
+  }
+
   Future<void> _envoyerCode() async {
-    final tel = normaliserTelephoneInternational(_numero.text);
+    final tel = normaliserTelephonePourPays(_numero.text, _pays);
     if (tel == null) {
-      setState(() => _erreur = t('telephone_invalide_international'));
+      setState(() => _erreur = t('telephone_invalide_pays'));
       return;
     }
     setState(() {
@@ -92,18 +108,25 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
             Center(child: Image.asset('assets/logo.png', width: 80, height: 80)),
             const SizedBox(height: 24),
             if (!etapeCode) ...[
-              TextField(
-                controller: _numero,
-                keyboardType: TextInputType.phone,
+              // Drapeau, indicatif puis numéro : de gauche à droite, aussi en arabe.
+              Row(
                 textDirection: TextDirection.ltr,
-                style: const TextStyle(fontSize: 22, letterSpacing: 2),
-                decoration: InputDecoration(
-                  labelText: t('telephone'),
-                  prefixText: saisieInternationale(_numero.text) ? null : '+222 ',
-                  helperText: t('telephone_autre_pays'),
-                ),
-                onChanged: (_) => setState(() {}),
-                onSubmitted: (_) => _envoyerCode(),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ChoixPays(pays: _pays, onChange: (p) => setState(() => _pays = p)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      controller: _numero,
+                      keyboardType: TextInputType.phone,
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(fontSize: 20, letterSpacing: 1),
+                      decoration: InputDecoration(labelText: t('telephone')),
+                      onChanged: _surNumero,
+                      onSubmitted: (_) => _envoyerCode(),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 16),
               FilledButton(
