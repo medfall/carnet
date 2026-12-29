@@ -41,6 +41,24 @@ void main() {
     lit('مريم 3 آلاف', 'مريم', 3000);
   });
 
+  group('en hassaniya, comme la dictée l\'écrit', () {
+    lit('أحمد سالم واللي عليه سجل عليه 5000 وقية.', 'أحمد سالم واللي عليه', 5000);
+    lit('فاتمة تابع سجل عليه 4270 وقية.', 'فاتمة تابع', 4270);
+    lit('مريم بنت أحمد سالم، سجل عليه 3070 وجية.', 'مريم بنت أحمد سالم', 3070);
+    lit('مريم أحمد سالم سجل على 3272', 'مريم أحمد سالم', 3272);
+    lit('سجل على أحمد 500', 'أحمد', 500);
+    lit('محمد علي 500', 'محمد علي', 500);
+    lit('أحمد عليه 500', 'أحمد', 500);
+  });
+
+  test('nom mal écrit par la dictée : une proposition', () {
+    expect(nomPropose('أحمد سالم واللي عليه'), 'أحمد سالم ولد اعلي');
+    expect(nomPropose('فاتمة تابع'), 'فاطمتا با');
+    expect(nomPropose('مريم بنت أحمد سالم'), 'مريم منت أحمد سالم');
+    expect(nomPropose('محمد علي'), isNull);
+    expect(nomPropose('Ahmed Salem'), isNull);
+  });
+
   group('pas clair : le montant reste à compléter', () {
     lit('Ahmed', 'Ahmed', null);
     lit('3500', '', 3500);

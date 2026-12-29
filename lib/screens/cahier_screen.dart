@@ -13,7 +13,9 @@ import 'abonnement_screen.dart';
 const _orange = Color(0xFFB45309);
 
 /// « Reprendre mon cahier » : le boutiquier dicte ou tape, client après client,
-/// le nom et le total dû. Il relit la liste, puis enregistre tout d'un coup.
+/// le nom et le total dû. Ce qui est dicté est montré en grand et attend son accord :
+/// la dictée peut écrire 3 070 pour 3 270. Il relit la liste, dans l'ordre du cahier,
+/// puis enregistre tout d'un coup.
 class CahierScreen extends StatefulWidget {
   const CahierScreen({super.key, required this.boutiqueId, required this.estPatron});
 
@@ -45,6 +47,12 @@ class _CahierScreenState extends State<CahierScreen> {
   /// Message sous les champs : ligne ajoutée, ou ce qui manque.
   String? _message;
   bool _alerte = false;
+
+  /// Ligne dictée, montrée en grand : elle n'est dans la liste qu'après « C'est bon ».
+  ({String nom, int montant})? _dictee;
+
+  /// Ce qui restait dans les champs quand une autre ligne a été dictée. Remis après.
+  ({String nom, String montant})? _pasFinie;
 
   bool _enregistre = false;
 
@@ -137,17 +145,93 @@ class _CahierScreenState extends State<CahierScreen> {
       _dire(t('dictee_rien'), alerte: true);
       return;
     }
-    if (lue.nom.isNotEmpty) _nom.text = lue.nom;
-    if (lue.montant != null) _montant.text = '${lue.montant}';
-    _ajouter();
+    final avant = (nom: _nom.text.trim(), montant: _montant.text.trim());
+    // Un autre nom que celui commencé : c'est le client suivant. Le premier n'est
+    // pas perdu, il revient dans les champs ensuite.
+    final suivant = lue.nom.isNotEmpty && avant.nom.isNotEmpty && cleNom(lue.nom) != cleNom(avant.nom);
+    final nom = lue.nom.isEmpty ? avant.nom : lue.nom;
+    final montant = lue.montant ?? (suivant ? null : lireMontant(avant.montant));
+    if (nom.isNotEmpty && montant != null) {
+      _nom.clear();
+      _montant.clear();
+      setState(() {
+        _pasFinie = suivant ? avant : null;
+        _dictee = (nom: nom, montant: montant);
+        _message = null;
+      });
+    } else if (suivant) {
+      // Deux noms sans montant : on garde le premier et on le dit.
+      _direPasFinie();
+    } else {
+      _nom.text = nom;
+      if (montant != null) _montant.text = '$montant';
+      _dire(t(nom.isEmpty ? 'dictee_nom_manque' : 'dictee_montant_manque'), alerte: true);
+    }
   }
 
-  Future<void> _corriger(LigneCahier ligne) => showModalBottomSheet<void>(
+  void _direPasFinie() {
+    final nom = _nom.text.trim();
+    _dire(t('ligne_pas_finie').replaceAll('{nom}', nom.isEmpty ? _montant.text.trim() : nom),
+        alerte: true);
+  }
+
+  void _effacer() {
+    _nom.clear();
+    _montant.clear();
+    _dire(null);
+  }
+
+  Future<void> _accepterDictee() async {
+    final d = _dictee!;
+    final reste = _pasFinie;
+    setState(() {
+      _dictee = null;
+      _pasFinie = null;
+    });
+    await ajouterLigne(widget.boutiqueId, d.nom, d.montant);
+    if (!mounted) return;
+    if (reste != null) {
+      _nom.text = reste.nom;
+      _montant.text = reste.montant;
+      _direPasFinie();
+    } else {
+      _dire(t('ligne_ajoutee')
+          .replaceAll('{nom}', d.nom)
+          .replaceAll('{montant}', mru(d.montant)));
+    }
+  }
+
+  /// Corrigée au clavier, la ligne dictée va dans la liste.
+  Future<void> _corrigerDictee() async {
+    final d = await _demanderCorrection(_dictee!);
+    if (d == null || !mounted) return;
+    setState(() => _dictee = d);
+    await _accepterDictee();
+  }
+
+  /// Oublie ce qui a été compris et écoute à nouveau.
+  Future<void> _redire() {
+    _nom.text = _pasFinie?.nom ?? '';
+    _montant.text = _pasFinie?.montant ?? '';
+    setState(() {
+      _dictee = null;
+      _pasFinie = null;
+    });
+    return _dicter();
+  }
+
+  Future<void> _corriger(LigneCahier ligne) async {
+    final d = await _demanderCorrection((nom: ligne.nom, montant: ligne.montant));
+    if (d != null) await modifierLigne(ligne, d.nom, d.montant);
+  }
+
+  Future<({String nom, int montant})?> _demanderCorrection(({String nom, int montant}) ligne) =>
+      showModalBottomSheet(
         context: context,
         isScrollControlled: true,
         builder: (ctx) => Padding(
           padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
-          child: _CorrectionLigne(ligne: ligne),
+          child: _CorrectionLigne(nom: ligne.nom, montant: ligne.montant),
         ),
       );
 
@@ -195,6 +279,8 @@ class _CahierScreenState extends State<CahierScreen> {
   }
 
   Future<void> _toutEnregistrer() async {
+    // Un client commencé mais pas ajouté serait oublié en quittant l'écran.
+    if (_nom.text.trim().isNotEmpty || _montant.text.trim().isNotEmpty) return _direPasFinie();
     final lignes = _lignes!;
     final clients = _clients!;
     // Limite de la formule, comme pour un client ajouté à la main.
@@ -267,33 +353,54 @@ class _CahierScreenState extends State<CahierScreen> {
   Widget _contenu(List<LigneCahier> lignes, Map<String, List<ClientConnu>> clients) {
     final parNom = <String, int>{};
     var aChoisir = 0;
+    var total = 0;
     for (final l in lignes) {
       final cle = cleNom(l.nom);
       parNom[cle] = (parNom[cle] ?? 0) + 1;
       if (l.aChoisir(clients[cle] ?? const [])) aChoisir++;
+      total += l.montant;
     }
     final clavier = MediaQuery.of(context).viewInsets.bottom > 0;
     return Column(
       children: [
+        // Toujours visible, pour comparer avec le total du cahier.
+        if (lignes.isNotEmpty)
+          Container(
+            width: double.infinity,
+            color: vert.withValues(alpha: 0.10),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Text(
+                t('cahier_total')
+                    .replaceAll('{n}', '${lignes.length}')
+                    .replaceAll('{montant}', mru(total)),
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: vert)),
+          ),
         Expanded(
-          child: ListView.separated(
-            itemCount: lignes.length + 1,
-            separatorBuilder: (_, __) => const Divider(height: 1),
-            itemBuilder: (context, i) {
-              if (i == 0) return _saisie(lignes.isEmpty);
-              final l = lignes[i - 1];
-              final cle = cleNom(l.nom);
-              final memeNom = clients[cle] ?? const <ClientConnu>[];
-              return _Ligne(
-                key: ValueKey(l.id),
-                ligne: l,
-                memeNom: memeNom,
-                enDouble: parNom[cle]! > 1,
-                onChoisir: () => _choisir(l, memeNom),
-                onCorriger: () => _corriger(l),
-                onRetirer: () => retirerLigne(l.id),
-              );
-            },
+          // Dans l'ordre du cahier : la saisie est en bas, après la dernière ligne, et
+          // la liste (la plus récente d'abord) remonte à partir d'elle.
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ListView.separated(
+              reverse: true,
+              shrinkWrap: true,
+              itemCount: lignes.length + 1,
+              separatorBuilder: (_, __) => const Divider(height: 1),
+              itemBuilder: (context, i) {
+                if (i == 0) return _saisie(lignes.isEmpty);
+                final l = lignes[i - 1];
+                final cle = cleNom(l.nom);
+                final memeNom = clients[cle] ?? const <ClientConnu>[];
+                return _Ligne(
+                  key: ValueKey(l.id),
+                  ligne: l,
+                  memeNom: memeNom,
+                  enDouble: parNom[cle]! > 1,
+                  onChoisir: () => _choisir(l, memeNom),
+                  onCorriger: () => _corriger(l),
+                  onRetirer: () => retirerLigne(l.id),
+                );
+              },
+            ),
           ),
         ),
         // Caché pendant la frappe : la place est comptée sur un petit écran.
@@ -309,7 +416,7 @@ class _CahierScreenState extends State<CahierScreen> {
                         textAlign: TextAlign.center, style: const TextStyle(color: _orange)),
                   ),
                 FilledButton(
-                  onPressed: aChoisir > 0 || _ecoute ? null : _toutEnregistrer,
+                  onPressed: aChoisir > 0 || _ecoute || _dictee != null ? null : _toutEnregistrer,
                   child: Text(t('cahier_valider').replaceAll('{n}', '${lignes.length}')),
                 ),
               ],
@@ -320,6 +427,16 @@ class _CahierScreenState extends State<CahierScreen> {
   }
 
   Widget _saisie(bool premiere) {
+    if (_dictee case final d?) {
+      return _LigneDictee(
+        nom: d.nom,
+        montant: d.montant,
+        onNomPropose: (nom) => setState(() => _dictee = (nom: nom, montant: d.montant)),
+        onBon: _accepterDictee,
+        onCorriger: _corrigerDictee,
+        onRedire: _redire,
+      );
+    }
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -370,13 +487,101 @@ class _CahierScreenState extends State<CahierScreen> {
           if (_message != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text(_message!, style: TextStyle(color: _alerte ? _orange : vert)),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(_message!, style: TextStyle(color: _alerte ? _orange : vert)),
+                  ),
+                  if (_alerte && (_nom.text.isNotEmpty || _montant.text.isNotEmpty))
+                    TextButton(onPressed: _effacer, child: Text(t('effacer'))),
+                ],
+              ),
             ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: _ecoute ? null : _ajouterAuClavier,
             icon: const Icon(Icons.add),
             label: Text(t('ajouter_ligne')),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Ce que la dictée a compris, en grand, à comparer avec le cahier.
+class _LigneDictee extends StatelessWidget {
+  const _LigneDictee({
+    required this.nom,
+    required this.montant,
+    required this.onNomPropose,
+    required this.onBon,
+    required this.onCorriger,
+    required this.onRedire,
+  });
+
+  final String nom;
+  final int montant;
+  final ValueChanged<String> onNomPropose;
+  final VoidCallback onBon;
+  final VoidCallback onCorriger;
+  final VoidCallback onRedire;
+
+  @override
+  Widget build(BuildContext context) {
+    final propose = nomPropose(nom);
+    return Container(
+      color: Colors.white,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(t('comparez'), textAlign: TextAlign.center),
+          const SizedBox(height: 8),
+          Text(nom,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
+          if (propose != null)
+            Center(
+              child: TextButton.icon(
+                onPressed: () => onNomPropose(propose),
+                icon: const Icon(Icons.edit_outlined),
+                label: Text(t('nom_propose').replaceAll('{nom}', propose),
+                    style: const TextStyle(fontSize: 18)),
+              ),
+            ),
+          // Réduit plutôt que coupé : un montant doit toujours se lire en entier.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(mru(montant),
+                textDirection: TextDirection.ltr,
+                style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800, color: vert)),
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: onBon,
+            icon: const Icon(Icons.check),
+            label: Text(t('cest_bon')),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: onCorriger,
+                  icon: const Icon(Icons.edit_outlined),
+                  label: Text(t('corriger')),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: onRedire,
+                  icon: const Icon(Icons.mic),
+                  label: Text(t('redire')),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -497,19 +702,20 @@ class _Ligne extends StatelessWidget {
   }
 }
 
-/// Correction d'une ligne déjà dans la liste.
+/// Correction d'une ligne, dictée ou déjà dans la liste. Rend le nom et le montant corrigés.
 class _CorrectionLigne extends StatefulWidget {
-  const _CorrectionLigne({required this.ligne});
+  const _CorrectionLigne({required this.nom, required this.montant});
 
-  final LigneCahier ligne;
+  final String nom;
+  final int montant;
 
   @override
   State<_CorrectionLigne> createState() => _CorrectionLigneState();
 }
 
 class _CorrectionLigneState extends State<_CorrectionLigne> {
-  late final _nom = TextEditingController(text: widget.ligne.nom);
-  late final _montant = TextEditingController(text: '${widget.ligne.montant}');
+  late final _nom = TextEditingController(text: widget.nom);
+  late final _montant = TextEditingController(text: '${widget.montant}');
 
   @override
   void dispose() {
@@ -518,12 +724,11 @@ class _CorrectionLigneState extends State<_CorrectionLigne> {
     super.dispose();
   }
 
-  Future<void> _enregistrer() async {
+  void _enregistrer() {
     final nom = _nom.text.trim();
     final montant = lireMontant(_montant.text);
     if (nom.isEmpty || montant == null) return;
-    await modifierLigne(widget.ligne, nom, montant);
-    if (mounted) Navigator.of(context).pop();
+    Navigator.of(context).pop((nom: nom, montant: montant));
   }
 
   @override

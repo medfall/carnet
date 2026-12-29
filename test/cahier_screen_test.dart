@@ -190,6 +190,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> accepter(WidgetTester tester) async {
+    await tester.tap(find.text(t('cest_bon')));
+    await tester.pumpAndSettle();
+  }
+
   Future<void> dire(WidgetTester tester, List<String> textes) async {
     await tester.tap(find.text(t('dicter')));
     await tester.pump();
@@ -215,6 +220,10 @@ void main() {
   testWidgets('dicter et taper, puis tout enregistrer d\'un coup', (tester) async {
     await ouvrir(tester);
     await dire(tester, ['Ahmed 3500']);
+    // Montrée en grand, pas encore dans la liste.
+    expect(find.text(mru(3500)), findsOneWidget);
+    expect(base.table('lignes_cahier'), isEmpty);
+    await accepter(tester);
     await taper(tester, 'Mariem', '1 200');
     expect(find.text(mru(3500)), findsOneWidget);
     expect(find.text(mru(1200)), findsOneWidget);
@@ -238,8 +247,68 @@ void main() {
     expect(find.text(t('dictee_montant_manque')), findsOneWidget);
     expect(base.table('lignes_cahier'), isEmpty);
     await dire(tester, ['500']);
+    await accepter(tester);
     expect(base.table('lignes_cahier').single, containsPair('nom', 'Ahmed'));
     expect(base.table('lignes_cahier').single, containsPair('montant_mru', 500));
+  });
+
+  testWidgets('montant mal compris : corrigé au clavier ou redit', (tester) async {
+    await ouvrir(tester);
+    await dire(tester, ['Mariem 3070']);
+    await tester.tap(find.text(t('corriger')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '3270');
+    await tester.tap(find.text(t('enregistrer')));
+    await tester.pumpAndSettle();
+    expect(base.table('lignes_cahier').single['montant_mru'], 3270);
+
+    await dire(tester, ['Sidi 60']);
+    await tester.tap(find.text(t('redire')));
+    await tester.pump();
+    voix.onTexte(['Sidi 70'], true);
+    voix.onFin(null);
+    await tester.pumpAndSettle();
+    await accepter(tester);
+    expect(base.table('lignes_cahier').map((l) => l['montant_mru']), [3270, 70]);
+  });
+
+  testWidgets('un client commencé n\'est pas perdu quand on dicte le suivant', (tester) async {
+    await ouvrir(tester);
+    await dire(tester, ['Ahmed']);
+    await dire(tester, ['Mariem 800']);
+    await accepter(tester);
+    expect(base.table('lignes_cahier').single['nom'], 'Mariem');
+    final reste = t('ligne_pas_finie').replaceAll('{nom}', 'Ahmed');
+    expect(find.text(reste), findsOneWidget);
+    // Et on ne peut pas tout enregistrer en l'oubliant.
+    await tester.tap(find.text('Tout enregistrer (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text(t('cahier_verifier')), findsNothing);
+    await dire(tester, ['500']);
+    await accepter(tester);
+    expect(base.table('lignes_cahier').map((l) => l['nom']), ['Mariem', 'Ahmed']);
+  });
+
+  testWidgets('nom hassaniya : proposé, jamais changé tout seul', (tester) async {
+    await ouvrir(tester);
+    const phrase = 'أحمد سالم واللي عليه سجل عليه 5000 وقية.';
+    await dire(tester, [phrase]);
+    await accepter(tester);
+    expect(base.table('lignes_cahier').single['nom'], 'أحمد سالم واللي عليه');
+    await dire(tester, [phrase]);
+    await tester.tap(find.text(t('nom_propose').replaceAll('{nom}', 'أحمد سالم ولد اعلي')));
+    await tester.pumpAndSettle();
+    await accepter(tester);
+    expect(base.table('lignes_cahier').last['nom'], 'أحمد سالم ولد اعلي');
+  });
+
+  testWidgets('la liste suit l\'ordre du cahier, avec le total', (tester) async {
+    await ouvrir(tester);
+    await taper(tester, 'Ahmed', '100');
+    await taper(tester, 'Mariem', '200');
+    expect(tester.getTopLeft(find.text('Ahmed')).dy,
+        lessThan(tester.getTopLeft(find.text('Mariem')).dy));
+    expect(find.text('2 client(s) · ${mru(300)}'), findsOneWidget);
   });
 
   testWidgets('la dictée suit la langue choisie et explique ses erreurs', (tester) async {

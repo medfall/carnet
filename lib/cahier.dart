@@ -24,6 +24,11 @@ LigneDictee analyserDictee(String phrase) {
   while (mots.isNotEmpty && _ignore(mots.last)) {
     mots.removeLast();
   }
+  // « سجل على أحمد 500 » : note sur Ahmed 500.
+  if (mots.isNotEmpty && _est(mots.first, _noter)) {
+    mots.removeAt(0);
+    if (mots.isNotEmpty && _est(mots.first, _sur)) mots.removeAt(0);
+  }
 
   // Suite de nombres à la fin de la phrase.
   var debut = mots.length;
@@ -35,12 +40,7 @@ LigneDictee analyserDictee(String phrase) {
     debut++;
   }
   if (debut < mots.length) {
-    // « Ahmed me doit 500 ».
-    var finNom = debut;
-    while (finNom > 0 && _ignore(mots[finNom - 1])) {
-      finNom--;
-    }
-    return (nom: _nom(mots.take(finNom)), montant: _valeur(mots.skip(debut)));
+    return (nom: _nom(mots.take(_finNom(mots, debut))), montant: _valeur(mots.skip(debut)));
   }
 
   // Sinon, au début.
@@ -62,6 +62,48 @@ int? lireMontant(String saisie) {
       .replaceAll(RegExp(r'\D'), '');
   final v = int.tryParse(chiffres);
   return v == null || v <= 0 || v > montantMax ? null : v;
+}
+
+/// Où finit le nom, avant le montant : « Ahmed me doit 500 », ou, en hassaniya,
+/// « أحمد سجل عليه 500 » (note sur lui 500). Ce qui précède « سجل عليه » est gardé
+/// tel quel : « اعلي » (Ely) est souvent écrit « عليه » par la dictée.
+int _finNom(List<String> mots, int debut) {
+  if (debut > 0 && _est(mots[debut - 1], _noter)) return debut - 1;
+  if (debut > 1 && _est(mots[debut - 1], _sur) && _est(mots[debut - 2], _noter)) return debut - 2;
+  var fin = debut;
+  while (fin > 0 && _ignore(mots[fin - 1])) {
+    fin--;
+  }
+  return fin;
+}
+
+bool _est(String mot, Set<String> parmi) => parmi.contains(_simplifier(_nettoyer(mot)));
+
+/// Écriture probable d'un nom mauritanien que la dictée arabe a mal rendu, ou null
+/// s'il n'y a rien à proposer. À proposer au boutiquier, jamais à enregistrer seul.
+String? nomPropose(String nom) {
+  final mots = nom.split(' ');
+  final res = <String>[];
+  for (var i = 0; i < mots.length; i++) {
+    final mot = _simplifier(mots[i]);
+    final suivant = i + 1 < mots.length ? _simplifier(mots[i + 1]) : null;
+    if (i > 0 && suivant != null && mot == 'واللي') {
+      res.add('ولد');
+      if (_sur.contains(suivant)) {
+        res.add('اعلي');
+        i++;
+      }
+    } else if (i > 0 && suivant != null && mot == 'بنت') {
+      res.add('منت');
+    } else if (mot == 'فاتمه' && suivant == 'تابع') {
+      res.addAll(['فاطمتا', 'با']);
+      i++;
+    } else {
+      res.add(mots[i]);
+    }
+  }
+  final propose = res.join(' ');
+  return propose == nom ? null : propose;
 }
 
 String _nettoyer(String mot) =>
@@ -91,8 +133,13 @@ String cleNom(String nom) =>
 // Tous les mots ci-dessous sont écrits comme les rend _simplifier().
 const _motsIgnores = {
   'mru', 'mro', 'um', 'ouguiya', 'ouguiyas', 'ougiya', 'ougiyas', //
-  'doit', 'me', 'اوقيه', 'اواق', 'عليه', 'عليها',
+  'doit', 'me', 'اوقيه', 'اواق', 'عليه', 'عليها', //
+  'وقيه', 'وجيه', 'اوجيه', // « أوقية » comme on la prononce en hassaniya
 };
+
+/// « سجل عليه » : note sur lui. « على » seul n'est pas ignoré : c'est aussi Ali.
+const _noter = {'سجل'};
+const _sur = {'عليه', 'عليها', 'علي'};
 const _liaisons = {'et', 'و'};
 
 const _unites = {
