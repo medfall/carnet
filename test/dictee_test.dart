@@ -104,6 +104,34 @@ void main() {
     expect(tel.micro, isFalse);
   });
 
+  testWidgets('service vocal en panne en pleine phrase : on continue', (tester) async {
+    for (final code in ['error_server_disconnected', 'error_client', 'error_network']) {
+      await ecouter(tester);
+      tel.entendre('Ahmed trois mille', fini: false);
+      tel.erreur(code);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(tel.micro, isTrue, reason: code);
+      tel.entendre('deux cent soixante-dix');
+      await tester.pump(const Duration(seconds: 3));
+      expect(finis.last, 'Ahmed trois mille deux cent soixante-dix', reason: code);
+    }
+    expect(fins, [null, null, null]);
+  });
+
+  testWidgets('fin annoncée trop tôt : le texte qui arrive encore est gardé', (tester) async {
+    await ecouter(tester);
+    tel.entendre('Ahmed', fini: false);
+    tel._fermer();
+    for (final t in ['Ahmed trois', 'Ahmed trois mille', 'Ahmed trois mille cent']) {
+      await tester.pump(const Duration(seconds: 2));
+      tel.entendre(t, fini: false);
+    }
+    expect(tel.ecoutes, 1);
+    tel.entendre('Ahmed trois mille cent');
+    await tester.pump(const Duration(seconds: 3));
+    expect(finis, ['Ahmed trois mille cent']);
+  });
+
   testWidgets('phrase complète : fin après un court silence', (tester) async {
     await ecouter(tester);
     tel.entendre('Ahmed 3500');
@@ -149,9 +177,13 @@ void main() {
     await tester.pump();
     expect(fins, [ErreurDictee.rien]);
 
+    // Le réseau est redemandé deux fois avant de le dire.
     await ecouter(tester);
-    tel.erreur('error_network');
-    await tester.pump();
+    for (var i = 0; i < 3; i++) {
+      tel.erreur('error_network');
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(tel.ecoutes, 4);
     expect(fins.last, ErreurDictee.reseau);
 
     await ecouter(tester);

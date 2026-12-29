@@ -46,7 +46,7 @@ abstract class Dictee {
 Dictee dictee = DicteeTelephone();
 
 /// Sur Android, c'est le téléphone qui décide que la phrase est finie, et certains
-/// coupent à la moindre pause. On réécoute donc aussitôt et on met les morceaux bout
+/// coupent à la moindre pause, ou en pleine phrase (service vocal en panne). On réécoute donc aussitôt et on met les morceaux bout
 /// à bout, jusqu'à un vrai silence ou jusqu'à ce que l'utilisateur touche « J'écoute ».
 class DicteeTelephone implements Dictee {
   final _voix = SpeechToText();
@@ -74,6 +74,11 @@ class DicteeTelephone implements Dictee {
   /// Change à chaque écoute : une réécoute en retard ne touche pas la suivante.
   int _ecoute = 0;
   int _relances = 0;
+
+  /// Pannes du service vocal à la suite, sans aucun texte entre elles.
+  int _pannes = 0;
+  static const _pannesMax = 2;
+  bool _finAnnoncee = false;
   bool _entreDeux = false;
   bool _arret = false;
 
@@ -113,6 +118,7 @@ class DicteeTelephone implements Dictee {
           // Le morceau est fini, mais son dernier texte ou l'erreur arrivent
           // souvent juste après : on leur laisse le temps.
           if (s != SpeechToText.listeningStatus && !_entreDeux) {
+            _finAnnoncee = true;
             _limiter(const Duration(seconds: 3));
           }
         },
@@ -137,6 +143,7 @@ class DicteeTelephone implements Dictee {
     if (_onFin == null) return;
     final ecoute = _ecoute;
     _entreDeux = false;
+    _finAnnoncee = false;
     _enCours = null;
     _limiter(_dureeMax + const Duration(seconds: 5));
     await _voix.listen(
@@ -149,6 +156,9 @@ class DicteeTelephone implements Dictee {
         if (morceaux.isNotEmpty) {
           // On parle encore : le silence est à recompter après ce morceau.
           _silence?.cancel();
+          _pannes = 0;
+          // Fin annoncée trop tôt : du texte arrive encore, on ne coupe pas.
+          if (_finAnnoncee) _limiter(const Duration(seconds: 3));
           _enCours = assembler(_acquis, morceaux);
           _onTexte?.call(_enCours!, false);
         }
@@ -184,7 +194,7 @@ class DicteeTelephone implements Dictee {
     _limite?.cancel();
     try {
       await _voix.cancel();
-      await Future<void>.delayed(_pauseRelance);
+      await Future<void>.delayed(_pauseRelance * (1 + 3 * _pannes));
       if (ecoute != _ecoute) return;
       if (_arret) return _conclure();
       await _demarrer();
@@ -226,14 +236,19 @@ class DicteeTelephone implements Dictee {
       _region.remove(_langue);
     }
     final erreur = erreurDepuisCode(code);
-    if (_enCours != null || _acquis.isNotEmpty) {
-      // Un silence après un morceau n'est pas une erreur. Pour les autres (réseau
-      // perdu…), ce qui a déjà été entendu est gardé.
-      return erreur == ErreurDictee.rien ? _morceauFini() : _conclure();
+    // Un silence après un morceau n'est pas une panne.
+    if (code == 'error_speech_timeout') {
+      return _enCours != null || _acquis.isNotEmpty ? _morceauFini() : _finir(erreur);
     }
-    // Du bruit ou un début de mot pas compris : on laisse une autre chance.
-    if (code == 'error_no_match' && _relances < 2) return _morceauFini();
-    _finir(erreur);
+    // Bruit, service occupé ou déconnecté, réseau perdu un instant : on réessaie, même
+    // en pleine phrase. Si cela continue, on garde ce qui a déjà été entendu.
+    if (erreur != ErreurDictee.micro &&
+        erreur != ErreurDictee.indisponible &&
+        _pannes < _pannesMax) {
+      _pannes++;
+      return _morceauFini();
+    }
+    _enCours != null || _acquis.isNotEmpty ? _conclure() : _finir(erreur);
   }
 
   /// Ferme le micro, même après une erreur, et le dit à l'écran.
@@ -270,6 +285,8 @@ class DicteeTelephone implements Dictee {
     _acquis = const [];
     _enCours = null;
     _relances = 0;
+    _pannes = 0;
+    _finAnnoncee = false;
     _entreDeux = false;
     _arret = false;
   }
