@@ -15,6 +15,7 @@ import '../widgets/signature_beltech.dart';
 import '../widgets/erreurs_sync.dart';
 import '../widgets/etat_sync.dart';
 import 'abonnement_screen.dart';
+import 'cahier_screen.dart';
 import 'client_form.dart';
 import 'client_screen.dart';
 import 'equipe_screen.dart';
@@ -123,6 +124,15 @@ class _AccueilScreenState extends State<AccueilScreen> {
     if (id != null && mounted) _ouvrirClient(id);
   }
 
+  void _reprendreCahier() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => CahierScreen(
+        boutiqueId: widget.boutiqueId,
+        estPatron: widget.estPatron,
+      ),
+    ));
+  }
+
   void _ouvrirClient(String id) {
     Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => ClientScreen(
@@ -147,6 +157,8 @@ class _AccueilScreenState extends State<AccueilScreen> {
                 Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => EquipeScreen(boutiqueId: widget.boutiqueId),
                 ));
+              } else if (choix == 'cahier') {
+                _reprendreCahier();
               } else if (choix == 'mes_dettes') {
                 _ouvrirMesDettes();
               } else if (choix == 'rappels') {
@@ -170,6 +182,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
             itemBuilder: (_) => [
               if (widget.estPatron)
                 PopupMenuItem(value: 'equipe', child: Text(t('equipe'))),
+              PopupMenuItem(value: 'cahier', child: Text(t('cahier'))),
               if (abonnementVisible)
                 PopupMenuItem(value: 'abonnement', child: Text(t('abonnement'))),
               PopupMenuItem(value: 'rappels', child: Text(t('notifications'))),
@@ -297,8 +310,22 @@ class _AccueilScreenState extends State<AccueilScreen> {
                     ? Center(
                         child: Padding(
                           padding: const EdgeInsets.all(32),
-                          child: Text(t('aucun_client'),
-                              textAlign: TextAlign.center),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(t('aucun_client'),
+                                  textAlign: TextAlign.center),
+                              // Carnet encore vide : c'est le moment de reprendre le cahier.
+                              if (snap.hasData && lignes.isEmpty) ...[
+                                const SizedBox(height: 20),
+                                OutlinedButton.icon(
+                                  onPressed: _reprendreCahier,
+                                  icon: const Icon(Icons.menu_book_outlined),
+                                  label: Text(t('cahier')),
+                                ),
+                              ],
+                            ],
+                          ),
                         ),
                       )
                     : ListView.separated(

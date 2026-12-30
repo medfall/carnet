@@ -157,6 +157,105 @@ const _textes = <String, Map<String, String>>{
   },
   'plafond': {'fr': 'Crédit maximum (facultatif, MRU)', 'ar': 'الحد الأقصى للدين (اختياري، أوقية)'},
   'annuler': {'fr': 'Annuler', 'ar': 'إلغاء'},
+  // Reprendre mon cahier
+  'cahier': {'fr': 'Reprendre mon cahier', 'ar': 'نقل دفتري الورقي'},
+  'cahier_intro': {
+    'fr': 'Pour chaque client du cahier, dites ou tapez son nom et le total qu\'il doit. Par exemple : « Ahmed 3 500 ».',
+    'ar': 'لكل زبون في الدفتر، قل أو اكتب اسمه ومجموع ما عليه. مثلاً: « أحمد 3500 ».',
+  },
+  'cahier_garde': {
+    'fr': 'Rien n\'est ajouté au carnet avant votre accord. La liste reste sur ce téléphone si vous arrêtez.',
+    'ar': 'لا يُضاف شيء إلى دفترك قبل موافقتك. تبقى القائمة في هذا الهاتف إذا توقفت.',
+  },
+  'total_client': {'fr': 'Total (MRU)', 'ar': 'المجموع (أوقية)'},
+  'ajouter_ligne': {'fr': 'Ajouter à la liste', 'ar': 'إضافة إلى القائمة'},
+  'dicter': {'fr': 'Dicter', 'ar': 'تحدّث'},
+  'dictee_ecoute': {'fr': 'J\'écoute…', 'ar': 'أستمع إليك…'},
+  'dictee_nom_manque': {
+    'fr': 'Le nom n\'a pas été compris. Dites-le ou tapez-le.',
+    'ar': 'لم أفهم الاسم. قله أو اكتبه.',
+  },
+  'dictee_montant_manque': {
+    'fr': 'Le montant n\'a pas été compris. Dites-le ou tapez-le.',
+    'ar': 'لم أفهم المبلغ. قله أو اكتبه.',
+  },
+  'dictee_rien': {
+    'fr': 'Rien compris. Réessayez, ou tapez au clavier.',
+    'ar': 'لم أفهم شيئاً. حاول مرة أخرى أو اكتب.',
+  },
+  'dictee_reseau': {
+    'fr': 'La dictée demande Internet sur ce téléphone. Tapez au clavier : cela marche sans réseau.',
+    'ar': 'الإملاء الصوتي يحتاج إلى الإنترنت في هذا الهاتف. اكتب: الكتابة تعمل بدون شبكة.',
+  },
+  'dictee_micro': {
+    'fr': 'Le micro est bloqué. Autorisez-le pour Carnet dans les réglages du téléphone, ou tapez au clavier.',
+    'ar': 'الميكروفون محظور. اسمح به لكرنة في إعدادات الهاتف، أو اكتب.',
+  },
+  'dictee_indisponible': {
+    'fr': 'La dictée n\'est pas disponible dans cette langue sur ce téléphone. Tapez au clavier.',
+    'ar': 'الإملاء الصوتي غير متوفر بهذه اللغة في هذا الهاتف. اكتب بدلاً من ذلك.',
+  },
+  'comparez': {'fr': 'Est-ce comme dans le cahier ?', 'ar': 'هل هذا مثل ما في الدفتر؟'},
+  'cest_bon': {'fr': 'C\'est bon', 'ar': 'صحيح'},
+  'corriger': {'fr': 'Corriger', 'ar': 'تصحيح'},
+  'redire': {'fr': 'Redire', 'ar': 'إعادة'},
+  'nom_propose': {'fr': 'Plutôt : {nom} ?', 'ar': 'أو: {nom}؟'},
+  'ligne_pas_finie': {
+    'fr': '« {nom} » n\'est pas encore dans la liste. Complétez, ou effacez.',
+    'ar': '« {nom} » ليس في القائمة بعد. أكمله أو امسحه.',
+  },
+  'effacer': {'fr': 'Effacer', 'ar': 'مسح'},
+  'cahier_total': {'fr': '{n} client(s) · {montant}', 'ar': 'الزبائن: {n} · \u2066{montant}\u2069'},
+  'ligne_ajoutee': {'fr': 'Ajouté : {nom}, {montant}', 'ar': 'أُضيف: {nom}، \u2066{montant}\u2069'},
+  'modifier_ligne': {'fr': 'Corriger la ligne', 'ar': 'تصحيح السطر'},
+  'retirer': {'fr': 'Retirer', 'ar': 'حذف'},
+  'ligne_en_double': {
+    'fr': 'Ce nom est deux fois dans la liste : vérifiez',
+    'ar': 'هذا الاسم مكرر في القائمة: تحقق',
+  },
+  'deja_dans_carnet': {
+    'fr': 'Déjà dans Carnet : touchez pour choisir',
+    'ar': 'موجود في كرنة: اضغط للاختيار',
+  },
+  'choix_client_titre': {
+    'fr': '{nom} est déjà dans Carnet. Est-ce la même personne ?',
+    'ar': '{nom} موجود في كرنة. هل هو نفس الشخص؟',
+  },
+  'meme_client': {'fr': 'Oui, c\'est lui', 'ar': 'نعم، هو نفسه'},
+  'meme_client_detail': {
+    'fr': 'Il doit déjà {solde}. Avec le cahier : {total}.',
+    'ar': 'عليه الآن \u2066{solde}\u2069. مع الدفتر: \u2066{total}\u2069.',
+  },
+  'autre_client': {'fr': 'Non, c\'est une autre personne', 'ar': 'لا، شخص آخر'},
+  'autre_client_detail': {
+    'fr': 'Un nouveau client sera créé avec le même nom.',
+    'ar': 'سيُنشأ زبون جديد بنفس الاسم.',
+  },
+  'ajoute_a_existant': {
+    'fr': 'S\'ajoute à ce qu\'il doit : {total} en tout',
+    'ar': 'يُضاف إلى ما عليه: المجموع \u2066{total}\u2069',
+  },
+  'nouveau_meme_nom': {'fr': 'Nouveau client, même nom', 'ar': 'زبون جديد بنفس الاسم'},
+  'cahier_valider': {'fr': 'Tout enregistrer ({n})', 'ar': 'حفظ الكل ({n})'},
+  'cahier_reste_choix': {
+    'fr': 'Encore {n} ligne(s) orange à choisir avant d\'enregistrer.',
+    'ar': 'بقي {n} سطر برتقالي للاختيار قبل الحفظ.',
+  },
+  'cahier_confirmer': {
+    'fr': 'Enregistrer {n} ligne(s), {montant} en tout ?',
+    'ar': 'حفظ {n} سطر، بمجموع \u2066{montant}\u2069؟',
+  },
+  'cahier_confirmer_detail': {
+    'fr': 'Avez-vous comparé la liste avec votre cahier ? Chaque total sera noté comme un crédit à la date d\'aujourd\'hui.',
+    'ar': 'هل قارنت القائمة بدفترك الورقي؟ سيُسجَّل كل مجموع كدين بتاريخ اليوم.',
+  },
+  'cahier_verifier': {'fr': 'Je vérifie', 'ar': 'سأتحقق'},
+  'cahier_fini': {'fr': '{n} ligne(s) ajoutée(s) à votre carnet.', 'ar': 'أُضيف {n} سطر إلى دفترك.'},
+  'cahier_erreur': {
+    'fr': 'L\'enregistrement s\'est arrêté. Les lignes encore dans la liste ne sont pas dans le carnet : réessayez.',
+    'ar': 'توقف الحفظ. الأسطر الباقية في القائمة لم تُضف إلى الدفتر: حاول مرة أخرى.',
+  },
+  'cahier_description': {'fr': 'Repris du cahier', 'ar': 'من الدفتر الورقي'},
   // Rappels au boutiquier
   'notifications': {'fr': 'Notifications', 'ar': 'الإشعارات'},
   'a_relancer': {'fr': '{n} client(s) à relancer', 'ar': '{n} زبون للتذكير'},

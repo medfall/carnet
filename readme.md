@@ -13,6 +13,8 @@ lib/
   i18n.dart                  textes arabe / français et message de rappel
   mes_dettes.dart            espace client : ce que je dois, par boutique
   push.dart                  notification au client quand un crédit est noté (Firebase)
+  cahier.dart                « Reprendre mon cahier » : comprendre une phrase dictée, enregistrer la liste
+  dictee.dart                dictée du téléphone (speech_to_text)
   abonnement.dart            formules, droits de la boutique, codes d'activation
 supabase/migrations/         0001 à 0012 appliquées sur carnet-credit
 supabase/functions/          notifier-credit : envoie la notification au client
@@ -37,6 +39,7 @@ android-modeles/             icônes Android, copiées dans android/ par setup.s
 - Rappel quotidien au boutiquier (notification locale, sans serveur), à 9 h par défaut. Rien n'est envoyé s'il n'y a personne à relancer. Menu ⋮ › Notifications pour changer le seuil, l'heure, ou le couper.
 - Fiche client : solde, historique, saisie d'un crédit ou d'un paiement avec un pavé numérique (espèces, Bankily, Masrvi ou Sedad). La date est modifiable (aujourd'hui par défaut, jamais dans le futur).
 - Crédits payés : le boutiquier coche les crédits que le client rembourse. Ils sont barrés, suivis de 0, avec la date du paiement. Une somme donnée sans cocher va sur les crédits les plus anciens. Filtres Tout / À régler / Payé, aussi dans l'espace client. Appliquer la migration 0012 **avant** de distribuer cette version : sans elle, le serveur refuse les paiements des crédits cochés et l'envoi reste bloqué.
+- Reprendre mon cahier (Menu ⋮, ou bouton de l'accueil quand il n'y a aucun client) : pour passer du cahier papier à Carnet, le boutiquier dicte (« Ahmed 3 500 », en français ou en arabe) ou tape, client après client, le nom et le total dû. Chaque ligne dictée est montrée en grand et attend « C'est bon » (la dictée peut écrire 3 070 pour 3 270). Une écriture hassaniya connue est proposée, jamais appliquée seule. Un nom ou un montant pas compris reste à compléter. Un nom déjà dans Carnet est en orange : il faut dire si c'est la même personne (le montant s'ajoute à son solde) ou une autre. Rien n'est dans le carnet avant « Tout enregistrer » ; la liste en attente reste sur le téléphone (table locale `lignes_cahier`, chiffrée). Chaque total devient un crédit « Repris du cahier » à la date du jour. Si le téléphone coupe à la première pause, Carnet réécoute et met les morceaux bout à bout ; l'écoute finit après 2,5 s de silence (5 s s'il manque le nom ou le montant), ou en touchant « J'écoute… ». La dictée est celle du téléphone : elle peut demander Internet et n'existe pas en hassaniya (arabe standard ou marocain). Le clavier marche toujours hors ligne.
 - Annulation par appui long sur une opération, réservée au boutiquier. Une opération ne se modifie et ne se supprime jamais.
 - Rappel WhatsApp en arabe ou en français, enregistré dans `rappels`.
 - Assistants : le boutiquier ajoute un assistant par son numéro. L'assistant voit tous les clients, leurs soldes et leur historique. Il note des crédits et des paiements, ajoute des clients et envoie des rappels, mais ne peut pas annuler. Dans Équipe, un interrupteur permet de le désactiver ou de le réactiver. Un assistant désactivé perd l'accès dès que son téléphone se connecte : les données de la boutique sont effacées de son téléphone, et ses envois sont refusés par le serveur.
@@ -162,5 +165,6 @@ Sans ces réglages, rien ne part et l'appli propose toujours WhatsApp.
 - [ ] Noter un crédit à un client qui a Carnet : il reçoit la notification, appli ouverte, en arrière-plan et fermée. Après déconnexion, il n'en reçoit plus.
 - [ ] Noter un crédit à un client sans Carnet, puis en mode avion : « Prévenir par WhatsApp » ouvre le bon message.
 - [ ] Couper les notifications avec la cloche de « Ce que je dois », noter un crédit : rien n'arrive. Les réactiver : elles reviennent. Entre les deux, le boutiquier ne se voit pas proposer WhatsApp pour ce client.
+- [ ] Reprendre mon cahier : dicter 10 vrais noms avec leur total en français, puis en arabe, et compter ceux qui sont justes. Refaire en mode avion. Refuser le micro : le clavier marche encore. Fermer l'appli au milieu : la liste est toujours là.
 - [ ] Envoyer un rappel WhatsApp en arabe et en français.
 - [ ] Faire 2 000 opérations sur un Android d'entrée de gamme : la liste doit rester fluide.

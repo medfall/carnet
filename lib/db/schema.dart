@@ -102,6 +102,14 @@ const schema = Schema([
     Column.text('contenu'),
     Column.text('recu_le'),
   ]),
+  // Table locale uniquement : lignes de « Reprendre mon cahier » pas encore validées.
+  // choix : si le nom existe déjà, id du client ou « nouveau » (voir cahier.dart).
+  Table.localOnly('lignes_cahier', [
+    Column.text('boutique_id'),
+    Column.text('nom'),
+    Column.integer('montant_mru'),
+    Column.text('choix'),
+  ]),
   // Table locale uniquement : envois refusés par le serveur, à montrer au patron.
   Table.localOnly('erreurs_sync', [
     Column.text('table_nom'),

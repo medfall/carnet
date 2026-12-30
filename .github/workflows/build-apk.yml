@@ -7,10 +7,18 @@
 # Google Play : avec les secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD
 # et ANDROID_KEY_ALIAS, le run produit aussi un .aab signé (artifact carnet-credit-aab)
 # à envoyer dans la Play Console. Le numéro de version (versionCode) = numéro du run.
+# Essai sur un téléphone : « Run workflow » avec « essai_32bits » coché produit
+# seulement l'APK 32 bits (Galaxy A13), joint à une release en brouillon, que seuls
+# les membres du dépôt voient. À supprimer après l'essai.
 name: Compiler l'APK
 
 on:
   workflow_dispatch:
+    inputs:
+      essai_32bits:
+        description: "APK 32 bits d'essai, dans une release en brouillon"
+        type: boolean
+        default: false
   push:
     branches: [main]
 
@@ -71,7 +79,14 @@ jobs:
         run: flutter test
 
       - name: Compiler l'APK
+        if: ${{ !inputs.essai_32bits }}
         run: flutter build apk --release --build-number=${{ github.run_number }} --dart-define-from-file=env.json
+
+      - name: Compiler l'APK 32 bits d'essai
+        if: ${{ inputs.essai_32bits }}
+        run: |
+          flutter build apk --release --split-per-abi --target-platform android-arm --build-number=${{ github.run_number }} --dart-define-from-file=env.json
+          mv build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk build/app/outputs/flutter-apk/app-release.apk
 
       - uses: actions/upload-artifact@v4
         with:
@@ -79,11 +94,11 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
 
       - name: Compiler le .aab pour Google Play
-        if: env.SIGNE == '1'
+        if: ${{ env.SIGNE == '1' && !inputs.essai_32bits }}
         run: flutter build appbundle --release --build-number=${{ github.run_number }} --dart-define-from-file=env.json
 
       - uses: actions/upload-artifact@v4
-        if: env.SIGNE == '1'
+        if: ${{ env.SIGNE == '1' && !inputs.essai_32bits }}
         with:
           name: carnet-credit-aab
           path: build/app/outputs/bundle/release/app-release.aab
@@ -91,3 +106,21 @@ jobs:
       - name: Supprimer la clé du runner
         if: always()
         run: rm -f android/key.properties "$RUNNER_TEMP/upload-keystore.jks"
+
+  brouillon:
+    if: ${{ inputs.essai_32bits }}
+    needs: apk
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: carnet-credit-apk
+      - name: Joindre l'APK à une release en brouillon
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOM: essai-32bits-${{ github.run_number }}
+        run: |
+          mv app-release.apk "Carnet-$NOM.apk"
+          gh release create "$NOM" "Carnet-$NOM.apk" --draft --title "$NOM" --notes "Essai, à supprimer." --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY"
