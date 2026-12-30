@@ -11,6 +11,7 @@ import '../reglages.dart';
 import '../securite.dart';
 import '../theme.dart';
 import '../widgets/bouton_langue.dart';
+import '../widgets/compte_connecte.dart';
 import '../widgets/signature_beltech.dart';
 import '../widgets/erreurs_sync.dart';
 import '../widgets/etat_sync.dart';
@@ -168,6 +169,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
               }
             },
             itemBuilder: (_) => [
+              ...CompteConnecte.pourMenu(supabase.auth.currentUser?.phone),
               if (widget.estPatron)
                 PopupMenuItem(value: 'equipe', child: Text(t('equipe'))),
               if (abonnementVisible)

@@ -234,6 +234,7 @@ const _textes = <String, Map<String, String>>{
   'pin_reconnecter': {'fr': 'Me reconnecter', 'ar': 'إعادة الدخول'},
   'enregistrer': {'fr': 'Enregistrer', 'ar': 'حفظ'},
   'equipe': {'fr': 'Équipe', 'ar': 'الفريق'},
+  'mon_numero': {'fr': 'Mon numéro', 'ar': 'رقمي'},
   'deconnexion': {'fr': 'Se déconnecter', 'ar': 'تسجيل الخروج'},
   'deconnexion_attente': {
     'fr': 'Des opérations ne sont pas encore envoyées. Si vous continuez maintenant, elles seront perdues.',
