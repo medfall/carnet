@@ -59,7 +59,8 @@ Connexion simple avec un code reçu sur WhatsApp.
 - Category : Business.
 - Price : Free.
 - Privacy Policy URL : https://medfall.github.io/carnet/confidentialite.html
-- Support URL : à choisir, une page avec l'e-mail contact@beltech-mr.com (le site BelTech une fois en ligne).
+- Support URL : https://medfall.github.io/carnet/aide.html
+- Pays : tous sauf la France pour l'instant (voir « Chiffrement » plus bas).
 - Captures d'écran : iPhone seulement (l'appli n'est pas proposée en version iPad).
 
 ## 2. App Privacy (données collectées)
@@ -90,5 +91,5 @@ Les notifications au client ne sont pas encore actives sur iPhone. À leur activ
 
 - **Abonnement** : sur iPhone, l'écran « Mon abonnement » et les codes d'activation sont cachés (règle 3.1.1). Tant que le lancement est gratuit, il n'y a rien à vendre. Avant d'y mettre fin, prévoir l'achat intégré Apple ou une autre solution acceptée.
 - **Compte Individual** : Apple demande qu'une appli de services financiers soit envoyée par une société (règle 5.1.1 ix). Carnet n'est qu'un carnet de notes ; les notes ci-dessus le disent clairement pour éviter la confusion.
-- **Chiffrement (Export Compliance)** : l'appli chiffre sa base locale avec SQLCipher (AES). Répondre au questionnaire en le déclarant.
+- **Chiffrement (Export Compliance)** : l'appli chiffre sa base locale avec SQLCipher (AES). Réponses données à Apple le 30/12/2026 : « algorithmes de chiffrement standard », distribution en France « Non ». La question revient à chaque envoi. Pour ajouter la France, Apple demande une déclaration de chiffrement française.
 - **Union européenne** : pour distribuer dans l'UE, il faut déclarer le statut « trader ». Sinon, ne pas cocher les pays de l'UE.
