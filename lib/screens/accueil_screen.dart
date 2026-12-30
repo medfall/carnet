@@ -10,7 +10,6 @@ import '../push.dart';
 import '../reglages.dart';
 import '../securite.dart';
 import '../theme.dart';
-import '../widgets/bouton_langue.dart';
 import '../widgets/signature_beltech.dart';
 import '../widgets/erreurs_sync.dart';
 import '../widgets/etat_sync.dart';
@@ -145,15 +144,24 @@ class _AccueilScreenState extends State<AccueilScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => StreamBuilder(
+        stream: _clients,
+        builder: (context, snap) => _ecran(snap),
+      );
+
+  Widget _ecran(AsyncSnapshot snap) {
+    final lignes = (snap.data as List?) ?? const [];
+    // Carnet encore vide : deux gros boutons au milieu de l'écran.
+    final vide = snap.hasData && lignes.isEmpty;
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.boutiqueNom),
         actions: [
-          const BoutonLangue(),
           PopupMenuButton<String>(
             onSelected: (choix) {
-              if (choix == 'equipe') {
+              if (choix == 'langue') {
+                changerLangue();
+              } else if (choix == 'equipe') {
                 Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => EquipeScreen(boutiqueId: widget.boutiqueId),
                 ));
@@ -188,6 +196,16 @@ class _AccueilScreenState extends State<AccueilScreen> {
               PopupMenuItem(value: 'rappels', child: Text(t('notifications'))),
               // Un boutiquier peut aussi devoir de l'argent à un autre.
               PopupMenuItem(value: 'mes_dettes', child: Text(t('mes_dettes'))),
+              // Écrit dans l'autre langue, avec un globe : on le retrouve même
+              // si l'appli est dans une langue qu'on ne lit pas.
+              PopupMenuItem(
+                value: 'langue',
+                child: Row(children: [
+                  const Icon(Icons.language, size: 20, color: Colors.black54),
+                  const SizedBox(width: 8),
+                  Text(t('langue_autre')),
+                ]),
+              ),
               PopupMenuItem(value: 'a_propos', child: Text(t('a_propos'))),
               PopupMenuItem(
                   value: 'deconnexion', child: Text(t('deconnexion'))),
@@ -198,15 +216,15 @@ class _AccueilScreenState extends State<AccueilScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _ajouterClient,
-        icon: const Icon(Icons.person_add_alt_1),
-        label: Text(t('nouveau_client')),
-      ),
-      body: StreamBuilder(
-        stream: _clients,
-        builder: (context, snap) {
-          final lignes = (snap.data as List?) ?? const [];
+      floatingActionButton: vide
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: _ajouterClient,
+              icon: const Icon(Icons.person_add_alt_1),
+              label: Text(t('nouveau_client')),
+            ),
+      body: Builder(
+        builder: (context) {
           var total = 0;
           var nbCredit = 0;
           for (final l in lignes) {
@@ -308,24 +326,16 @@ class _AccueilScreenState extends State<AccueilScreen> {
               Expanded(
                 child: visibles.isEmpty
                     ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(32),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(t('aucun_client'),
-                                  textAlign: TextAlign.center),
-                              // Carnet encore vide : c'est le moment de reprendre le cahier.
-                              if (snap.hasData && lignes.isEmpty) ...[
-                                const SizedBox(height: 20),
-                                OutlinedButton.icon(
-                                  onPressed: _reprendreCahier,
-                                  icon: const Icon(Icons.menu_book_outlined),
-                                  label: Text(t('cahier')),
-                                ),
-                              ],
-                            ],
-                          ),
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(24),
+                          child: vide
+                              ? _PremiersPas(
+                                  onAjouter: _ajouterClient,
+                                  onCahier: _reprendreCahier,
+                                )
+                              : snap.hasData
+                                  ? Text(t('aucun_resultat'))
+                                  : null,
                         ),
                       )
                     : ListView.separated(
@@ -344,6 +354,37 @@ class _AccueilScreenState extends State<AccueilScreen> {
           );
         },
       ),
+    );
+  }
+}
+
+/// Carnet vide : les deux façons de commencer.
+class _PremiersPas extends StatelessWidget {
+  const _PremiersPas({required this.onAjouter, required this.onCahier});
+
+  final VoidCallback onAjouter;
+  final VoidCallback onCahier;
+
+  @override
+  Widget build(BuildContext context) {
+    const taille = Size.fromHeight(72);
+    return Column(
+      children: [
+        FilledButton.icon(
+          style: FilledButton.styleFrom(minimumSize: taille),
+          onPressed: onAjouter,
+          icon: const Icon(Icons.person_add_alt_1),
+          label: Text(t('ajouter_client')),
+        ),
+        const SizedBox(height: 16),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(minimumSize: taille),
+          onPressed: onCahier,
+          icon: const Icon(Icons.menu_book_outlined),
+          label: Text(t('cahier'),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+        ),
+      ],
     );
   }
 }

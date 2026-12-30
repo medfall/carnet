@@ -106,6 +106,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(mru(5360)), findsOneWidget);
 
+    // Une seule façon de payer sur la fiche : les cases sont derrière « Paiement ».
+    expect(find.byType(Checkbox), findsNothing);
+    expect(find.text(t('filtre_tout')), findsNothing); // rien de payé : rien à filtrer
+    await tester.tap(find.text(t('paiement')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t('choisir_credits')));
+    await tester.pumpAndSettle();
+    expect(find.byType(Checkbox), findsNWidgets(3));
+
+    // Retour ramène à la fiche, sans rien garder de coché.
+    await tester.tap(find.text('Crédit · riz'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(Checkbox), findsNothing);
+    expect(find.text(mru(5360)), findsOneWidget);
+    expect(find.textContaining('Il a payé'), findsNothing);
+    await tester.tap(find.text(t('paiement')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t('choisir_credits')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Il a payé'), findsNothing);
+
     await tester.tap(find.text('Crédit · eau'));
     await tester.tap(find.text('Crédit · coca'));
     await tester.pumpAndSettle();
@@ -119,19 +142,35 @@ void main() {
         {'1': 60, '2': 5000});
     expect(find.text('payé'), findsNWidgets(2));
     expect(find.text(mru(300)), findsOneWidget); // le solde
-    expect(find.byType(Checkbox), findsOneWidget);
+    expect(find.byType(Checkbox), findsNothing);
     expect(find.textContaining('Il a payé'), findsNothing);
+    expect(find.text(t('filtre_tout')), findsOneWidget);
 
     // Erreur sur « eau » : le crédit redevient à régler.
-    final ligneEau = find.ancestor(of: find.text('Crédit · eau'), matching: find.byType(InkWell));
-    await tester.tap(find.descendant(of: ligneEau, matching: find.text(t('annuler'))));
+    expect(find.textContaining('Annuler'), findsNothing);
+    await tester.tap(find.text('Crédit · eau'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t('annuler_ce_paiement')));
     await tester.pumpAndSettle();
     expect(find.text(t('annuler_reglement')), findsOneWidget);
     await tester.tap(find.text(t('confirmer_annulation')));
     await tester.pumpAndSettle();
     expect(find.text(mru(360)), findsOneWidget);
     expect(find.text('payé'), findsOneWidget);
-    expect(find.byType(Checkbox), findsNWidgets(2));
+    expect(find.textContaining('Annuler'), findsNothing); // la ligne s'est refermée
+
+    // Un seul crédit à régler, ou plus rien : ni choix, ni rappel.
+    expect(find.text(t('rappel_whatsapp')), findsOneWidget);
+    for (final quoi in ['eau', 'riz']) {
+      await tester.tap(find.text('Crédit · $quoi'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t('annuler_ce_credit')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t('confirmer_annulation')));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text(mru(0)), findsOneWidget);
+    expect(find.text(t('rappel_whatsapp')), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
     await tester.runAsync(() => Supabase.instance.dispose());

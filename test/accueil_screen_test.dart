@@ -1,0 +1,76 @@
+import 'package:carnet_credit/db/database.dart';
+import 'package:carnet_credit/i18n.dart';
+import 'package:carnet_credit/screens/accueil_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:powersync_sqlcipher/powersync.dart';
+import 'package:powersync_sqlcipher/sqlite3_common.dart' show ResultSet;
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Base factice : seule la liste des clients a un contenu.
+class _Base implements PowerSyncDatabase {
+  List<List<Object?>> clients = [];
+
+  ResultSet _lire(String sql) => sql.contains('FROM clients')
+      ? ResultSet(['id', 'nom', 'solde'], null, clients)
+      : ResultSet(['n'], null, [[0]]);
+
+  @override
+  // ignore: invalid_use_of_internal_member
+  SyncStatus get currentStatus => const SyncStatus(connected: true);
+  @override
+  Stream<SyncStatus> get statusStream => const Stream.empty();
+
+  @override
+  dynamic noSuchMethod(Invocation i) => switch (i.memberName) {
+        #watch => Stream.value(_lire(i.positionalArguments.first as String)),
+        #getOptional => Future.value(null),
+        #getAll => Future.value(ResultSet([], null, [])),
+        _ => super.noSuchMethod(i),
+      };
+}
+
+void main() {
+  final base = _Base();
+  setUpAll(() => db = base);
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    langue.value = 'fr';
+  });
+
+  Future<void> ouvrir(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 690);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(
+      home: AccueilScreen(boutiqueId: 'b', boutiqueNom: 'Boutique', estPatron: true),
+    ));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('carnet vide : deux gros boutons, sans le bouton du bas', (tester) async {
+    base.clients = [];
+    await ouvrir(tester);
+    expect(find.text('Ajouter un client'), findsOneWidget);
+    expect(find.text('Reprendre mon cahier'), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsNothing);
+  });
+
+  testWidgets('avec un client : la liste et le bouton du bas', (tester) async {
+    base.clients = [['c', 'Mariem', 500]];
+    await ouvrir(tester);
+    expect(find.text('Mariem'), findsOneWidget);
+    expect(find.text('Ajouter un client'), findsNothing);
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+  });
+
+  testWidgets('la langue se change dans le menu', (tester) async {
+    await ouvrir(tester);
+    expect(find.text('عربي'), findsNothing);
+    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('عربي'));
+    await tester.pumpAndSettle();
+    expect(langue.value, 'ar');
+  });
+}

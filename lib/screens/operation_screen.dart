@@ -20,6 +20,7 @@ class OperationScreen extends StatefulWidget {
     required this.clientNom,
     required this.soldeActuel,
     this.plafond,
+    this.onChoisirCredits,
   });
 
   final String type; // 'credit' ou 'paiement'
@@ -28,6 +29,10 @@ class OperationScreen extends StatefulWidget {
   final String clientNom;
   final int soldeActuel;
   final int? plafond;
+
+  /// Paiement : ferme l'écran et laisse cocher les crédits payés sur la fiche.
+  /// Null s'il n'y a pas plusieurs crédits à régler.
+  final VoidCallback? onChoisirCredits;
 
   @override
   State<OperationScreen> createState() => _OperationScreenState();
@@ -163,12 +168,34 @@ class _OperationScreenState extends State<OperationScreen> {
             if (!_estCredit && widget.soldeActuel > 0)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: () => setState(() => _chiffres = '${widget.soldeActuel}'),
-                    icon: const Icon(Icons.done_all),
-                    label: Text('${t('tout_paye')} · ${mru(widget.soldeActuel)}'),
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => setState(() => _chiffres = '${widget.soldeActuel}'),
+                          icon: const Icon(Icons.done_all),
+                          label: Text(
+                              '${t('tout_paye')}${widget.onChoisirCredits == null ? ' · ' : '\n'}'
+                              '\u2066${mru(widget.soldeActuel)}\u2069',
+                              textAlign: TextAlign.center),
+                        ),
+                      ),
+                      if (widget.onChoisirCredits != null) ...[
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () {
+                              Navigator.of(context).pop();
+                              widget.onChoisirCredits!();
+                            },
+                            icon: const Icon(Icons.checklist),
+                            label: Text(t('choisir_credits'), textAlign: TextAlign.center),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ),

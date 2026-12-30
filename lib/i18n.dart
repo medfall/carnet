@@ -144,10 +144,8 @@ const _textes = <String, Map<String, String>>{
   'total_du': {'fr': 'On vous doit', 'ar': 'المبلغ المستحق لك'},
   'clients_credit': {'fr': 'clients à crédit', 'ar': 'زبائن بالدين'},
   'rechercher': {'fr': 'Rechercher un client', 'ar': 'البحث عن زبون'},
-  'aucun_client': {
-    'fr': 'Aucun client pour l\'instant. Ajoutez le premier avec le bouton +.',
-    'ar': 'لا يوجد زبائن بعد. أضف أول زبون بزر +.',
-  },
+  'aucun_resultat': {'fr': 'Aucun client trouvé.', 'ar': 'لم يُعثر على أي زبون.'},
+  'ajouter_client': {'fr': 'Ajouter un client', 'ar': 'إضافة زبون'},
   'nouveau_client': {'fr': 'Nouveau client', 'ar': 'زبون جديد'},
   'nom': {'fr': 'Nom', 'ar': 'الاسم'},
   'telephone_facultatif': {'fr': 'Téléphone (facultatif)', 'ar': 'الهاتف (اختياري)'},
@@ -385,6 +383,7 @@ const _textes = <String, Map<String, String>>{
   'badge_paye': {'fr': 'payé', 'ar': 'مدفوع'},
   'paye_le': {'fr': 'payé le {date}', 'ar': 'دُفع في {date}'},
   'reste_montant': {'fr': 'reste {montant}', 'ar': 'الباقي \u2066{montant}\u2069'},
+  'choisir_credits': {'fr': 'Choisir les crédits payés', 'ar': 'اختيار الديون المدفوعة'},
   'cochez_credits': {
     'fr': 'Cochez les crédits à marquer comme payés.',
     'ar': 'حدّد الديون التي دفعها الزبون.',
@@ -395,6 +394,8 @@ const _textes = <String, Map<String, String>>{
     'ar': 'الديون المدفوعة ({n}): \u2066{montant}\u2069',
   },
   'marquer_paye': {'fr': 'Marquer comme payé', 'ar': 'تسجيل كمدفوع'},
+  'annuler_ce_credit': {'fr': 'Annuler ce crédit', 'ar': 'إلغاء هذا الدين'},
+  'annuler_ce_paiement': {'fr': 'Annuler ce paiement', 'ar': 'إلغاء هذا الدفع'},
   'annuler_reglement': {'fr': 'Annuler ce paiement ?', 'ar': 'إلغاء هذا الدفع؟'},
   'annuler_reglement_detail': {
     'fr': 'Le crédit sera de nouveau à régler.',

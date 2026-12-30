@@ -8,8 +8,9 @@ import '../theme.dart';
 enum _Filtre { tout, aRegler, paye }
 
 /// L'historique d'un client, avec les filtres Tout / À régler / Payé.
-/// Un crédit payé est barré et suivi de 0. Côté boutiquier, une case permet de
-/// choisir les crédits à régler ; côté client, tout est en lecture seule.
+/// Un crédit payé est barré et suivi de 0. Côté boutiquier, toucher une ligne
+/// montre le bouton pour l'annuler ; côté client, tout est en lecture seule.
+/// Avec [onCocher], seuls les crédits à régler s'affichent, avec une case.
 class HistoriqueOperations extends StatefulWidget {
   const HistoriqueOperations({
     super.key,
@@ -30,7 +31,7 @@ class HistoriqueOperations extends StatefulWidget {
   /// Identifiants des crédits cochés.
   final Set<String> coches;
 
-  /// Null : pas de cases à cocher (espace client).
+  /// Null : pas de cases à cocher, l'historique complet s'affiche.
   final void Function(LigneSuivie ligne)? onCocher;
   final void Function(LigneSuivie ligne)? onAnnuler;
 
@@ -41,48 +42,62 @@ class HistoriqueOperations extends StatefulWidget {
 class _HistoriqueOperationsState extends State<HistoriqueOperations> {
   _Filtre _filtre = _Filtre.tout;
 
+  /// Ligne touchée, dont le bouton d'annulation est affiché.
+  String? _ouverte;
+
   bool _visible(LigneSuivie l) => switch (_filtre) {
         _Filtre.tout => true,
         _Filtre.aRegler => l.aRegler,
-        _Filtre.paye => l.paye || (l.ligne.type == 'paiement' && !l.ligne.annulee),
+        _Filtre.paye => _estPaye(l),
       };
+
+  static bool _estPaye(LigneSuivie l) =>
+      l.paye || (l.ligne.type == 'paiement' && !l.ligne.annulee);
 
   @override
   Widget build(BuildContext context) {
-    final visibles = widget.lignes.where(_visible).toList();
-    final aCocher = widget.onCocher != null && widget.lignes.any((l) => l.aRegler);
+    final choix = widget.onCocher != null;
+    // Les filtres n'apparaissent que s'il y a quelque chose à séparer.
+    final filtres =
+        !choix && widget.lignes.any((l) => l.aRegler) && widget.lignes.any(_estPaye);
+    final visibles = [
+      for (final l in widget.lignes)
+        if (choix ? l.aRegler : !filtres || _visible(l)) l,
+    ];
     return CustomScrollView(
       slivers: [
         SliverList.list(children: [
           ...widget.entete,
-          if (aCocher)
+          if (choix)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: Text(t('cochez_credits'), style: const TextStyle(color: Colors.black54)),
+            )
+          else if (widget.lignes.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Text(t('historique'), style: Theme.of(context).textTheme.titleMedium),
             ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: Text(t('historique'), style: Theme.of(context).textTheme.titleMedium),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Wrap(
-              spacing: 8,
-              children: [
-                for (final (filtre, cle) in const [
-                  (_Filtre.tout, 'filtre_tout'),
-                  (_Filtre.aRegler, 'filtre_a_regler'),
-                  (_Filtre.paye, 'filtre_paye'),
-                ])
-                  ChoiceChip(
-                    showCheckmark: false,
-                    label: Text(t(cle)),
-                    selected: _filtre == filtre,
-                    onSelected: (_) => setState(() => _filtre = filtre),
-                  ),
-              ],
+          if (filtres)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  for (final (filtre, cle) in const [
+                    (_Filtre.tout, 'filtre_tout'),
+                    (_Filtre.aRegler, 'filtre_a_regler'),
+                    (_Filtre.paye, 'filtre_paye'),
+                  ])
+                    ChoiceChip(
+                      showCheckmark: false,
+                      label: Text(t(cle)),
+                      selected: _filtre == filtre,
+                      onSelected: (_) => setState(() => _filtre = filtre),
+                    ),
+                ],
+              ),
             ),
-          ),
           if (visibles.isEmpty)
             Padding(
               padding: const EdgeInsets.all(32),
@@ -99,6 +114,11 @@ class _HistoriqueOperationsState extends State<HistoriqueOperations> {
             suivie: visibles[i],
             coche: widget.coches.contains(visibles[i].ligne.id),
             onCocher: widget.onCocher,
+            ouverte: _ouverte == visibles[i].ligne.id,
+            onToucher: () => setState(() {
+              final id = visibles[i].ligne.id;
+              _ouverte = _ouverte == id ? null : id;
+            }),
             onAnnuler: widget.onAnnuler,
           ),
         ),
@@ -113,12 +133,18 @@ class _Ligne extends StatelessWidget {
     required this.suivie,
     required this.coche,
     required this.onCocher,
+    required this.ouverte,
+    required this.onToucher,
     required this.onAnnuler,
   });
 
   final LigneSuivie suivie;
   final bool coche;
   final void Function(LigneSuivie)? onCocher;
+
+  /// Vrai : le bouton d'annulation est affiché sous la ligne.
+  final bool ouverte;
+  final VoidCallback onToucher;
   final void Function(LigneSuivie)? onAnnuler;
 
   @override
@@ -134,6 +160,8 @@ class _Ligne extends StatelessWidget {
     final paye = suivie.paye;
     final entame = suivie.aRegler && suivie.reste < l.montant;
     final cochable = suivie.aRegler && onCocher != null;
+    final annulable =
+        !cochable && onAnnuler != null && l.type != 'annulation' && !l.annulee;
 
     final details = [
       dateJour(l.saisiLe),
@@ -151,80 +179,136 @@ class _Ligne extends StatelessWidget {
         fontSize: 14, color: Colors.black45, decoration: TextDecoration.lineThrough);
 
     return InkWell(
-      onTap: cochable ? () => onCocher!(suivie) : null,
+      onTap: cochable
+          ? () => onCocher!(suivie)
+          : annulable
+              ? onToucher
+              : null,
       child: Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(8, 10, 16, 10),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            SizedBox(
-              width: 48,
-              child: cochable
-                  ? Checkbox(value: coche, onChanged: (_) => onCocher!(suivie))
-                  : Icon(paye ? Icons.check_circle : icone, color: paye ? vert : couleur),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    spacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(
-                        [t(l.type), if (description.isNotEmpty) description].join(' · '),
-                        style: TextStyle(fontSize: 16, decoration: barre),
-                      ),
-                      if (paye) const _BadgePaye(),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(details, style: const TextStyle(fontSize: 13, color: Colors.black54)),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
+            Row(
               children: [
-                if (paye)
-                  Row(
-                    textDirection: TextDirection.ltr,
-                    mainAxisSize: MainAxisSize.min,
+                SizedBox(
+                  width: 48,
+                  child: cochable
+                      ? Checkbox(value: coche, onChanged: (_) => onCocher!(suivie))
+                      : Icon(paye ? Icons.check_circle : icone, color: paye ? vert : couleur),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('+${mru(l.montant)}', textDirection: TextDirection.ltr, style: ancien),
-                      const SizedBox(width: 8),
-                      const Text('0', style: gras),
+                      Wrap(
+                        spacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            [t(l.type), if (description.isNotEmpty) description].join(' · '),
+                            style: TextStyle(fontSize: 16, decoration: barre),
+                          ),
+                          if (paye) const _BadgePaye(),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(details, style: const TextStyle(fontSize: 13, color: Colors.black54)),
                     ],
-                  )
-                else ...[
-                  Text(
-                    '$signe${mru(l.montant)}',
-                    textDirection: TextDirection.ltr,
-                    style: entame
-                        ? ancien
-                        : gras.copyWith(
-                            color: l.annulee ? Colors.black38 : couleur, decoration: barre),
                   ),
-                  if (entame)
-                    Text(t('reste_montant').replaceAll('{montant}', mru(suivie.reste)),
-                        style: gras.copyWith(color: rouge)),
-                ],
-                if (onAnnuler != null && l.type != 'annulation' && !l.annulee)
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      foregroundColor: Colors.black54,
-                      padding: const EdgeInsetsDirectional.only(start: 16),
-                    ),
-                    onPressed: () => onAnnuler!(suivie),
-                    child: Text(t('annuler'),
-                        style: const TextStyle(decoration: TextDecoration.underline)),
+                ),
+                const SizedBox(width: 8),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (paye)
+                      Row(
+                        textDirection: TextDirection.ltr,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text('+${mru(l.montant)}', textDirection: TextDirection.ltr, style: ancien),
+                          const SizedBox(width: 8),
+                          const Text('0', style: gras),
+                        ],
+                      )
+                    else ...[
+                      Text(
+                        '$signe${mru(l.montant)}',
+                        textDirection: TextDirection.ltr,
+                        style: entame
+                            ? ancien
+                            : gras.copyWith(
+                                color: l.annulee ? Colors.black38 : couleur, decoration: barre),
+                      ),
+                      if (entame)
+                        Text(t('reste_montant').replaceAll('{montant}', mru(suivie.reste)),
+                            style: gras.copyWith(color: rouge)),
+                    ],
+                  ],
+                ),
+                // Même largeur sur toutes les lignes : les montants restent alignés.
+                if (onAnnuler != null)
+                  SizedBox(
+                    width: 28,
+                    child: annulable
+                        ? Icon(ouverte ? Icons.expand_less : Icons.expand_more,
+                            size: 20, color: Colors.black38)
+                        : null,
                   ),
               ],
             ),
+            if (annulable && ouverte)
+              _BoutonAnnuler(
+                // Un crédit réglé en le cochant : c'est d'abord son paiement qu'on annule.
+                cle: l.type == 'paiement' || suivie.reglements.isNotEmpty
+                    ? 'annuler_ce_paiement'
+                    : 'annuler_ce_credit',
+                onPressed: () {
+                  onToucher(); // referme la ligne
+                  onAnnuler!(suivie);
+                },
+              ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Apparaît sous la ligne touchée. Fait défiler la page si la ligne est tout en bas,
+/// sinon le bouton s'ouvrirait hors de l'écran.
+class _BoutonAnnuler extends StatefulWidget {
+  const _BoutonAnnuler({required this.cle, required this.onPressed});
+
+  final String cle;
+  final VoidCallback onPressed;
+
+  @override
+  State<_BoutonAnnuler> createState() => _BoutonAnnulerState();
+}
+
+class _BoutonAnnulerState extends State<_BoutonAnnuler> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Scrollable.ensureVisible(
+        context,
+        duration: const Duration(milliseconds: 200),
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      style: TextButton.styleFrom(foregroundColor: rouge),
+      onPressed: widget.onPressed,
+      icon: const Icon(Icons.undo),
+      label: Text(t(widget.cle)),
     );
   }
 }
