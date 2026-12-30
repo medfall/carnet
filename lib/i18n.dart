@@ -51,6 +51,7 @@ const _textes = <String, Map<String, String>>{
   'app': {'fr': 'Carnet de crédit', 'ar': 'دفتر الديون'},
   'langue_autre': {'fr': 'عربي', 'ar': 'Français'},
   'par_beltech': {'fr': 'par BelTech', 'ar': 'من بلتك'},
+  'parametres': {'fr': 'Paramètres', 'ar': 'الإعدادات'},
   'a_propos': {'fr': 'À propos', 'ar': 'حول التطبيق'},
   'a_propos_info': {
     'fr': 'Carnet est une application de BelTech, en Mauritanie.',
@@ -331,6 +332,7 @@ const _textes = <String, Map<String, String>>{
   'pin_reconnecter': {'fr': 'Me reconnecter', 'ar': 'إعادة الدخول'},
   'enregistrer': {'fr': 'Enregistrer', 'ar': 'حفظ'},
   'equipe': {'fr': 'Équipe', 'ar': 'الفريق'},
+  'mon_numero': {'fr': 'Mon numéro', 'ar': 'رقمي'},
   'deconnexion': {'fr': 'Se déconnecter', 'ar': 'تسجيل الخروج'},
   'deconnexion_attente': {
     'fr': 'Des opérations ne sont pas encore envoyées. Si vous continuez maintenant, elles seront perdues.',

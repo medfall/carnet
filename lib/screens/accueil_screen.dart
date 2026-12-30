@@ -8,9 +8,7 @@ import '../i18n.dart';
 import '../notifications.dart';
 import '../push.dart';
 import '../reglages.dart';
-import '../securite.dart';
 import '../theme.dart';
-import '../widgets/signature_beltech.dart';
 import '../widgets/erreurs_sync.dart';
 import '../widgets/etat_sync.dart';
 import 'abonnement_screen.dart';
@@ -19,8 +17,7 @@ import 'client_form.dart';
 import 'client_screen.dart';
 import 'equipe_screen.dart';
 import 'mes_dettes_screen.dart';
-import 'reglages_screen.dart';
-import 'supprimer_compte.dart';
+import 'parametres_screen.dart';
 
 /// Écran principal : qui me doit quoi.
 class AccueilScreen extends StatefulWidget {
@@ -169,31 +166,20 @@ class _AccueilScreenState extends State<AccueilScreen> {
                 _reprendreCahier();
               } else if (choix == 'mes_dettes') {
                 _ouvrirMesDettes();
-              } else if (choix == 'rappels') {
+              } else if (choix == 'parametres') {
                 Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => const ReglagesScreen(),
+                  builder: (_) => ParametresScreen(
+                    boutiqueId: widget.boutiqueId,
+                    estPatron: widget.estPatron,
+                    telephone: supabase.auth.currentUser?.phone,
+                  ),
                 ));
-              } else if (choix == 'abonnement') {
-                ouvrirAbonnement(context,
-                    boutiqueId: widget.boutiqueId, estPatron: widget.estPatron);
-              } else if (choix == 'a_propos') {
-                afficherAPropos(context);
-              } else if (choix == 'deconnexion') {
-                quitterAppli();
-              } else if (choix == 'supprimer_compte') {
-                supprimerMonCompte(context,
-                    cleTexte: widget.estPatron
-                        ? 'supprimer_compte_patron'
-                        : 'supprimer_compte_assistant');
               }
             },
             itemBuilder: (_) => [
+              PopupMenuItem(value: 'cahier', child: Text(t('cahier'))),
               if (widget.estPatron)
                 PopupMenuItem(value: 'equipe', child: Text(t('equipe'))),
-              PopupMenuItem(value: 'cahier', child: Text(t('cahier'))),
-              if (abonnementVisible)
-                PopupMenuItem(value: 'abonnement', child: Text(t('abonnement'))),
-              PopupMenuItem(value: 'rappels', child: Text(t('notifications'))),
               // Un boutiquier peut aussi devoir de l'argent à un autre.
               PopupMenuItem(value: 'mes_dettes', child: Text(t('mes_dettes'))),
               // Écrit dans l'autre langue, avec un globe : on le retrouve même
@@ -206,12 +192,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
                   Text(t('langue_autre')),
                 ]),
               ),
-              PopupMenuItem(value: 'a_propos', child: Text(t('a_propos'))),
-              PopupMenuItem(
-                  value: 'deconnexion', child: Text(t('deconnexion'))),
-              PopupMenuItem(
-                  value: 'supprimer_compte',
-                  child: Text(t('supprimer_compte'))),
+              PopupMenuItem(value: 'parametres', child: Text(t('parametres'))),
             ],
           ),
         ],

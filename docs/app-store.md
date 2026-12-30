@@ -84,7 +84,7 @@ Les notifications au client ne sont pas encore actives sur iPhone. À leur activ
 > Carnet is a bookkeeping notebook for small shop owners in Mauritania. It records what customers owe the shop. It does not lend money, process payments or connect to any bank: "Bankily", "Masrvi" and "Sedad" are only labels noting how a customer paid.
 > Sign in with the test phone number and the fixed code provided; no message is sent. The country code +222 is already filled in.
 > The app is in French and Arabic; the button at the top of the screen switches language.
-> All features are free. Account deletion: menu (three dots, top right) > "Supprimer mon compte".
+> All features are free. Account deletion: menu (three dots, top right) > "Paramètres" > "Supprimer mon compte".
 
 ## 4. Points à surveiller
 

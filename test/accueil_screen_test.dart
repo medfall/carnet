@@ -38,12 +38,12 @@ void main() {
     langue.value = 'fr';
   });
 
-  Future<void> ouvrir(WidgetTester tester) async {
+  Future<void> ouvrir(WidgetTester tester, {bool estPatron = true}) async {
     tester.view.physicalSize = const Size(360, 690);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const MaterialApp(
-      home: AccueilScreen(boutiqueId: 'b', boutiqueNom: 'Boutique', estPatron: true),
+    await tester.pumpWidget(MaterialApp(
+      home: AccueilScreen(boutiqueId: 'b', boutiqueNom: 'Boutique', estPatron: estPatron),
     ));
     await tester.pumpAndSettle();
   }
@@ -62,6 +62,19 @@ void main() {
     expect(find.text('Mariem'), findsOneWidget);
     expect(find.text('Ajouter un client'), findsNothing);
     expect(find.byType(FloatingActionButton), findsOneWidget);
+  });
+
+  testWidgets('menu : cinq choix, quatre pour un assistant', (tester) async {
+    for (final patron in [true, false]) {
+      await ouvrir(tester, estPatron: patron);
+      await tester.tap(find.byType(PopupMenuButton<String>));
+      await tester.pumpAndSettle();
+      final choix = tester
+          .widgetList<PopupMenuItem<String>>(find.byType(PopupMenuItem<String>))
+          .map((c) => c.value);
+      expect(choix, ['cahier', if (patron) 'equipe', 'mes_dettes', 'langue', 'parametres']);
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('la langue se change dans le menu', (tester) async {
