@@ -73,6 +73,11 @@ void main() {
           .widgetList<PopupMenuItem<String>>(find.byType(PopupMenuItem<String>))
           .map((c) => c.value);
       expect(choix, ['cahier', if (patron) 'equipe', 'mes_dettes', 'langue', 'parametres']);
+      // Une icône devant chaque choix.
+      expect(
+          find.descendant(
+              of: find.byType(PopupMenuItem<String>), matching: find.byType(Icon)),
+          findsNWidgets(choix.length));
       await tester.pumpWidget(const SizedBox());
     }
   });

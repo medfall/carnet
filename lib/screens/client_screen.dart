@@ -10,6 +10,7 @@ import '../historique.dart';
 import '../i18n.dart';
 import '../push.dart';
 import '../theme.dart';
+import '../widgets/entree_menu.dart';
 import '../widgets/historique_operations.dart';
 import '../widgets/prevenir_client.dart';
 import '../widgets/regler_credits.dart';
@@ -318,7 +319,7 @@ class _ClientScreenState extends State<ClientScreen> {
                   if (v == 'archiver') _archiver(client);
                 },
                 itemBuilder: (_) => [
-                  PopupMenuItem(value: 'archiver', child: Text(t('archiver'))),
+                  entreeMenu('archiver', Icons.archive_outlined, t('archiver')),
                 ],
               ),
             ],
