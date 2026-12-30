@@ -220,7 +220,7 @@ class _ClientScreenState extends State<ClientScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(t(cle)),
-        content: Text('${t(ops.first.type)} · ${mru(montant)}\n\n${t('${cle}_detail')}'),
+        content: Text('${t(ops.first.type)} · ${isoler(mru(montant))}\n\n${t('${cle}_detail')}'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('garder'))),
           TextButton(

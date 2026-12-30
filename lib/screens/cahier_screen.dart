@@ -261,7 +261,7 @@ class _CahierScreenState extends State<CahierScreen> {
                   title: Text([
                     t('meme_client'),
                     if (memeNom.length > 1 && (c.telephone ?? '').isNotEmpty)
-                      '\u2066${afficherTelephone(c.telephone)}\u2069',
+                      isoler(afficherTelephone(c.telephone)),
                   ].join(' · ')),
                   subtitle: Text(t('meme_client_detail')
                       .replaceAll('{solde}', mru(c.solde))
@@ -298,8 +298,10 @@ class _CahierScreenState extends State<CahierScreen> {
       if (!droits.peutAjouterClient(nb + nouveaux - 1)) {
         await afficherLimiteAtteinte(
           context,
-          message: t(abonnementVisible ? 'limite_clients' : 'limite_clients_simple')
-              .replaceAll('{n}', '${droits.formule.maxClients}'),
+          message: tn(
+            abonnementVisible ? 'limite_clients' : 'limite_clients_simple',
+            droits.formule.maxClients!,
+          ),
           boutiqueId: widget.boutiqueId,
           estPatron: widget.estPatron,
         );
@@ -310,8 +312,7 @@ class _CahierScreenState extends State<CahierScreen> {
     final oui = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(t('cahier_confirmer')
-            .replaceAll('{n}', '${lignes.length}')
+        title: Text(tn('cahier_confirmer', lignes.length)
             .replaceAll('{montant}', mru(total))),
         content: Text(t('cahier_confirmer_detail')),
         actions: [
@@ -335,7 +336,7 @@ class _CahierScreenState extends State<CahierScreen> {
     }
     if (!mounted) return;
     messager.showSnackBar(
-        SnackBar(content: Text(t('cahier_fini').replaceAll('{n}', '${lignes.length}'))));
+        SnackBar(content: Text(tn('cahier_fini', lignes.length))));
     Navigator.of(context).pop();
   }
 
@@ -374,8 +375,7 @@ class _CahierScreenState extends State<CahierScreen> {
             color: vert.withValues(alpha: 0.10),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             child: Text(
-                t('cahier_total')
-                    .replaceAll('{n}', '${lignes.length}')
+                tn('cahier_total', lignes.length)
                     .replaceAll('{montant}', mru(total)),
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: vert)),
           ),
@@ -416,12 +416,12 @@ class _CahierScreenState extends State<CahierScreen> {
                 if (aChoisir > 0)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(t('cahier_reste_choix').replaceAll('{n}', '$aChoisir'),
+                    child: Text(tn('cahier_reste_choix', aChoisir),
                         textAlign: TextAlign.center, style: const TextStyle(color: _orange)),
                   ),
                 FilledButton(
                   onPressed: aChoisir > 0 || _ecoute || _dictee != null ? null : _toutEnregistrer,
-                  child: Text(t('cahier_valider').replaceAll('{n}', '${lignes.length}')),
+                  child: Text(tn('cahier_valider', lignes.length)),
                 ),
               ],
             ),

@@ -109,8 +109,10 @@ class _AccueilScreenState extends State<AccueilScreen> {
     if (!droits.peutAjouterClient(nb)) {
       await afficherLimiteAtteinte(
         context,
-        message: t(abonnementVisible ? 'limite_clients' : 'limite_clients_simple')
-            .replaceAll('{n}', '${droits.formule.maxClients}'),
+        message: tn(
+          abonnementVisible ? 'limite_clients' : 'limite_clients_simple',
+          droits.formule.maxClients!,
+        ),
         boutiqueId: widget.boutiqueId,
         estPatron: widget.estPatron,
       );
@@ -193,10 +195,12 @@ class _AccueilScreenState extends State<AccueilScreen> {
       ),
       floatingActionButton: vide
           ? null
-          : FloatingActionButton.extended(
+          : FloatingActionButton(
+              // Sans texte : plus large, il cachait le montant d'un client.
               onPressed: _ajouterClient,
-              icon: const Icon(Icons.person_add_alt_1),
-              label: Text(t('nouveau_client')),
+              tooltip: t('nouveau_client'),
+              shape: const CircleBorder(),
+              child: const Icon(Icons.person_add_alt_1),
             ),
       body: Builder(
         builder: (context) {
@@ -258,7 +262,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
                             color: Colors.white,
                             fontSize: 34,
                             fontWeight: FontWeight.w700)),
-                    Text('$nbCredit ${t('clients_credit')}',
+                    Text(tn('clients_credit', nbCredit),
                         style: const TextStyle(color: Colors.white70)),
                   ],
                 ),
@@ -410,7 +414,7 @@ class _BandeauRelance extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(t('a_relancer').replaceAll('{n}', '$nb'),
+                    Text(tn('a_relancer', nb),
                         style: const TextStyle(
                             fontWeight: FontWeight.w700, color: rouge)),
                     Text(mru(montant), textDirection: TextDirection.ltr),
@@ -455,17 +459,12 @@ class _BandeauAbonnement extends StatelessWidget {
     final max = d.formule.maxClients;
     if (d.etat == EtatAbonnement.grace) {
       alerte = true;
-      texte = t('bandeau_grace')
-          .replaceAll('{formule}', nom)
-          .replaceAll('{n}', '${d.joursGrace(maintenant)}');
+      texte = tn('bandeau_grace', d.joursGrace(maintenant)).replaceAll('{formule}', nom);
     } else if (d.etat == EtatAbonnement.actif && jours != null && jours <= 7) {
-      texte = t('bandeau_fin_proche')
-          .replaceAll('{formule}', nom)
-          .replaceAll('{n}', '$jours');
+      texte = tn('bandeau_fin_proche', jours).replaceAll('{formule}', nom);
     } else if (max != null && nbClients >= max - 5) {
       alerte = nbClients >= max;
-      texte = t('bandeau_limite_proche')
-          .replaceAll('{n}', '$nbClients')
+      texte = tn('bandeau_limite_proche', nbClients)
           .replaceAll('{max}', '$max');
     }
     if (texte == null || d.lancement || (urgentSeulement && !alerte)) {
@@ -506,15 +505,13 @@ class _LigneClient extends StatelessWidget {
     final nom = ligne['nom'] as String? ?? '';
     final jours = _joursSansPaiement(ligne);
     final enRetard = solde > 0 && jours != null && jours >= seuil;
-    String sousTitre = afficherTelephone(ligne['telephone'] as String?);
-    // Isolé de gauche à droite : sinon l'arabe met le « + » à la fin.
-    if (sousTitre.isNotEmpty) sousTitre = '\u2066$sousTitre\u2069';
-    if (solde > 0 && jours != null) {
-      final quand = jours == 0
-          ? t('aujourdhui')
-          : t('il_y_a_jours').replaceAll('{n}', '$jours');
-      sousTitre = sousTitre.isEmpty ? quand : '$sousTitre · $quand';
-    }
+    final tel = isoler(afficherTelephone(ligne['telephone'] as String?));
+    // Le délai a sa propre ligne : à côté du numéro, il était coupé en deux.
+    final sousTitre = [
+      if (tel.isNotEmpty) tel,
+      if (solde > 0 && jours != null)
+        jours == 0 ? t('aujourdhui') : tn('il_y_a_jours', jours),
+    ].join('\n');
     return ListTile(
       onTap: onTap,
       minVerticalPadding: 12,
