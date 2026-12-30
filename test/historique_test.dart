@@ -155,19 +155,49 @@ void main() {
     Future<void> afficher(WidgetTester tester, Widget w) =>
         tester.pumpWidget(MaterialApp(home: Scaffold(body: w)));
 
-    testWidgets('le crédit payé est barré avec 0, les autres ont une case', (tester) async {
-      final coches = <String>[];
-      await afficher(tester,
-          HistoriqueOperations(lignes: lignes, onCocher: (l) => coches.add(l.ligne.id), onAnnuler: (_) {}));
+    testWidgets('le crédit payé est barré avec 0', (tester) async {
+      await afficher(tester, HistoriqueOperations(lignes: lignes, onAnnuler: (_) {}));
       expect(find.text('0'), findsOneWidget);
       expect(find.text('payé'), findsOneWidget);
       expect(find.textContaining('payé le 10 déc. 2026 · Espèces'), findsOneWidget);
       final montant = tester.widget<Text>(find.text('+${mru(55)}'));
       expect(montant.style!.decoration, TextDecoration.lineThrough);
+      expect(find.byType(Checkbox), findsNothing);
+    });
+
+    testWidgets('choisir les crédits payés : seulement ceux à régler, avec une case',
+        (tester) async {
+      final coches = <String>[];
+      await afficher(tester,
+          HistoriqueOperations(lignes: lignes, onCocher: (l) => coches.add(l.ligne.id)));
+      expect(find.text('Crédit · thé'), findsNothing);
       expect(find.byType(Checkbox), findsNWidgets(2));
       await tester.tap(find.byType(Checkbox).first);
       await tester.tap(find.text('Crédit · coca'));
       expect(coches, ['2', '3']);
+    });
+
+    testWidgets('annuler : seulement sur la ligne touchée', (tester) async {
+      final annules = <String>[];
+      await afficher(tester,
+          HistoriqueOperations(lignes: lignes, onAnnuler: (l) => annules.add(l.ligne.id)));
+      expect(find.byType(TextButton), findsNothing);
+      await tester.tap(find.text('Crédit · eau'));
+      await tester.pump();
+      await tester.tap(find.text('Crédit · coca'));
+      await tester.pump();
+      expect(find.byType(TextButton), findsOneWidget);
+      await tester.tap(find.text(t('annuler_ce_credit')));
+      await tester.pump();
+      expect(annules, ['3']);
+      expect(find.byType(TextButton), findsNothing);
+    });
+
+    testWidgets('sans opération : ni titre, ni filtres', (tester) async {
+      await afficher(tester, const HistoriqueOperations(lignes: []));
+      expect(find.byType(ChoiceChip), findsNothing);
+      expect(find.text(t('historique')), findsNothing);
+      expect(find.text(t('aucune_operation')), findsOneWidget);
     });
 
     testWidgets('filtres À régler et Payé', (tester) async {
@@ -185,7 +215,9 @@ void main() {
     testWidgets('côté client : ni case, ni annulation', (tester) async {
       await afficher(tester, HistoriqueOperations(lignes: lignes));
       expect(find.byType(Checkbox), findsNothing);
-      expect(find.text(t('annuler')), findsNothing);
+      await tester.tap(find.text('Crédit · eau'));
+      await tester.pump();
+      expect(find.byType(TextButton), findsNothing);
       expect(find.text(t('cochez_credits')), findsNothing);
     });
   });
