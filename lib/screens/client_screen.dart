@@ -132,9 +132,19 @@ class _ClientScreenState extends State<ClientScreen> {
   Future<void> _rappel(Map client, {bool autreLangue = false}) async {
     final tel = client['telephone'] as String?;
     if (tel == null || tel.isEmpty) {
+      // Le message reste affiché si on quitte la fiche : son bouton doit marcher
+      // aussi depuis l'écran d'avant, quand le contexte de la fiche n'existe plus.
+      final navigateur = Navigator.of(context);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        persist: false,
+        duration: const Duration(seconds: 10),
         content: Text(t('pas_de_telephone')),
-        action: SnackBarAction(label: t('ajouter_numero'), onPressed: () => _modifier(client)),
+        action: SnackBarAction(
+          label: t('ajouter_numero'),
+          onPressed: () {
+            if (navigateur.mounted) _modifier(client, navigateur.context);
+          },
+        ),
       ));
       return;
     }
@@ -251,7 +261,7 @@ class _ClientScreenState extends State<ClientScreen> {
     });
   }
 
-  Future<void> _modifier(Map client) async {
+  Future<void> _modifier(Map client, BuildContext context) async {
     await afficherFormulaireClient(
       context,
       boutiqueId: widget.boutiqueId,
@@ -312,7 +322,7 @@ class _ClientScreenState extends State<ClientScreen> {
               IconButton(
                 tooltip: t('modifier_client'),
                 icon: const Icon(Icons.edit_outlined),
-                onPressed: () => _modifier(client),
+                onPressed: () => _modifier(client, context),
               ),
               PopupMenuButton<String>(
                 onSelected: (v) {
