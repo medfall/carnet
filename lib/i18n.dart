@@ -152,7 +152,7 @@ const _textes = <String, Map<String, String>>{
   'chargement': {'fr': 'Chargement de votre carnet…', 'ar': 'جارٍ تحميل دفترك…'},
   // Boutiquier ou client ?
   'choix_titre': {'fr': 'Vous êtes…', 'ar': 'أنت…'},
-  'choix_boutiquier': {'fr': 'Je suis boutiquier', 'ar': 'أنا صاحب متجر'},
+  'choix_boutiquier': {'fr': 'Je suis boutiquier', 'ar': 'أنا صاحب دكان'},
   'choix_boutiquier_detail': {
     'fr': 'Je note les crédits de mes clients, seul ou avec un assistant.',
     'ar': 'أسجّل ديون زبائني، وحدي أو مع مساعد.',
@@ -160,30 +160,30 @@ const _textes = <String, Map<String, String>>{
   'choix_client': {'fr': 'Je suis client', 'ar': 'أنا زبون'},
   'choix_client_detail': {
     'fr': 'Je veux voir ce que je dois dans chaque boutique.',
-    'ar': 'أريد أن أرى ما عليّ في كل متجر.',
+    'ar': 'أريد أن أرى ما عليّ في كل دكان.',
   },
   'choix_info': {
     'fr': 'Vous pourrez toujours utiliser les deux.',
     'ar': 'يمكنك دائماً استعمال الاثنين.',
   },
   // Boutique
-  'creer_boutique': {'fr': 'Créer ma boutique', 'ar': 'إنشاء متجري'},
-  'nom_boutique': {'fr': 'Nom de la boutique', 'ar': 'اسم المتجر'},
+  'creer_boutique': {'fr': 'Créer ma boutique', 'ar': 'إنشاء دكاني'},
+  'nom_boutique': {'fr': 'Nom de la boutique', 'ar': 'اسم الدكان'},
   'creer': {'fr': 'Créer', 'ar': 'إنشاء'},
-  'je_suis_assistant': {'fr': 'Je suis assistant d\'un boutiquier', 'ar': 'أنا مساعد لصاحب متجر'},
+  'je_suis_assistant': {'fr': 'Je suis assistant d\'un boutiquier', 'ar': 'أنا مساعد لصاحب دكان'},
   'employe_info': {
     'fr': 'Vous êtes assistant ? Demandez au boutiquier de vous ajouter avec ce numéro, puis touchez «\u00A0Actualiser\u00A0». Si votre accès a été désactivé, seul le boutiquier peut le réactiver.',
-    'ar': 'هل أنت مساعد؟ اطلب من صاحب المتجر إضافتك بهذا الرقم ثم اضغط «\u00A0تحديث\u00A0». إذا أُوقف حسابك فصاحب المتجر وحده يمكنه إعادة تفعيله.',
+    'ar': 'هل أنت مساعد؟ اطلب من صاحب الدكان إضافتك بهذا الرقم ثم اضغط «\u00A0تحديث\u00A0». إذا أُوقف حسابك فصاحب الدكان وحده يمكنه إعادة تفعيله.',
   },
   'actualiser': {'fr': 'Actualiser', 'ar': 'تحديث'},
   // Espace client
   'mes_dettes': {'fr': 'Ce que je dois', 'ar': 'ما عليّ من ديون'},
   'vous_devez': {'fr': 'Vous devez', 'ar': 'المبلغ الذي عليك'},
-  'dans_n_boutiques': {'fr': 'dans {n} boutique(s)', 'ar': 'عدد المتاجر: {n}'},
+  'dans_n_boutiques': {'fr': 'dans {n} boutique(s)', 'ar': 'عدد الدكاكين: {n}'},
   'mis_a_jour_le': {'fr': 'Mis à jour le {date}', 'ar': 'آخر تحديث: {date}'},
   'aucune_dette': {
     'fr': 'Aucun crédit n\'est noté avec votre numéro. Si un boutiquier vous fait crédit, demandez-lui d\'ajouter votre numéro à votre fiche.',
-    'ar': 'لا يوجد دين مسجل برقمك. إذا كان لك دين عند صاحب متجر، فاطلب منه إضافة رقمك إلى بطاقتك.',
+    'ar': 'لا يوجد دين مسجل برقمك. إذا كان لك دين عند صاحب دكان، فاطلب منه إضافة رقمك إلى بطاقتك.',
   },
   'dettes_hors_ligne': {
     'fr': 'Mise à jour impossible. Vérifiez le réseau.',
@@ -192,12 +192,12 @@ const _textes = <String, Map<String, String>>{
   'aucun_paiement': {'fr': 'Aucun paiement noté', 'ar': 'لا توجد دفعة مسجلة'},
   'dernier_paiement_le': {'fr': 'Dernier paiement : {date}', 'ar': 'آخر دفعة: {date}'},
   'avance': {'fr': 'Avance', 'ar': 'رصيد لك'},
-  'boutique_vous_doit': {'fr': 'La boutique vous doit', 'ar': 'المبلغ الذي لك عند المتجر'},
+  'boutique_vous_doit': {'fr': 'La boutique vous doit', 'ar': 'المبلغ الذي لك عند الدكان'},
   'total_pris': {'fr': 'Pris à crédit', 'ar': 'مجموع الدين'},
   'total_paye': {'fr': 'Déjà payé', 'ar': 'المدفوع'},
   'dette_erreur_info': {
     'fr': 'Une erreur ? Voyez avec le boutiquier : lui seul peut corriger son carnet.',
-    'ar': 'هناك خطأ؟ تواصل مع صاحب المتجر: هو وحده يمكنه تصحيح دفتره.',
+    'ar': 'هناك خطأ؟ تواصل مع صاحب الدكان: هو وحده يمكنه تصحيح دفتره.',
   },
   // Accueil
   'total_du': {'fr': 'On vous doit', 'ar': 'المبلغ المستحق لك'},
@@ -356,7 +356,7 @@ const _textes = <String, Map<String, String>>{
   'notif_credit': {'fr': 'Me prévenir quand un crédit est noté', 'ar': 'أعلمني عند تسجيل دين باسمي'},
   'notif_credit_info': {
     'fr': 'Une notification donne la boutique, le montant et la date.',
-    'ar': 'إشعار يذكر المتجر والمبلغ والتاريخ.',
+    'ar': 'إشعار يذكر الدكان والمبلغ والتاريخ.',
   },
   'notif_bloquees': {
     'fr': 'Les notifications de Carnet sont bloquées dans les réglages du téléphone. Autorisez-les pour être prévenu.',
@@ -365,7 +365,7 @@ const _textes = <String, Map<String, String>>{
   'notif_credit_canal': {'fr': 'Crédits à mon nom', 'ar': 'ديون باسمي'},
   'notif_credit_canal_info': {
     'fr': 'Quand un boutiquier note un crédit sur mon numéro',
-    'ar': 'عندما يسجل صاحب متجر ديناً برقمي',
+    'ar': 'عندما يسجل صاحب دكان ديناً برقمي',
   },
   // Code PIN
   'pin_choisir': {'fr': 'Choisissez un code à 4 chiffres', 'ar': 'اختر رمزاً من 4 أرقام'},
@@ -417,7 +417,7 @@ const _textes = <String, Map<String, String>>{
   'erreurs_compris': {'fr': 'J\'ai noté, effacer la liste', 'ar': 'فهمت، امسح القائمة'},
   'raison_droits': {
     'fr': 'accès refusé (compte désactivé ou action réservée au boutiquier)',
-    'ar': 'تم رفض الوصول (حساب موقوف أو عملية خاصة بصاحب المتجر)',
+    'ar': 'تم رفض الوصول (حساب موقوف أو عملية خاصة بصاحب الدكان)',
   },
   'raison_conflit': {'fr': 'en conflit avec une donnée existante', 'ar': 'تتعارض مع بيانات موجودة'},
   'raison_donnee': {'fr': 'donnée refusée', 'ar': 'بيانات مرفوضة'},
@@ -471,7 +471,7 @@ const _textes = <String, Map<String, String>>{
   'garder': {'fr': 'Garder', 'ar': 'إبقاء'},
   'seul_patron_annule': {
     'fr': 'Seul le boutiquier peut annuler une opération.',
-    'ar': 'صاحب المتجر وحده يمكنه إلغاء عملية.',
+    'ar': 'صاحب الدكان وحده يمكنه إلغاء عملية.',
   },
   'modifier_client': {'fr': 'Modifier le client', 'ar': 'تعديل الزبون'},
   'archiver': {'fr': 'Archiver', 'ar': 'أرشفة'},
@@ -486,7 +486,7 @@ const _textes = <String, Map<String, String>>{
   },
   'archiver_solde_negatif': {
     'fr': 'Impossible d\'archiver : la boutique doit encore {montant} à ce client.',
-    'ar': 'لا يمكن الأرشفة: على المتجر \u2066{montant}\u2069 لهذا الزبون.',
+    'ar': 'لا يمكن الأرشفة: على الدكان \u2066{montant}\u2069 لهذا الزبون.',
   },
   // Saisie
   'montant': {'fr': 'Montant (MRU)', 'ar': 'المبلغ (أوقية)'},
@@ -509,7 +509,7 @@ const _textes = <String, Map<String, String>>{
   },
   // Équipe
   'ajouter_employe': {'fr': 'Ajouter un assistant', 'ar': 'إضافة مساعد'},
-  'patron': {'fr': 'Boutiquier', 'ar': 'صاحب المتجر'},
+  'patron': {'fr': 'Boutiquier', 'ar': 'صاحب الدكان'},
   'employe': {'fr': 'Assistant', 'ar': 'مساعد'},
   'en_attente_connexion': {'fr': 'pas encore connecté', 'ar': 'لم يدخل بعد'},
   'actif': {'fr': 'actif', 'ar': 'مفعّل'},
@@ -517,18 +517,18 @@ const _textes = <String, Map<String, String>>{
   'desactiver_titre': {'fr': 'Désactiver {nom} ?', 'ar': 'إيقاف حساب {nom}؟'},
   'desactiver_detail': {
     'fr': 'Il ne pourra plus voir ni noter les crédits de la boutique dès que son téléphone se connecte. Vous pourrez le réactiver à tout moment.',
-    'ar': 'لن يستطيع رؤية ديون المتجر ولا تسجيلها بمجرد اتصال هاتفه بالإنترنت. يمكنك إعادة تفعيله في أي وقت.',
+    'ar': 'لن يستطيع رؤية ديون الدكان ولا تسجيلها بمجرد اتصال هاتفه بالإنترنت. يمكنك إعادة تفعيله في أي وقت.',
   },
   'desactiver': {'fr': 'Désactiver', 'ar': 'إيقاف'},
   'reactiver_titre': {'fr': 'Réactiver {nom} ?', 'ar': 'إعادة تفعيل حساب {nom}؟'},
   'reactiver_detail': {
     'fr': 'Il retrouvera l\'accès à tous les clients et crédits de la boutique.',
-    'ar': 'سيستعيد الوصول إلى كل زبائن المتجر وديونهم.',
+    'ar': 'سيستعيد الوصول إلى كل زبائن الدكان وديونهم.',
   },
   'reactiver': {'fr': 'Réactiver', 'ar': 'إعادة التفعيل'},
   'employe_explication': {
     'fr': 'L\'assistant installe l\'appli et se connecte avec ce numéro. Il voit tous les clients et leur historique, note des crédits et des paiements, ajoute des clients et envoie des rappels. Seul le boutiquier peut annuler une opération.',
-    'ar': 'يثبت المساعد التطبيق ويدخل بهذا الرقم. يرى كل الزبائن وسجلهم، ويسجل الديون والمدفوعات، ويضيف زبائن ويرسل تذكيرات. صاحب المتجر وحده يمكنه إلغاء عملية.',
+    'ar': 'يثبت المساعد التطبيق ويدخل بهذا الرقم. يرى كل الزبائن وسجلهم، ويسجل الديون والمدفوعات، ويضيف زبائن ويرسل تذكيرات. صاحب الدكان وحده يمكنه إلغاء عملية.',
   },
   // Abonnement
   'abonnement': {'fr': 'Mon abonnement', 'ar': 'اشتراكي'},
@@ -590,7 +590,7 @@ const _textes = <String, Map<String, String>>{
     'ar': 'تذكيرات واتساب تلقائية: {n} في الشهر (قريباً)',
   },
   'f_pdf': {'fr': 'Rapports et export PDF (bientôt)', 'ar': 'تقارير وتصدير PDF (قريباً)'},
-  'f_multi': {'fr': 'Plusieurs boutiques (bientôt)', 'ar': 'عدة متاجر (قريباً)'},
+  'f_multi': {'fr': 'Plusieurs boutiques (bientôt)', 'ar': 'عدة دكاكين (قريباً)'},
   'f_sauvegarde': {'fr': 'Sauvegarde en ligne', 'ar': 'حفظ على الإنترنت'},
   'comment_passer': {
     'fr': 'Pour passer à Pro ou Commerçant, demandez un code d\'activation à BelTech ou à un agent, puis saisissez-le ici.',
@@ -605,7 +605,7 @@ const _textes = <String, Map<String, String>>{
   'activer': {'fr': 'Activer', 'ar': 'تفعيل'},
   'seul_patron_code': {
     'fr': 'Seul le boutiquier peut saisir un code d\'activation.',
-    'ar': 'صاحب المتجر وحده يمكنه إدخال رمز التفعيل.',
+    'ar': 'صاحب الدكان وحده يمكنه إدخال رمز التفعيل.',
   },
   'code_ok_formule': {
     'fr': 'Formule {formule} activée jusqu\'au {date}.',
@@ -653,15 +653,15 @@ const _textes = <String, Map<String, String>>{
   'continuer': {'fr': 'Continuer', 'ar': 'متابعة'},
   'supprimer_compte_patron': {
     'fr': 'Votre boutique et tout son carnet (clients, crédits, paiements, équipe) disparaîtront pour tout le monde, y compris sur les téléphones de vos assistants.\n\nVous avez 30 jours pour tout récupérer, en vous reconnectant avec votre numéro. Ensuite, les noms, numéros et notes seront effacés pour toujours. Seuls des totaux anonymes seront gardés (montants et dates).',
-    'ar': 'سيختفي متجرك وكل دفتره (الزبائن، الديون، الدفعات، الفريق) عند الجميع، بما في ذلك هواتف مساعديك.\n\nلديك 30 يوماً لاسترجاع كل شيء بالدخول من جديد برقمك. بعد ذلك تُمحى الأسماء والأرقام والملاحظات نهائياً، ولا تبقى إلا مجاميع بدون أسماء (مبالغ وتواريخ).',
+    'ar': 'سيختفي دكانك وكل دفتره (الزبائن، الديون، الدفعات، الفريق) عند الجميع، بما في ذلك هواتف مساعديك.\n\nلديك 30 يوماً لاسترجاع كل شيء بالدخول من جديد برقمك. بعد ذلك تُمحى الأسماء والأرقام والملاحظات نهائياً، ولا تبقى إلا مجاميع بدون أسماء (مبالغ وتواريخ).',
   },
   'supprimer_compte_assistant': {
     'fr': 'Vous n\'aurez plus accès à la boutique. Les opérations que vous avez notées restent dans le carnet de la boutique.\n\nVous avez 30 jours pour récupérer votre compte, en vous reconnectant avec votre numéro. Ensuite, il sera effacé pour toujours.',
-    'ar': 'لن تتمكن من دخول المتجر. العمليات التي سجّلتها تبقى في دفتر المتجر.\n\nلديك 30 يوماً لاسترجاع حسابك بالدخول من جديد برقمك. بعد ذلك يُمحى نهائياً.',
+    'ar': 'لن تتمكن من دخول الدكان. العمليات التي سجّلتها تبقى في دفتر الدكان.\n\nلديك 30 يوماً لاسترجاع حسابك بالدخول من جديد برقمك. بعد ذلك يُمحى نهائياً.',
   },
   'supprimer_compte_client': {
     'fr': 'Vous ne verrez plus vos dettes ici. Ce que les boutiquiers ont noté reste dans leur carnet : supprimer le compte n\'efface pas une dette.\n\nVous avez 30 jours pour récupérer votre compte, en vous reconnectant avec votre numéro. Ensuite, il sera effacé pour toujours.',
-    'ar': 'لن ترى ديونك هنا. ما سجّله أصحاب المتاجر يبقى في دفاترهم: حذف الحساب لا يمحو الدين.\n\nلديك 30 يوماً لاسترجاع حسابك بالدخول من جديد برقمك. بعد ذلك يُمحى نهائياً.',
+    'ar': 'لن ترى ديونك هنا. ما سجّله أصحاب الدكاكين يبقى في دفاترهم: حذف الحساب لا يمحو الدين.\n\nلديك 30 يوماً لاسترجاع حسابك بالدخول من جديد برقمك. بعد ذلك يُمحى نهائياً.',
   },
   'supprimer_compte_dernier': {
     'fr': 'Dernière confirmation : supprimer votre compte ? Il faut du réseau.',
@@ -700,7 +700,7 @@ String messageRappel({
         'Vous pouvez payer en espèces à la boutique ou par Bankily, Masrvi ou Sedad. Merci !';
   }
   return 'السلام عليكم $client، تذكير من $boutique: المبلغ المتبقي $montant. '
-      'يمكنك الدفع نقداً في المتجر أو عبر بنكيلي أو مصرفي أو سداد. شكراً!';
+      'يمكنك الدفع نقداً في الدكان أو عبر بنكيلي أو مصرفي أو سداد. شكراً!';
 }
 
 /// Message WhatsApp qui annonce au client un crédit qui vient d'être noté.
