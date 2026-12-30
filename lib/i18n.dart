@@ -47,6 +47,64 @@ Future<void> memoriserLangueDuCompte() async {
 /// Texte traduit dans la langue courante.
 String t(String cle) => _textes[cle]?[langue.value] ?? _textes[cle]?['fr'] ?? cle;
 
+/// Comme [t], pour un texte qui contient un nombre : « {n:jour} » devient
+/// « يومين », « 3 أيام » ou « 11 يوماً ». « {n} » seul est le nombre tel quel.
+String tn(String cle, int n) => t(cle).replaceAllMapped(
+    RegExp(r'\{n(?::(\w+))?\}'), (m) => m[1] == null ? '$n' : _compter(m[1]!, n));
+
+/// « Repris du cahier » est enregistré avec le crédit, dans la langue du moment :
+/// il s'affiche dans la langue actuelle. Le reste est ce que le boutiquier a écrit.
+String descriptionAffichee(String? description) {
+  const cle = 'cahier_description';
+  return _textes[cle]!.containsValue(description) ? t(cle) : description ?? '';
+}
+
+/// Le nombre et son nom accordé. En arabe : 1 et 2 s'écrivent sans chiffre, puis
+/// pluriel de 3 à 10, singulier en -an de 11 à 99, singulier simple à 100, et ainsi
+/// de suite selon les deux derniers chiffres (103 comme 3, 111 comme 11).
+String _compter(String nom, int n) {
+  if (langue.value != 'ar') {
+    final (un, plusieurs) = _nomsFr[nom]!;
+    return '$n ${n < 2 ? un : plusieurs}';
+  }
+  final f = _nomsAr[nom]!;
+  if (n == 1) return f.un;
+  if (n == 2) return f.deux;
+  final reste = n % 100;
+  return '$n ${reste >= 3 && reste <= 10 ? f.pluriel : reste >= 11 ? f.accusatif : f.simple}';
+}
+
+const _nomsFr = {
+  'client_sujet': ('client', 'clients'),
+};
+
+/// Les noms en « _sujet » servent quand le nom est sujet : « deux » s'y écrit en -ان
+/// (زبونان). Les autres servent après une préposition ou un nom : -ين (زبونين).
+const _nomsAr = {
+  'jour': (un: 'يوم واحد', deux: 'يومين', pluriel: 'أيام', accusatif: 'يوماً', simple: 'يوم'),
+  'client': (
+    un: 'زبون واحد', deux: 'زبونين', pluriel: 'زبائن', accusatif: 'زبوناً', simple: 'زبون', //
+  ),
+  'client_sujet': (
+    un: 'زبون واحد', deux: 'زبونان', pluriel: 'زبائن', accusatif: 'زبوناً', simple: 'زبون', //
+  ),
+  'ligne': (un: 'سطر واحد', deux: 'سطرين', pluriel: 'أسطر', accusatif: 'سطراً', simple: 'سطر'),
+  'operation': (
+    un: 'عملية واحدة', deux: 'عمليتين', pluriel: 'عمليات', accusatif: 'عملية', simple: 'عملية', //
+  ),
+  'essai_sujet': (
+    un: 'محاولة واحدة', deux: 'محاولتان', pluriel: 'محاولات', accusatif: 'محاولة', //
+    simple: 'محاولة',
+  ),
+  'telephone': (
+    un: 'هاتف واحد', deux: 'هاتفين', pluriel: 'هواتف', accusatif: 'هاتفاً', simple: 'هاتف', //
+  ),
+  'sms': (
+    un: 'رسالة SMS واحدة', deux: 'رسالتي SMS', pluriel: 'رسائل SMS', //
+    accusatif: 'رسالة SMS', simple: 'رسالة SMS',
+  ),
+};
+
 const _textes = <String, Map<String, String>>{
   'app': {'fr': 'Carnet de crédit', 'ar': 'دفتر الديون'},
   'langue_autre': {'fr': 'عربي', 'ar': 'Français'},
@@ -55,7 +113,7 @@ const _textes = <String, Map<String, String>>{
   'a_propos': {'fr': 'À propos', 'ar': 'حول التطبيق'},
   'a_propos_info': {
     'fr': 'Carnet est une application de BelTech, en Mauritanie.',
-    'ar': 'دفتر الديون تطبيق من شركة بلتك في موريتانيا.',
+    'ar': 'كرنة تطبيق من شركة بلتك في موريتانيا.',
   },
   'confidentialite': {'fr': 'Confidentialité', 'ar': 'سياسة الخصوصية'},
   'suppression_compte': {'fr': 'Supprimer mon compte', 'ar': 'حذف حسابي'},
@@ -89,7 +147,7 @@ const _textes = <String, Map<String, String>>{
   },
   'premiere_connexion': {
     'fr': 'La première connexion demande du réseau. Ensuite, tout marche hors ligne.',
-    'ar': 'الاتصال الأول يحتاج إلى شبكة. بعد ذلك يعمل كل شيء بدون إنترنت.',
+    'ar': 'أول دخول يحتاج إلى الإنترنت. بعد ذلك يعمل كل شيء بدون إنترنت.',
   },
   'chargement': {'fr': 'Chargement de votre carnet…', 'ar': 'جارٍ تحميل دفترك…'},
   // Boutiquier ou client ?
@@ -114,8 +172,8 @@ const _textes = <String, Map<String, String>>{
   'creer': {'fr': 'Créer', 'ar': 'إنشاء'},
   'je_suis_assistant': {'fr': 'Je suis assistant d\'un boutiquier', 'ar': 'أنا مساعد لصاحب متجر'},
   'employe_info': {
-    'fr': 'Vous êtes assistant ? Demandez au boutiquier de vous ajouter avec ce numéro, puis touchez « Actualiser ». Si votre accès a été désactivé, seul le boutiquier peut le réactiver.',
-    'ar': 'هل أنت مساعد؟ اطلب من صاحب المتجر إضافتك بهذا الرقم ثم اضغط « تحديث ». إذا أُوقف حسابك فصاحب المتجر وحده يمكنه إعادة تفعيله.',
+    'fr': 'Vous êtes assistant ? Demandez au boutiquier de vous ajouter avec ce numéro, puis touchez «\u00A0Actualiser\u00A0». Si votre accès a été désactivé, seul le boutiquier peut le réactiver.',
+    'ar': 'هل أنت مساعد؟ اطلب من صاحب المتجر إضافتك بهذا الرقم ثم اضغط «\u00A0تحديث\u00A0». إذا أُوقف حسابك فصاحب المتجر وحده يمكنه إعادة تفعيله.',
   },
   'actualiser': {'fr': 'Actualiser', 'ar': 'تحديث'},
   // Espace client
@@ -131,10 +189,10 @@ const _textes = <String, Map<String, String>>{
     'fr': 'Mise à jour impossible. Vérifiez le réseau.',
     'ar': 'تعذر التحديث. تحقق من الشبكة.',
   },
-  'aucun_paiement': {'fr': 'Aucun paiement noté', 'ar': 'لا يوجد دفع مسجل'},
-  'dernier_paiement_le': {'fr': 'Dernier paiement : {date}', 'ar': 'آخر دفع: {date}'},
+  'aucun_paiement': {'fr': 'Aucun paiement noté', 'ar': 'لا توجد دفعة مسجلة'},
+  'dernier_paiement_le': {'fr': 'Dernier paiement : {date}', 'ar': 'آخر دفعة: {date}'},
   'avance': {'fr': 'Avance', 'ar': 'رصيد لك'},
-  'boutique_vous_doit': {'fr': 'La boutique vous doit', 'ar': 'المتجر مدين لك'},
+  'boutique_vous_doit': {'fr': 'La boutique vous doit', 'ar': 'المبلغ الذي لك عند المتجر'},
   'total_pris': {'fr': 'Pris à crédit', 'ar': 'مجموع الدين'},
   'total_paye': {'fr': 'Déjà payé', 'ar': 'المدفوع'},
   'dette_erreur_info': {
@@ -143,7 +201,7 @@ const _textes = <String, Map<String, String>>{
   },
   // Accueil
   'total_du': {'fr': 'On vous doit', 'ar': 'المبلغ المستحق لك'},
-  'clients_credit': {'fr': 'clients à crédit', 'ar': 'زبائن بالدين'},
+  'clients_credit': {'fr': '{n:client_sujet} à crédit', 'ar': '{n:client_sujet} بالدين'},
   'rechercher': {'fr': 'Rechercher un client', 'ar': 'البحث عن زبون'},
   'aucun_resultat': {'fr': 'Aucun client trouvé.', 'ar': 'لم يُعثر على أي زبون.'},
   'ajouter_client': {'fr': 'Ajouter un client', 'ar': 'إضافة زبون'},
@@ -157,16 +215,17 @@ const _textes = <String, Map<String, String>>{
   'plafond': {'fr': 'Crédit maximum (facultatif, MRU)', 'ar': 'الحد الأقصى للدين (اختياري، أوقية)'},
   'annuler': {'fr': 'Annuler', 'ar': 'إلغاء'},
   // Reprendre mon cahier
+  // « \u00A0 » : espace insécable, un guillemet ne reste jamais seul en fin de ligne.
   'cahier': {'fr': 'Reprendre mon cahier', 'ar': 'نقل دفتري الورقي'},
   'cahier_intro': {
-    'fr': 'Pour chaque client du cahier, dites ou tapez son nom et le total qu\'il doit. Par exemple : « Ahmed 3 500 ».',
-    'ar': 'لكل زبون في الدفتر، قل أو اكتب اسمه ومجموع ما عليه. مثلاً: « أحمد 3500 ».',
+    'fr': 'Pour chaque client du cahier, dites ou tapez son nom et le total qu\'il doit. Par exemple : «\u00A0Ahmed\u00A03\u202F500\u00A0».',
+    'ar': 'لكل زبون في الدفتر، قل أو اكتب اسمه ومجموع ما عليه. مثلاً: «\u00A0أحمد\u00A03500\u00A0».',
   },
   'cahier_garde': {
     'fr': 'Rien n\'est ajouté au carnet avant votre accord. La liste reste sur ce téléphone si vous arrêtez.',
     'ar': 'لا يُضاف شيء إلى دفترك قبل موافقتك. تبقى القائمة في هذا الهاتف إذا توقفت.',
   },
-  'total_client': {'fr': 'Total (MRU)', 'ar': 'المجموع (أوقية)'},
+  'total_client': {'fr': 'Total (MRU)', 'ar': 'المجموع MRU'},
   'ajouter_ligne': {'fr': 'Ajouter à la liste', 'ar': 'إضافة إلى القائمة'},
   'dicter': {'fr': 'Dicter', 'ar': 'تحدّث'},
   'dictee_ecoute': {'fr': 'J\'écoute…', 'ar': 'أستمع إليك…'},
@@ -200,8 +259,8 @@ const _textes = <String, Map<String, String>>{
   'redire': {'fr': 'Redire', 'ar': 'إعادة'},
   'nom_propose': {'fr': 'Plutôt : {nom} ?', 'ar': 'أو: {nom}؟'},
   'ligne_pas_finie': {
-    'fr': '« {nom} » n\'est pas encore dans la liste. Complétez, ou effacez.',
-    'ar': '« {nom} » ليس في القائمة بعد. أكمله أو امسحه.',
+    'fr': '«\u00A0{nom}\u00A0» n\'est pas encore dans la liste. Complétez, ou effacez.',
+    'ar': '«\u00A0{nom}\u00A0» ليس في القائمة بعد. أكمله أو امسحه.',
   },
   'effacer': {'fr': 'Effacer', 'ar': 'مسح'},
   'cahier_total': {'fr': '{n} client(s) · {montant}', 'ar': 'الزبائن: {n} · \u2066{montant}\u2069'},
@@ -238,18 +297,18 @@ const _textes = <String, Map<String, String>>{
   'cahier_valider': {'fr': 'Tout enregistrer ({n})', 'ar': 'حفظ الكل ({n})'},
   'cahier_reste_choix': {
     'fr': 'Encore {n} ligne(s) orange à choisir avant d\'enregistrer.',
-    'ar': 'بقي {n} سطر برتقالي للاختيار قبل الحفظ.',
+    'ar': 'بقي عليك الاختيار في الأسطر البرتقالية ({n}) قبل الحفظ.',
   },
   'cahier_confirmer': {
     'fr': 'Enregistrer {n} ligne(s), {montant} en tout ?',
-    'ar': 'حفظ {n} سطر، بمجموع \u2066{montant}\u2069؟',
+    'ar': 'حفظ {n:ligne}، بمجموع \u2066{montant}\u2069؟',
   },
   'cahier_confirmer_detail': {
     'fr': 'Avez-vous comparé la liste avec votre cahier ? Chaque total sera noté comme un crédit à la date d\'aujourd\'hui.',
     'ar': 'هل قارنت القائمة بدفترك الورقي؟ سيُسجَّل كل مجموع كدين بتاريخ اليوم.',
   },
   'cahier_verifier': {'fr': 'Je vérifie', 'ar': 'سأتحقق'},
-  'cahier_fini': {'fr': '{n} ligne(s) ajoutée(s) à votre carnet.', 'ar': 'أُضيف {n} سطر إلى دفترك.'},
+  'cahier_fini': {'fr': '{n} ligne(s) ajoutée(s) à votre carnet.', 'ar': 'تمت إضافة {n:ligne} إلى دفترك.'},
   'cahier_erreur': {
     'fr': 'L\'enregistrement s\'est arrêté. Les lignes encore dans la liste ne sont pas dans le carnet : réessayez.',
     'ar': 'توقف الحفظ. الأسطر الباقية في القائمة لم تُضف إلى الدفتر: حاول مرة أخرى.',
@@ -257,11 +316,11 @@ const _textes = <String, Map<String, String>>{
   'cahier_description': {'fr': 'Repris du cahier', 'ar': 'من الدفتر الورقي'},
   // Rappels au boutiquier
   'notifications': {'fr': 'Notifications', 'ar': 'الإشعارات'},
-  'a_relancer': {'fr': '{n} client(s) à relancer', 'ar': '{n} زبون للتذكير'},
+  'a_relancer': {'fr': '{n} client(s) à relancer', 'ar': '{n:client_sujet} بحاجة إلى تذكير'},
   'voir': {'fr': 'Voir', 'ar': 'عرض'},
   'tout_voir': {'fr': 'Tout voir', 'ar': 'عرض الكل'},
   'retard_apres': {'fr': 'Client en retard après', 'ar': 'الزبون متأخر بعد'},
-  'n_jours': {'fr': '{n} jours', 'ar': '{n} يوماً'},
+  'n_jours': {'fr': '{n} jours', 'ar': '{n:jour}'},
   'retard_info': {
     'fr': 'Un client est en retard s\'il n\'a rien payé depuis ce nombre de jours. Il s\'affiche en rouge.',
     'ar': 'يكون الزبون متأخراً إذا لم يدفع شيئاً منذ هذا العدد من الأيام. يظهر باللون الأحمر.',
@@ -272,12 +331,12 @@ const _textes = <String, Map<String, String>>{
     'ar': 'إشعار يخبرك بمن يجب تذكيره. لا شيء إذا لم يتأخر أحد.',
   },
   'heure_rappel': {'fr': 'Heure du rappel', 'ar': 'وقت التذكير'},
-  'notif_titre': {'fr': '{n} client(s) à relancer', 'ar': '{n} زبون للتذكير'},
+  'notif_titre': {'fr': '{n} client(s) à relancer', 'ar': '{n:client_sujet} بحاجة إلى تذكير'},
   'notif_texte': {
     'fr': '{montant} en retard. Touchez pour envoyer les rappels.',
-    'ar': '{montant} متأخرة. اضغط لإرسال التذكيرات.',
+    'ar': '\u2066{montant}\u2069 متأخرة. اضغط لإرسال التذكيرات.',
   },
-  'notif_canal': {'fr': 'Clients à relancer', 'ar': 'زبائن للتذكير'},
+  'notif_canal': {'fr': 'Clients à relancer', 'ar': 'زبائن بحاجة إلى تذكير'},
   'notif_canal_info': {
     'fr': 'Rappel quotidien des clients en retard',
     'ar': 'تذكير يومي بالزبائن المتأخرين',
@@ -322,7 +381,7 @@ const _textes = <String, Map<String, String>>{
   },
   'pin_faux': {
     'fr': 'Code incorrect. Encore {n} essai(s).',
-    'ar': 'رمز غير صحيح. بقيت {n} محاولة.',
+    'ar': 'رمز غير صحيح. بقيت {n:essai_sujet}.',
   },
   'pin_oublie': {'fr': 'Code oublié ou autre numéro ?', 'ar': 'نسيت الرمز أو تريد رقماً آخر؟'},
   'pin_oublie_info': {
@@ -338,7 +397,7 @@ const _textes = <String, Map<String, String>>{
     'fr': 'Des opérations ne sont pas encore envoyées. Si vous continuez maintenant, elles seront perdues.',
     'ar': 'بعض العمليات لم تُرسل بعد. إذا تابعت الآن ستضيع.',
   },
-  'il_y_a_jours': {'fr': 'il y a {n} j', 'ar': 'منذ {n} يوم'},
+  'il_y_a_jours': {'fr': 'il y a {n} j', 'ar': 'منذ {n:jour}'},
   'aujourdhui': {'fr': 'aujourd\'hui', 'ar': 'اليوم'},
   'solde_nul': {'fr': 'soldé', 'ar': 'مسدد'},
   // Synchro
@@ -347,7 +406,7 @@ const _textes = <String, Map<String, String>>{
   'sync_hors_ligne': {'fr': 'Hors ligne', 'ar': 'بدون اتصال'},
   'erreurs_sync': {
     'fr': '{n} opération(s) refusée(s) par le serveur',
-    'ar': '{n} عملية رفضها الخادم',
+    'ar': 'رفض الخادم {n:operation}',
   },
   'erreurs_voir': {'fr': 'Voir', 'ar': 'عرض'},
   'erreurs_titre': {'fr': 'Envois refusés par le serveur', 'ar': 'عمليات رفضها الخادم'},
@@ -367,7 +426,7 @@ const _textes = <String, Map<String, String>>{
   'credit': {'fr': 'Crédit', 'ar': 'دين'},
   'paiement': {'fr': 'Paiement', 'ar': 'دفع'},
   'annulation': {'fr': 'Annulation', 'ar': 'إلغاء'},
-  'annulee': {'fr': 'annulée', 'ar': 'ملغاة'},
+  'annulee': {'fr': 'annulée', 'ar': 'ملغى'},
   'rappel_whatsapp': {'fr': 'Rappel WhatsApp', 'ar': 'تذكير واتساب'},
   'pas_de_telephone': {
     'fr': 'Ajoutez le numéro du client pour lui envoyer un rappel.',
@@ -379,12 +438,12 @@ const _textes = <String, Map<String, String>>{
   'aucune_operation': {'fr': 'Aucune opération.', 'ar': 'لا توجد عمليات.'},
   'date': {'fr': 'Date', 'ar': 'التاريخ'},
   'filtre_tout': {'fr': 'Tout', 'ar': 'الكل'},
-  'filtre_a_regler': {'fr': 'À régler', 'ar': 'غير مدفوع'},
+  'filtre_a_regler': {'fr': 'À régler', 'ar': 'متبقي'},
   'filtre_paye': {'fr': 'Payé', 'ar': 'مدفوع'},
   'filtre_vide': {'fr': 'Rien ici.', 'ar': 'لا شيء هنا.'},
   'badge_paye': {'fr': 'payé', 'ar': 'مدفوع'},
   'paye_le': {'fr': 'payé le {date}', 'ar': 'دُفع في {date}'},
-  'reste_montant': {'fr': 'reste {montant}', 'ar': 'الباقي \u2066{montant}\u2069'},
+  'reste_montant': {'fr': 'reste {montant}', 'ar': 'المتبقي \u2066{montant}\u2069'},
   'choisir_credits': {'fr': 'Choisir les crédits payés', 'ar': 'اختيار الديون المدفوعة'},
   'cochez_credits': {
     'fr': 'Cochez les crédits à marquer comme payés.',
@@ -395,13 +454,13 @@ const _textes = <String, Map<String, String>>{
     'fr': '{n} crédit(s) payé(s) : {montant}',
     'ar': 'الديون المدفوعة ({n}): \u2066{montant}\u2069',
   },
-  'marquer_paye': {'fr': 'Marquer comme payé', 'ar': 'تسجيل كمدفوع'},
+  'marquer_paye': {'fr': 'Marquer comme payé', 'ar': 'تأكيد الدفع'},
   'annuler_ce_credit': {'fr': 'Annuler ce crédit', 'ar': 'إلغاء هذا الدين'},
-  'annuler_ce_paiement': {'fr': 'Annuler ce paiement', 'ar': 'إلغاء هذا الدفع'},
-  'annuler_reglement': {'fr': 'Annuler ce paiement ?', 'ar': 'إلغاء هذا الدفع؟'},
+  'annuler_ce_paiement': {'fr': 'Annuler ce paiement', 'ar': 'إلغاء هذه الدفعة'},
+  'annuler_reglement': {'fr': 'Annuler ce paiement ?', 'ar': 'إلغاء هذه الدفعة؟'},
   'annuler_reglement_detail': {
     'fr': 'Le crédit sera de nouveau à régler.',
-    'ar': 'سيعود هذا الدين غير مدفوع.',
+    'ar': 'سيصبح هذا الدين متبقياً من جديد.',
   },
   'annuler_operation': {'fr': 'Annuler cette opération ?', 'ar': 'إلغاء هذه العملية؟'},
   'annuler_operation_detail': {
@@ -423,11 +482,11 @@ const _textes = <String, Map<String, String>>{
   },
   'archiver_solde_du': {
     'fr': 'Impossible d\'archiver : ce client doit encore {montant}. Notez son paiement d\'abord.',
-    'ar': 'لا يمكن الأرشفة: على هذا الزبون {montant}. سجّل دفعه أولاً.',
+    'ar': 'لا يمكن الأرشفة: على هذا الزبون \u2066{montant}\u2069. سجّل ما دفعه أولاً.',
   },
   'archiver_solde_negatif': {
     'fr': 'Impossible d\'archiver : la boutique doit encore {montant} à ce client.',
-    'ar': 'لا يمكن الأرشفة: على المتجر {montant} لهذا الزبون.',
+    'ar': 'لا يمكن الأرشفة: على المتجر \u2066{montant}\u2069 لهذا الزبون.',
   },
   // Saisie
   'montant': {'fr': 'Montant (MRU)', 'ar': 'المبلغ (أوقية)'},
@@ -439,32 +498,32 @@ const _textes = <String, Map<String, String>>{
   'sedad': {'fr': 'Sedad', 'ar': 'سداد'},
   'tout_paye': {'fr': 'Tout payé', 'ar': 'دفع الكل'},
   'noter_credit': {'fr': 'Noter le crédit', 'ar': 'تسجيل الدين'},
-  'noter_paiement': {'fr': 'Noter le paiement', 'ar': 'تسجيل الدفع'},
+  'noter_paiement': {'fr': 'Noter le paiement', 'ar': 'تسجيل الدفعة'},
   'plafond_depasse': {
     'fr': 'Attention : ce crédit dépasse le plafond du client.',
     'ar': 'تنبيه: هذا الدين يتجاوز الحد المسموح للزبون.',
   },
   'paiement_superieur': {
     'fr': 'Le paiement est plus grand que ce qu\'il doit.',
-    'ar': 'الدفع أكبر من المبلغ المستحق.',
+    'ar': 'المبلغ المدفوع أكبر مما عليه.',
   },
   // Équipe
   'ajouter_employe': {'fr': 'Ajouter un assistant', 'ar': 'إضافة مساعد'},
   'patron': {'fr': 'Boutiquier', 'ar': 'صاحب المتجر'},
   'employe': {'fr': 'Assistant', 'ar': 'مساعد'},
-  'en_attente_connexion': {'fr': 'pas encore connecté', 'ar': 'لم يتصل بعد'},
+  'en_attente_connexion': {'fr': 'pas encore connecté', 'ar': 'لم يدخل بعد'},
   'actif': {'fr': 'actif', 'ar': 'مفعّل'},
-  'inactif': {'fr': 'désactivé', 'ar': 'موقوف'},
-  'desactiver_titre': {'fr': 'Désactiver {nom} ?', 'ar': 'إيقاف {nom}؟'},
+  'inactif': {'fr': 'désactivé', 'ar': 'غير مفعّل'},
+  'desactiver_titre': {'fr': 'Désactiver {nom} ?', 'ar': 'إيقاف حساب {nom}؟'},
   'desactiver_detail': {
     'fr': 'Il ne pourra plus voir ni noter les crédits de la boutique dès que son téléphone se connecte. Vous pourrez le réactiver à tout moment.',
-    'ar': 'لن يستطيع رؤية أو تسجيل ديون المتجر بمجرد اتصال هاتفه. يمكنك إعادة تفعيله في أي وقت.',
+    'ar': 'لن يستطيع رؤية ديون المتجر ولا تسجيلها بمجرد اتصال هاتفه بالإنترنت. يمكنك إعادة تفعيله في أي وقت.',
   },
   'desactiver': {'fr': 'Désactiver', 'ar': 'إيقاف'},
-  'reactiver_titre': {'fr': 'Réactiver {nom} ?', 'ar': 'إعادة تفعيل {nom}؟'},
+  'reactiver_titre': {'fr': 'Réactiver {nom} ?', 'ar': 'إعادة تفعيل حساب {nom}؟'},
   'reactiver_detail': {
     'fr': 'Il retrouvera l\'accès à tous les clients et crédits de la boutique.',
-    'ar': 'سيستعيد الوصول إلى كل زبائن وديون المتجر.',
+    'ar': 'سيستعيد الوصول إلى كل زبائن المتجر وديونهم.',
   },
   'reactiver': {'fr': 'Réactiver', 'ar': 'إعادة التفعيل'},
   'employe_explication': {
@@ -481,7 +540,7 @@ const _textes = <String, Map<String, String>>{
   'sans_fin': {'fr': 'Sans date de fin', 'ar': 'بدون تاريخ انتهاء'},
   'formule_grace': {
     'fr': 'Terminée le {date}. Elle reste active encore {n} jour(s) : saisissez un nouveau code.',
-    'ar': 'انتهت في {date}. تبقى مفعّلة {n} يوم: أدخل رمزاً جديداً.',
+    'ar': 'انتهت في {date}. تبقى مفعّلة لمدة {n:jour}: أدخل رمزاً جديداً.',
   },
   'formule_expiree': {
     'fr': 'Votre formule {formule} s\'est terminée le {date}. Vous êtes revenu à Gratuit. Rien n\'est effacé.',
@@ -489,20 +548,20 @@ const _textes = <String, Map<String, String>>{
   },
   'bandeau_fin_proche': {
     'fr': 'Votre formule {formule} se termine dans {n} jour(s)',
-    'ar': 'باقة {formule} تنتهي بعد {n} يوم',
+    'ar': 'باقة {formule} تنتهي بعد {n:jour}',
   },
   'bandeau_grace': {
     'fr': 'Formule {formule} terminée : encore {n} jour(s) pour la renouveler',
-    'ar': 'انتهت باقة {formule}: بقي {n} يوم لتجديدها',
+    'ar': 'انتهت باقة {formule}: جدّدها خلال {n:jour}',
   },
   'bandeau_limite_proche': {
     'fr': '{n} clients sur {max} avec la formule Gratuit',
-    'ar': '{n} زبون من {max} في الباقة المجانية',
+    'ar': '{n:client_sujet} من أصل {max} في الباقة المجانية',
   },
   'lancement': {'fr': 'Lancement gratuit', 'ar': 'إطلاق مجاني'},
   'lancement_info': {
     'fr': 'Pendant le lancement, tout est offert : clients illimités et jusqu\'à {n} téléphones.',
-    'ar': 'خلال فترة الإطلاق كل شيء مجاني: زبائن بلا حدود وحتى {n} هواتف.',
+    'ar': 'خلال فترة الإطلاق كل شيء مجاني: زبائن بلا حدود وحتى {n:telephone}.',
   },
   'lancement_jusqu': {'fr': 'Offert jusqu\'au {date}.', 'ar': 'مجاني حتى {date}.'},
   'lancement_apres': {
@@ -515,12 +574,12 @@ const _textes = <String, Map<String, String>>{
   'sms_restants': {'fr': 'SMS restants', 'ar': 'رسائل SMS المتبقية'},
   'illimite': {'fr': 'illimité', 'ar': 'غير محدود'},
   'les_formules': {'fr': 'Les formules', 'ar': 'الباقات'},
-  'f_clients_max': {'fr': 'Jusqu\'à {n} clients', 'ar': 'حتى {n} زبون'},
+  'f_clients_max': {'fr': 'Jusqu\'à {n} clients', 'ar': 'حتى {n:client}'},
   'f_clients_illimites': {'fr': 'Clients illimités', 'ar': 'زبائن بلا حدود'},
   'f_telephones_1': {'fr': '1 téléphone', 'ar': 'هاتف واحد'},
   'f_telephones_n': {
     'fr': '{n} téléphones (vous et {m} assistant(s))',
-    'ar': '{n} هواتف (أنت و{m} مساعد)',
+    'ar': 'عدد الهواتف: {n} (أنت ومساعدوك)',
   },
   'f_rappels_manuels': {
     'fr': 'Rappels WhatsApp depuis votre téléphone',
@@ -528,7 +587,7 @@ const _textes = <String, Map<String, String>>{
   },
   'f_rappels_auto': {
     'fr': '{n} rappels WhatsApp automatiques par mois (bientôt)',
-    'ar': '{n} تذكير واتساب تلقائي في الشهر (قريباً)',
+    'ar': 'تذكيرات واتساب تلقائية: {n} في الشهر (قريباً)',
   },
   'f_pdf': {'fr': 'Rapports et export PDF (bientôt)', 'ar': 'تقارير وتصدير PDF (قريباً)'},
   'f_multi': {'fr': 'Plusieurs boutiques (bientôt)', 'ar': 'عدة متاجر (قريباً)'},
@@ -552,7 +611,7 @@ const _textes = <String, Map<String, String>>{
     'fr': 'Formule {formule} activée jusqu\'au {date}.',
     'ar': 'تم تفعيل باقة {formule} حتى {date}.',
   },
-  'code_ok_sms': {'fr': '{n} SMS ajoutés.', 'ar': 'تمت إضافة {n} رسالة SMS.'},
+  'code_ok_sms': {'fr': '{n} SMS ajoutés.', 'ar': 'تمت إضافة {n:sms}.'},
   'code_invalide': {
     'fr': 'Ce code n\'existe pas. Vérifiez les lettres et les chiffres.',
     'ar': 'هذا الرمز غير موجود. تحقق من الحروف والأرقام.',
@@ -568,20 +627,20 @@ const _textes = <String, Map<String, String>>{
   },
   'limite_clients': {
     'fr': 'La formule Gratuit permet {n} clients. Passez à Pro pour en ajouter d\'autres. Vos clients actuels restent tous visibles.',
-    'ar': 'الباقة المجانية تسمح بـ {n} زبون. انتقل إلى برو لإضافة المزيد. يبقى كل زبائنك الحاليين ظاهرين.',
+    'ar': 'الباقة المجانية تسمح بإضافة {n:client}. انتقل إلى برو لإضافة المزيد. يبقى كل زبائنك الحاليين ظاهرين.',
   },
   'limite_telephones': {
     'fr': 'Votre formule permet {n} téléphone(s) actif(s). Passez à une formule supérieure pour ajouter un assistant.',
-    'ar': 'باقتك تسمح بـ {n} هاتف مفعّل. انتقل إلى باقة أعلى لإضافة مساعد.',
+    'ar': 'عدد الهواتف المسموح بها في باقتك: {n}. انتقل إلى باقة أعلى لإضافة مساعد.',
   },
   // Versions iPhone : sans invitation à changer de formule (règle Apple 3.1.1).
   'limite_clients_simple': {
     'fr': 'Vous avez atteint la limite de {n} clients. Vos clients actuels restent tous visibles.',
-    'ar': 'لقد بلغت الحد الأقصى وهو {n} زبون. يبقى كل زبائنك الحاليين ظاهرين.',
+    'ar': 'لقد بلغت الحد الأقصى لعدد الزبائن ({n}). يبقى كل زبائنك الحاليين ظاهرين.',
   },
   'limite_telephones_simple': {
     'fr': 'Vous avez atteint la limite de {n} téléphone(s) actif(s).',
-    'ar': 'لقد بلغت الحد الأقصى وهو {n} هاتف مفعّل.',
+    'ar': 'لقد بلغت الحد الأقصى لعدد الهواتف المفعّلة ({n}).',
   },
   'limite_titre': {'fr': 'Limite atteinte', 'ar': 'تم بلوغ الحد'},
   'voir_abonnement': {'fr': 'Voir mon abonnement', 'ar': 'عرض اشتراكي'},
@@ -594,11 +653,11 @@ const _textes = <String, Map<String, String>>{
   'continuer': {'fr': 'Continuer', 'ar': 'متابعة'},
   'supprimer_compte_patron': {
     'fr': 'Votre boutique et tout son carnet (clients, crédits, paiements, équipe) disparaîtront pour tout le monde, y compris sur les téléphones de vos assistants.\n\nVous avez 30 jours pour tout récupérer, en vous reconnectant avec votre numéro. Ensuite, les noms, numéros et notes seront effacés pour toujours. Seuls des totaux anonymes seront gardés (montants et dates).',
-    'ar': 'سيختفي دكانك وكل دفتره (الزبائن، الديون، الدفعات، الفريق) عند الجميع، بما في ذلك هواتف مساعديك.\n\nلديك 30 يوماً لاسترجاع كل شيء بالدخول من جديد برقمك. بعد ذلك تُمحى الأسماء والأرقام والملاحظات نهائياً، ولا تبقى إلا مجاميع مجهولة الهوية (مبالغ وتواريخ).',
+    'ar': 'سيختفي متجرك وكل دفتره (الزبائن، الديون، الدفعات، الفريق) عند الجميع، بما في ذلك هواتف مساعديك.\n\nلديك 30 يوماً لاسترجاع كل شيء بالدخول من جديد برقمك. بعد ذلك تُمحى الأسماء والأرقام والملاحظات نهائياً، ولا تبقى إلا مجاميع بدون أسماء (مبالغ وتواريخ).',
   },
   'supprimer_compte_assistant': {
     'fr': 'Vous n\'aurez plus accès à la boutique. Les opérations que vous avez notées restent dans le carnet de la boutique.\n\nVous avez 30 jours pour récupérer votre compte, en vous reconnectant avec votre numéro. Ensuite, il sera effacé pour toujours.',
-    'ar': 'لن تتمكن من دخول الدكان. العمليات التي سجّلتها تبقى في دفتر الدكان.\n\nلديك 30 يوماً لاسترجاع حسابك بالدخول من جديد برقمك. بعد ذلك يُمحى نهائياً.',
+    'ar': 'لن تتمكن من دخول المتجر. العمليات التي سجّلتها تبقى في دفتر المتجر.\n\nلديك 30 يوماً لاسترجاع حسابك بالدخول من جديد برقمك. بعد ذلك يُمحى نهائياً.',
   },
   'supprimer_compte_client': {
     'fr': 'Vous ne verrez plus vos dettes ici. Ce que les boutiquiers ont noté reste dans leur carnet : supprimer le compte n\'efface pas une dette.\n\nVous avez 30 jours pour récupérer votre compte, en vous reconnectant avec votre numéro. Ensuite, il sera effacé pour toujours.',

@@ -25,7 +25,7 @@ class BandeauErreursSync extends StatelessWidget {
         return MaterialBanner(
           backgroundColor: rouge.withValues(alpha: 0.08),
           leading: const Icon(Icons.error_outline, color: rouge),
-          content: Text(t('erreurs_sync').replaceAll('{n}', '$n')),
+          content: Text(tn('erreurs_sync', n)),
           actions: [
             TextButton(
               onPressed: () => afficherErreursSync(context),
@@ -107,7 +107,7 @@ String descriptionErreur(Map l) {
       final description = d['description'];
       return [
         t(d['type'] as String? ?? 'operation'),
-        if (montant is int) mru(montant),
+        if (montant is int) isoler(mru(montant)),
         client,
         if (description is String && description.isNotEmpty) description,
       ].join(' · ');

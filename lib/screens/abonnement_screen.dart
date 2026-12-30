@@ -129,7 +129,7 @@ class _AbonnementScreenState extends State<AbonnementScreen> {
     );
     if (resultat == null || !mounted) return;
     final message = resultat.type == 'sms'
-        ? t('code_ok_sms').replaceAll('{n}', '${resultat.smsAjoutes ?? 0}')
+        ? tn('code_ok_sms', resultat.smsAjoutes ?? 0)
         : t('code_ok_formule')
             .replaceAll('{formule}', nomFormule(resultat.formule ?? 'pro'))
             .replaceAll('{date}', dateJour(resultat.expireLe));
@@ -223,7 +223,7 @@ class _CarteFormule extends StatelessWidget {
               Text(t('lancement'),
                   style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: vert)),
               const SizedBox(height: 4),
-              Text(t('lancement_info').replaceAll('{n}', '${d.formule.maxTelephones}')),
+              Text(tn('lancement_info', d.formule.maxTelephones)),
               if (d.finLancement != null)
                 Text(t('lancement_jusqu').replaceAll('{date}', dateJour(d.finLancement)),
                     style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -243,9 +243,8 @@ class _CarteFormule extends StatelessWidget {
             : t('valable_jusqu').replaceAll('{date}', dateJour(d.expireLe));
       case EtatAbonnement.grace:
         couleur = rouge;
-        detail = t('formule_grace')
-            .replaceAll('{date}', dateJour(d.expireLe))
-            .replaceAll('{n}', '${d.joursGrace(maintenant)}');
+        detail = tn('formule_grace', d.joursGrace(maintenant))
+            .replaceAll('{date}', dateJour(d.expireLe));
       case EtatAbonnement.expire:
         couleur = rouge;
         detail = t('formule_expiree')
@@ -320,15 +319,14 @@ class _CarteOffre extends StatelessWidget {
     final points = <String>[
       f.maxClients == null
           ? t('f_clients_illimites')
-          : t('f_clients_max').replaceAll('{n}', '${f.maxClients}'),
+          : tn('f_clients_max', f.maxClients!),
       f.maxTelephones == 1
           ? t('f_telephones_1')
-          : t('f_telephones_n')
-              .replaceAll('{n}', '${f.maxTelephones}')
+          : tn('f_telephones_n', f.maxTelephones)
               .replaceAll('{m}', '${f.maxTelephones - 1}'),
       t('f_sauvegarde'),
       t('f_rappels_manuels'),
-      if (f.rappelsAutoMois > 0) t('f_rappels_auto').replaceAll('{n}', '${f.rappelsAutoMois}'),
+      if (f.rappelsAutoMois > 0) tn('f_rappels_auto', f.rappelsAutoMois),
       if (f.exportPdf) t('f_pdf'),
       if (f.multiBoutiques) t('f_multi'),
     ];

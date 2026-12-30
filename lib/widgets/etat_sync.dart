@@ -30,7 +30,7 @@ class _EtatSyncState extends State<EtatSync> {
             final String texte;
             if (attente > 0) {
               icone = connecte ? Icons.cloud_upload_outlined : Icons.cloud_off_outlined;
-              texte = t('sync_attente').replaceAll('{n}', '$attente');
+              texte = tn('sync_attente', attente);
             } else if (!connecte) {
               icone = Icons.cloud_off_outlined;
               texte = t('sync_hors_ligne');

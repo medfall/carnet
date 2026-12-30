@@ -83,7 +83,7 @@ class _PinScreenState extends State<PinScreen> {
         } else {
           setState(() {
             _saisie = '';
-            _message = t('pin_faux').replaceAll('{n}', '$restants');
+            _message = tn('pin_faux', restants);
           });
         }
       }

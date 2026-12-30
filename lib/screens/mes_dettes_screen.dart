@@ -193,7 +193,7 @@ class _EnteteTotal extends StatelessWidget {
               textDirection: TextDirection.ltr,
               style: const TextStyle(
                   color: Colors.white, fontSize: 34, fontWeight: FontWeight.w700)),
-          Text(t('dans_n_boutiques').replaceAll('{n}', '${dettes.nbBoutiquesDues}'),
+          Text(tn('dans_n_boutiques', dettes.nbBoutiquesDues),
               style: const TextStyle(color: Colors.white70)),
           const SizedBox(height: 8),
           Text(t('mis_a_jour_le').replaceAll('{date}', dateCourte(dettes.recuLe)),
