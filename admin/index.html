@@ -19,12 +19,14 @@
   <form id="f-mdp">
     <label>E-mail <input name="email" type="email" autocomplete="username" required></label>
     <label>Mot de passe <input name="mdp" type="password" autocomplete="current-password" required></label>
+    <p class="aide">Le mot de passe choisi à la création du compte. Le code à 6 chiffres vient à l'étape suivante.</p>
     <button>Continuer</button>
   </form>
 
   <form id="f-code" hidden>
     <div id="inscription" hidden>
       <p>Première connexion : ajoutez Carnet à une application de codes (Mots de passe sur iPhone, Google Authenticator…).</p>
+      <p class="aide">Si l'application a déjà une entrée Carnet, supprimez-la d'abord : seul ce QR code est valable.</p>
       <img id="qr" alt="QR code à scanner avec l'application de codes" width="200" height="200">
       <p><a id="lien-otp">Sur ce téléphone : ouvrir l'application de codes</a></p>
       <details><summary>Ou taper la clé à la main</summary><code id="cle"></code></details>

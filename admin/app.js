@@ -71,7 +71,10 @@ function oublier() {
 function expliquer(e) {
   if (e.statut === 429) return 'Trop d\'essais. Attendez quelques minutes.';
   if (e.code === 'invalid_credentials') return 'E-mail ou mot de passe incorrect.';
-  if (e.code === 'mfa_verification_failed') return 'Code incorrect ou expiré.';
+  if (e.code === 'mfa_verification_failed') {
+    return $('inscription').hidden ? 'Code incorrect ou expiré.'
+      : 'Code incorrect. Dans l\'application de codes, supprimez les entrées Carnet, scannez ce QR code, puis tapez le nouveau code.';
+  }
   return e.message;
 }
 
