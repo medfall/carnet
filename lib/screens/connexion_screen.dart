@@ -6,7 +6,9 @@ import '../config.dart';
 import '../db/database.dart';
 import '../format.dart';
 import '../i18n.dart';
+import '../pays.dart';
 import '../widgets/bouton_langue.dart';
+import '../widgets/champ_telephone.dart';
 import '../widgets/signature_beltech.dart';
 
 /// Connexion par numéro de téléphone et code reçu par WhatsApp (ou SMS).
@@ -20,6 +22,7 @@ class ConnexionScreen extends StatefulWidget {
 class _ConnexionScreenState extends State<ConnexionScreen> {
   final _numero = TextEditingController();
   final _code = TextEditingController();
+  Pays _pays = mauritanie;
   String? _telephone; // format international sans « + » une fois le code envoyé
   String? _erreur;
   bool _occupe = false;
@@ -32,9 +35,9 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
   }
 
   Future<void> _envoyerCode() async {
-    final tel = normaliserTelephoneInternational(_numero.text);
+    final tel = normaliserTelephonePourPays(_numero.text, _pays);
     if (tel == null) {
-      setState(() => _erreur = t('telephone_invalide_international'));
+      setState(() => _erreur = t('telephone_invalide_pays'));
       return;
     }
     setState(() {
@@ -92,18 +95,11 @@ class _ConnexionScreenState extends State<ConnexionScreen> {
             Center(child: Image.asset('assets/logo.png', width: 80, height: 80)),
             const SizedBox(height: 24),
             if (!etapeCode) ...[
-              TextField(
+              ChampTelephone(
                 controller: _numero,
-                keyboardType: TextInputType.phone,
-                textDirection: TextDirection.ltr,
-                style: const TextStyle(fontSize: 22, letterSpacing: 2),
-                decoration: InputDecoration(
-                  labelText: t('telephone'),
-                  prefixText: saisieInternationale(_numero.text) ? null : '+222 ',
-                  helperText: t('telephone_autre_pays'),
-                ),
-                onChanged: (_) => setState(() {}),
-                onSubmitted: (_) => _envoyerCode(),
+                pays: _pays,
+                onPays: (p) => setState(() => _pays = p),
+                onSubmitted: _envoyerCode,
               ),
               const SizedBox(height: 16),
               FilledButton(

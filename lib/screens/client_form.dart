@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../db/database.dart';
 import '../format.dart';
 import '../i18n.dart';
+import '../pays.dart';
+import '../widgets/champ_telephone.dart';
 
 /// Formulaire d'ajout ou de modification d'un client.
 /// Renvoie l'id du client enregistré, ou null si annulé.
@@ -51,7 +53,12 @@ class _FormulaireClient extends StatefulWidget {
 
 class _FormulaireClientState extends State<_FormulaireClient> {
   late final _nom = TextEditingController(text: widget.nom ?? '');
-  late final _telInitial = telephoneAModifier(widget.telephone);
+  late final _telComplet = telephoneAModifier(widget.telephone);
+  late final _paysInitial = paysDeLaSaisie(_telComplet, actuel: mauritanie) ?? mauritanie;
+  late final _telInitial = paysDeLaSaisie(_telComplet, actuel: mauritanie) == null
+      ? _telComplet
+      : sansIndicatif(_telComplet, _paysInitial);
+  late Pays _pays = _paysInitial;
   late final _tel = TextEditingController(text: _telInitial);
   late final _plafond = TextEditingController(text: widget.plafond?.toString() ?? '');
   String? _erreurTel;
@@ -68,13 +75,15 @@ class _FormulaireClientState extends State<_FormulaireClient> {
     final nom = _nom.text.trim();
     if (nom.isEmpty) return;
     String? tel;
-    if (widget.clientId != null && _tel.text == _telInitial) {
+    if (widget.clientId != null &&
+        _tel.text == _telInitial &&
+        _pays.indicatif == _paysInitial.indicatif) {
       // Numéro pas touché : la fiche garde exactement celui qu'elle avait.
       tel = widget.telephone;
     } else if (_tel.text.trim().isNotEmpty) {
-      tel = normaliserTelephoneInternational(_tel.text);
+      tel = normaliserTelephonePourPays(_tel.text, _pays);
       if (tel == null) {
-        setState(() => _erreurTel = t('telephone_invalide_international'));
+        setState(() => _erreurTel = t('telephone_invalide_pays'));
         return;
       }
     }
@@ -114,21 +123,27 @@ class _FormulaireClientState extends State<_FormulaireClient> {
               decoration: InputDecoration(labelText: t('nom')),
             ),
             const SizedBox(height: 12),
-            TextField(
+            ChampTelephone(
               controller: _tel,
-              keyboardType: TextInputType.phone,
-              textDirection: TextDirection.ltr,
-              decoration: InputDecoration(
-                labelText: t('telephone_facultatif'),
-                prefixText: saisieInternationale(_tel.text) ? null : '+222 ',
-                errorText: _erreurTel,
-                errorMaxLines: 2,
-                // Le boutiquier doit savoir que ce numéro ouvre l'espace client.
-                helperText: '${t('telephone_autre_pays')}\n${t('telephone_client_info')}',
-                helperMaxLines: 4,
-              ),
-              onChanged: (_) => setState(() => _erreurTel = null),
+              pays: _pays,
+              label: t('telephone_facultatif'),
+              onPays: (p) => setState(() {
+                _pays = p;
+                _erreurTel = null;
+              }),
+              onChanged: () => setState(() => _erreurTel = null),
             ),
+            const SizedBox(height: 6),
+            // Sous toute la ligne : le champ du numéro est trop étroit pour ce texte.
+            if (_erreurTel != null)
+              Text(_erreurTel!,
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: Theme.of(context).colorScheme.error))
+            else
+              // Le boutiquier doit savoir que ce numéro ouvre l'espace client.
+              Text(t('telephone_client_info'), style: Theme.of(context).textTheme.bodySmall),
             // Le plafond n'est proposé qu'en modification : à la création, nom et téléphone suffisent.
             if (widget.clientId != null) ...[
               const SizedBox(height: 12),

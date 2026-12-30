@@ -1,5 +1,6 @@
 import 'config.dart';
 import 'i18n.dart';
+import 'pays.dart';
 
 /// 12500 -> "12 500 MRU"
 String mru(int montant) {
@@ -28,9 +29,17 @@ String? normaliserTelephone(String saisie) {
 
 /// Pays où le numéro local commence par un 0 qui disparaît après l'indicatif :
 /// « +33 06 12… » s'écrit en fait « +33 6 12… ». Ailleurs (Italie, Côte d'Ivoire,
-/// Congo…), ce 0 fait partie du numéro : on n'y touche pas.
+/// Congo…), ce 0 fait partie du numéro : on n'y touche pas. Liste : libphonenumber.
 const _indicatifsSansZero = [
-  '20', '31', '32', '33', '41', '44', '46', '49', '90', '212', '213', '966', '971', //
+  '20', '27', '31', '32', '33', '40', '41', '43', '44', '46', '49', '51', //
+  '53', '54', '55', '57', '58', '60', '61', '62', '63', '64', '66', '81', //
+  '82', '84', '86', '90', '91', '92', '93', '94', '95', '98', '211', '212', //
+  '213', '218', '231', '232', '233', '234', '243', '249', '250', '251', '252', '254', //
+  '255', '256', '260', '261', '262', '263', '264', '265', '291', '353', '355', '358', //
+  '359', '370', '373', '374', '377', '380', '381', '382', '383', '385', '386', '387', //
+  '389', '421', '423', '508', '590', '591', '593', '594', '595', '596', '598', '686', //
+  '850', '855', '856', '880', '886', '961', '962', '963', '964', '966', '967', '970', //
+  '971', '972', '976', '977', '994', '995', '996', //
 ];
 
 /// Vrai si le numéro est saisi avec son indicatif (« +33 6… » ou « 0033 6… »).
@@ -55,6 +64,15 @@ String? normaliserTelephoneInternational(String saisie) {
   // Norme E.164 : 15 chiffres au plus, indicatif sans 0 au début.
   if (chiffres.length < 8 || chiffres.length > 15 || chiffres.startsWith('0')) return null;
   return chiffres;
+}
+
+/// Numéro local tapé avec un [pays] choisi dans la liste. Même résultat que
+/// [normaliserTelephoneInternational].
+String? normaliserTelephonePourPays(String saisie, Pays pays) {
+  if (saisieInternationale(saisie) || pays.indicatif == Config.indicatif) {
+    return normaliserTelephoneInternational(saisie);
+  }
+  return normaliserTelephoneInternational('+${pays.indicatif} $saisie');
 }
 
 /// Numéro enregistré -> texte à modifier dans un formulaire : 8 chiffres pour la

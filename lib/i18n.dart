@@ -65,14 +65,14 @@ const _textes = <String, Map<String, String>>{
   // Connexion
   'telephone': {'fr': 'Numéro de téléphone', 'ar': 'رقم الهاتف'},
   'telephone_invalide': {'fr': 'Numéro à 8 chiffres', 'ar': 'رقم من 8 أرقام'},
-  'telephone_autre_pays': {
-    'fr': 'Autre pays : tapez + et l\'indicatif (ex. +33)',
-    'ar': 'بلد آخر: اكتب + ورمز البلد (مثلا +33)',
+  'telephone_invalide_pays': {
+    'fr': 'Numéro incorrect. Vérifiez le numéro et le pays choisi (le drapeau).',
+    'ar': 'الرقم غير صحيح. تحقق من الرقم ومن البلد المختار (العلم).',
   },
-  'telephone_invalide_international': {
-    'fr': 'Numéro mauritanien à 8 chiffres, ou +indicatif pour un autre pays',
-    'ar': 'رقم موريتاني من 8 أرقام، أو + ورمز البلد لبلد آخر',
-  },
+  'pays': {'fr': 'Pays', 'ar': 'البلد'},
+  'choisir_pays': {'fr': 'Choisir le pays', 'ar': 'اختر البلد'},
+  'chercher_pays': {'fr': 'Nom du pays ou indicatif', 'ar': 'اسم البلد أو رمزه'},
+  'aucun_pays': {'fr': 'Aucun pays trouvé', 'ar': 'لم يتم العثور على أي بلد'},
   'recevoir_code': {'fr': 'Recevoir le code', 'ar': 'استلام الرمز'},
   'code_sms': {'fr': 'Code reçu par SMS', 'ar': 'الرمز المستلم عبر SMS'},
   'code_whatsapp': {'fr': 'Code reçu sur WhatsApp', 'ar': 'الرمز المستلم على واتساب'},
