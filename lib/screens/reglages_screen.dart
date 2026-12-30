@@ -37,7 +37,7 @@ class ReglagesScreen extends StatelessWidget {
                   for (final j in seuilsPossibles)
                     ButtonSegment(
                       value: j,
-                      label: Text(t('n_jours').replaceAll('{n}', '$j'),
+                      label: Text(tn('n_jours', j),
                           style: const TextStyle(fontSize: 16)),
                     ),
                 ],

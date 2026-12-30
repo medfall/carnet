@@ -12,7 +12,7 @@ class _Base implements PowerSyncDatabase {
   List<List<Object?>> clients = [];
 
   ResultSet _lire(String sql) => sql.contains('FROM clients')
-      ? ResultSet(['id', 'nom', 'solde'], null, clients)
+      ? ResultSet(['id', 'nom', 'solde', 'telephone', 'dernier_credit_le'], null, clients)
       : ResultSet(['n'], null, [[0]]);
 
   @override
@@ -57,11 +57,26 @@ void main() {
   });
 
   testWidgets('avec un client : la liste et le bouton du bas', (tester) async {
-    base.clients = [['c', 'Mariem', 500]];
+    base.clients = [['c', 'Mariem', 500, null, null]];
     await ouvrir(tester);
     expect(find.text('Mariem'), findsOneWidget);
     expect(find.text('Ajouter un client'), findsNothing);
     expect(find.byType(FloatingActionButton), findsOneWidget);
+    // Rond, sans texte : il ne cache pas le montant des clients.
+    expect(tester.getSize(find.byType(FloatingActionButton)).width, 56);
+    expect(find.byTooltip('Nouveau client'), findsOneWidget);
+  });
+
+  testWidgets('le délai a sa propre ligne, sous le numéro', (tester) async {
+    langue.value = 'ar';
+    final ilYA3Jours = DateTime.now().subtract(const Duration(days: 3)).toIso8601String();
+    base.clients = [
+      ['c', 'Mariem', 500, '22222123456', ilYA3Jours],
+      ['d', 'Sidi', 300, null, ilYA3Jours],
+    ];
+    await ouvrir(tester);
+    expect(find.text('\u2066+222 22 12 34 56\u2069\nمنذ 3 أيام'), findsOneWidget);
+    expect(find.text('منذ 3 أيام'), findsOneWidget);
   });
 
   testWidgets('menu : cinq choix, quatre pour un assistant', (tester) async {

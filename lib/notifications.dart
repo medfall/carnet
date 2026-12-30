@@ -135,7 +135,7 @@ Future<void> mettreAJourRappel({required int nbClients, required int montant}) a
 
   await _plugin.zonedSchedule(
     id: _idRappel,
-    title: t('notif_titre').replaceAll('{n}', '$nbClients'),
+    title: tn('notif_titre', nbClients),
     body: t('notif_texte').replaceAll('{montant}', mru(montant)),
     scheduledDate: quand,
     notificationDetails: NotificationDetails(

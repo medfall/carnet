@@ -29,8 +29,7 @@ Future<Reglement?> demanderReglement(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                t('regler_titre')
-                    .replaceAll('{n}', '$nombre')
+                tn('regler_titre', nombre)
                     .replaceAll('{montant}', mru(total)),
                 style: Theme.of(context).textTheme.titleLarge,
               ),

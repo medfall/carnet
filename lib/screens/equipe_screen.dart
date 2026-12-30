@@ -31,8 +31,10 @@ class _EquipeScreenState extends State<EquipeScreen> {
     if (mounted) {
       await afficherLimiteAtteinte(
         context,
-        message: t(abonnementVisible ? 'limite_telephones' : 'limite_telephones_simple')
-            .replaceAll('{n}', '${droits.formule.maxTelephones}'),
+        message: tn(
+          abonnementVisible ? 'limite_telephones' : 'limite_telephones_simple',
+          droits.formule.maxTelephones,
+        ),
         boutiqueId: widget.boutiqueId,
         estPatron: true,
       );
@@ -158,7 +160,7 @@ class _EquipeScreenState extends State<EquipeScreen> {
                 actif ? t('actif') : t('inactif'),
               ].join(' · ');
               final nom = (m['nom'] as String?) ?? '';
-              final tel = afficherTelephone(m['telephone'] as String?);
+              final tel = isoler(afficherTelephone(m['telephone'] as String?));
               final titre = nom.isEmpty ? tel : nom;
               return ListTile(
                 leading: Icon(patron ? Icons.star : Icons.person,

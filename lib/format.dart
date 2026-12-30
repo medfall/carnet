@@ -103,6 +103,10 @@ String afficherTelephone(String? tel) {
   return RegExp(r'^\d+$').hasMatch(tel) ? '+$tel' : tel;
 }
 
+/// Isole [texte] (numéro, montant) de gauche à droite au milieu d'une phrase :
+/// sinon l'arabe met le « + » à la fin.
+String isoler(String texte) => texte.isEmpty ? '' : '\u2066$texte\u2069';
+
 /// Nombre de jours écoulés depuis une date ISO (null si absente).
 int? joursDepuis(String? iso) {
   if (iso == null) return null;

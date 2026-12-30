@@ -156,7 +156,9 @@ class _Ligne extends StatelessWidget {
       _ => (Icons.undo, Colors.black54, l.typeAnnule == 'credit' ? '−' : '+'),
     };
     final barre = l.annulee ? TextDecoration.lineThrough : null;
-    final description = l.description ?? '';
+    final description = descriptionAffichee(l.description);
+    // Un numéro ne tient pas après la date : il a sa propre ligne. Un nom, si.
+    final parNumero = RegExp(r'^\+?\d').hasMatch(l.par);
     final paye = suivie.paye;
     final entame = suivie.aRegler && suivie.reste < l.montant;
     final cochable = suivie.aRegler && onCocher != null;
@@ -166,7 +168,7 @@ class _Ligne extends StatelessWidget {
     final details = [
       dateJour(l.saisiLe),
       if (l.moyen != null) t(l.moyen!),
-      if (l.par.isNotEmpty) l.par,
+      if (l.par.isNotEmpty && !parNumero) l.par,
       if (l.annulee) t('annulee'),
       if (paye) ...[
         t('paye_le').replaceAll('{date}', dateJour(suivie.payeLe)),
@@ -214,7 +216,8 @@ class _Ligne extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 2),
-                      Text(details, style: const TextStyle(fontSize: 13, color: Colors.black54)),
+                      Text(parNumero ? '$details\n${isoler(l.par)}' : details,
+                          style: const TextStyle(fontSize: 13, color: Colors.black54)),
                     ],
                   ),
                 ),
