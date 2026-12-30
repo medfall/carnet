@@ -16,9 +16,10 @@ lib/
   cahier.dart                « Reprendre mon cahier » : comprendre une phrase dictée, enregistrer la liste
   dictee.dart                dictée du téléphone (speech_to_text)
   abonnement.dart            formules, droits de la boutique, codes d'activation
-supabase/migrations/         0001 à 0012 appliquées sur carnet-credit
+supabase/migrations/         0001 à 0012 appliquées sur carnet-credit ; 0013 : tableau de bord d'administration
 supabase/functions/          notifier-credit : envoie la notification au client
 supabase/tests/              tests SQL (voir l'en-tête du fichier)
+admin/                       tableau de bord d'administration (site Vercel, voir section 7)
 docs/                        pages publiques (confidentialité, suppression de compte), textes Google Play et schéma d'architecture
 powersync/sync-rules.yaml    qui reçoit quelles données
 .github/workflows/           compilation automatique de l'APK et vérification iPhone
@@ -170,3 +171,15 @@ Sans ces réglages, rien ne part et l'appli propose toujours WhatsApp.
 - [ ] Reprendre mon cahier : dicter 10 vrais noms avec leur total en français, puis en arabe, et compter ceux qui sont justes. Refaire en mode avion. Refuser le micro : le clavier marche encore. Fermer l'appli au milieu : la liste est toujours là.
 - [ ] Envoyer un rappel WhatsApp en arabe et en français.
 - [ ] Faire 2 000 opérations sur un Android d'entrée de gamme : la liste doit rester fluide.
+
+## 7. Tableau de bord d'administration
+
+Le dossier `admin/` est un site statique, sans build ni dépendance, déployé sur Vercel (dossier racine : `admin`). Il n'affiche que des totaux, renvoyés par `admin_statistiques()` (migration 0013). La base refuse tout compte absent de `private.admins` ou connecté sans code à 6 chiffres.
+
+Ajouter un administrateur :
+
+1. Supabase > Authentication > Users > **Add user** : un e-mail et un long mot de passe, avec **Auto Confirm User**. Prenez un compte à part, pas celui de l'appli : une connexion avec second facteur ferme les autres sessions du compte.
+2. SQL Editor : `insert into private.admins (user_id) select id from auth.users where email = '…' and email_confirmed_at is not null;`
+3. À la première connexion, le site demande d'ajouter une application de codes.
+
+Retirer un administrateur : `delete from private.admins where user_id = (select id from auth.users where email = '…');`
