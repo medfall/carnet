@@ -19,6 +19,7 @@ Carnet remplace le cahier de crédit de la boutique.
 Notez en quelques secondes ce que chaque client prend à crédit et ce qu'il rembourse. Carnet calcule le solde tout seul et vous montre d'un coup d'œil qui vous doit quoi.
 
 • Fonctionne sans réseau : tout est enregistré sur le téléphone, puis sauvegardé dès que la connexion revient.
+• Reprenez votre ancien cahier en le dictant, en arabe ou en français.
 • Clients en retard en rouge, et un rappel chaque matin pour savoir qui relancer.
 • Rappel WhatsApp au client, en arabe ou en français, en un geste.
 • Paiements en espèces, Bankily, Masrvi ou Sedad.
@@ -44,6 +45,7 @@ Connexion simple avec un code reçu sur WhatsApp.
 سجّل في ثوانٍ ما يأخذه كل زبون بالدَّين وما يسدّده. التطبيق يحسب الرصيد تلقائياً ويريك بنظرة واحدة من عليه كم.
 
 • يعمل بدون إنترنت: كل شيء يُحفظ في الهاتف ثم يُرسل عند عودة الشبكة.
+• انقل دفترك الورقي بصوتك، بالعربية أو بالفرنسية.
 • الزبائن المتأخرون باللون الأحمر، وتذكير كل صباح بمن يجب تذكيره.
 • تذكير الزبون عبر واتساب، بالعربية أو بالفرنسية، بلمسة واحدة.
 • الدفع نقداً أو عبر بنكيلي أو مصرفي أو سداد.
@@ -61,7 +63,7 @@ Connexion simple avec un code reçu sur WhatsApp.
 - Privacy Policy URL : https://medfall.github.io/carnet/confidentialite.html
 - Support URL : https://medfall.github.io/carnet/aide.html
 - Pays : tous sauf la France pour l'instant (voir « Chiffrement » plus bas).
-- Captures d'écran : iPhone seulement (l'appli n'est pas proposée en version iPad).
+- Captures d'écran : iPhone seulement (l'appli n'est pas proposée en version iPad). Fichiers 1320 × 2868 dans `logo/app-store/`, données inventées.
 
 ## 2. App Privacy (données collectées)
 
