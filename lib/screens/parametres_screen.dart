@@ -69,7 +69,6 @@ class ParametresScreen extends StatelessWidget {
           const Divider(height: 48),
           ListTile(
             leading: const Icon(Icons.delete_outline),
-            iconColor: rouge,
             textColor: rouge,
             title: Text(t('supprimer_compte')),
             onTap: () => supprimerMonCompte(context,

@@ -9,6 +9,7 @@ import '../notifications.dart';
 import '../push.dart';
 import '../reglages.dart';
 import '../theme.dart';
+import '../widgets/entree_menu.dart';
 import '../widgets/erreurs_sync.dart';
 import '../widgets/etat_sync.dart';
 import 'abonnement_screen.dart';
@@ -177,22 +178,15 @@ class _AccueilScreenState extends State<AccueilScreen> {
               }
             },
             itemBuilder: (_) => [
-              PopupMenuItem(value: 'cahier', child: Text(t('cahier'))),
+              entreeMenu('cahier', Icons.menu_book_outlined, t('cahier')),
               if (widget.estPatron)
-                PopupMenuItem(value: 'equipe', child: Text(t('equipe'))),
+                entreeMenu('equipe', Icons.group_outlined, t('equipe')),
               // Un boutiquier peut aussi devoir de l'argent à un autre.
-              PopupMenuItem(value: 'mes_dettes', child: Text(t('mes_dettes'))),
+              entreeMenu('mes_dettes', Icons.receipt_long_outlined, t('mes_dettes')),
               // Écrit dans l'autre langue, avec un globe : on le retrouve même
               // si l'appli est dans une langue qu'on ne lit pas.
-              PopupMenuItem(
-                value: 'langue',
-                child: Row(children: [
-                  const Icon(Icons.language, size: 20, color: Colors.black54),
-                  const SizedBox(width: 8),
-                  Text(t('langue_autre')),
-                ]),
-              ),
-              PopupMenuItem(value: 'parametres', child: Text(t('parametres'))),
+              entreeMenu('langue', Icons.language, t('langue_autre')),
+              entreeMenu('parametres', Icons.settings_outlined, t('parametres')),
             ],
           ),
         ],

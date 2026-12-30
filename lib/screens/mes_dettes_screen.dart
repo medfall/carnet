@@ -9,6 +9,7 @@ import '../push.dart';
 import '../reglages.dart';
 import '../securite.dart';
 import '../theme.dart';
+import '../widgets/entree_menu.dart';
 import '../widgets/bouton_langue.dart';
 import '../widgets/historique_operations.dart';
 import '../widgets/reglage_notif_client.dart';
@@ -130,10 +131,10 @@ class _MesDettesScreenState extends State<MesDettesScreen> with WidgetsBindingOb
             PopupMenuButton<String>(
               onSelected: _menu,
               itemBuilder: (_) => [
-                PopupMenuItem(value: 'boutique', child: Text(t('creer_boutique'))),
-                PopupMenuItem(value: 'a_propos', child: Text(t('a_propos'))),
-                PopupMenuItem(value: 'deconnexion', child: Text(t('deconnexion'))),
-                PopupMenuItem(value: 'supprimer_compte', child: Text(t('supprimer_compte'))),
+                entreeMenu('boutique', Icons.storefront_outlined, t('creer_boutique')),
+                entreeMenu('a_propos', Icons.info_outline, t('a_propos')),
+                entreeMenu('deconnexion', Icons.logout, t('deconnexion')),
+                entreeMenu('supprimer_compte', Icons.delete_outline, t('supprimer_compte')),
               ],
             ),
         ],
