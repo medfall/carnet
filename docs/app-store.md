@@ -62,8 +62,9 @@ Connexion simple avec un code reçu sur WhatsApp.
 - Price : Free.
 - Privacy Policy URL : https://medfall.github.io/carnet/confidentialite.html
 - Support URL : https://medfall.github.io/carnet/aide.html
-- Pays : tous sauf la France pour l'instant (voir « Chiffrement » plus bas).
-- Captures d'écran : iPhone seulement (l'appli n'est pas proposée en version iPad). Fichiers 1320 × 2868 dans `logo/app-store/`, données inventées.
+- Pays : 173, sans la France (voir « Chiffrement » plus bas) ni la Chine continentale (évaluation de sécurité exigée). Pas de Mac ni de Vision Pro : jamais essayés.
+- Âge : 4+ (aucun contenu sensible).
+- Captures d'écran : iPhone seulement (l'appli n'est pas proposée en version iPad). Fichiers 1206 × 2622 (« iPhone avec Dynamic Island, écran moyen », seule taille obligatoire) dans `logo/app-store/`, données inventées.
 
 ## 2. App Privacy (données collectées)
 
@@ -74,6 +75,7 @@ Aucune donnée ne sert au suivi publicitaire (« Tracking » : No).
 | Contact Info › Name | nom du boutiquier, des assistants, des clients saisis | Oui | App Functionality |
 | Contact Info › Phone Number | connexion, clients saisis | Oui | App Functionality |
 | Financial Info › Other Financial Info | crédits et paiements notés | Oui | App Functionality |
+| User Content › Other User Content | notes, descriptions, nom et quartier de la boutique | Oui | App Functionality |
 | Identifiers › User ID | identifiant du compte | Oui | App Functionality |
 | Diagnostics › Crash Data, Performance Data | rapports Sentry, sans utilisateur ni données de client | Non | App Functionality |
 
