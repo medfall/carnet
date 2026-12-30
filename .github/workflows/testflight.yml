@@ -69,6 +69,17 @@ jobs:
       - name: Compiler l'archive
         run: flutter build ipa --release --no-codesign --build-number=${{ github.run_number }} --dart-define-from-file=env.json
 
+      # Sentry est livré déjà signé par son éditeur. Sans signature à l'archive, cette
+      # signature reste en place et Apple refuse l'envoi (« Invalid Signature », 90035).
+      # On la remplace par une signature neutre, que l'export remplace par la nôtre.
+      - name: Retirer les signatures d'origine des composants
+        run: |
+          for f in build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app/Frameworks/*.framework; do
+            echo "== $(basename "$f")"
+            codesign -d -r- "$f" 2>&1 | tail -n 1 || true
+            codesign --force --sign - --timestamp=none "$f"
+          done
+
       - name: Signer et envoyer à Apple
         env:
           TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -80,24 +91,34 @@ jobs:
           (umask 077; printf '%s\n' "$KEY_P8" > "$cle")
           python3 - <<'PY'
           import os, plistlib
-          options = {
-              "method": "app-store-connect",
-              "destination": "upload",
-              "signingStyle": "automatic",
-              "teamID": os.environ["TEAM_ID"],
-              "manageAppVersionAndBuildNumber": False,
-          }
-          with open(os.path.join(os.environ["RUNNER_TEMP"], "ExportOptions.plist"), "wb") as f:
-              plistlib.dump(options, f)
+          for destination in ("export", "upload"):
+              options = {
+                  "method": "app-store-connect",
+                  "destination": destination,
+                  "signingStyle": "automatic",
+                  "teamID": os.environ["TEAM_ID"],
+                  "manageAppVersionAndBuildNumber": False,
+              }
+              with open(os.path.join(os.environ["RUNNER_TEMP"], f"{destination}.plist"), "wb") as f:
+                  plistlib.dump(options, f)
           PY
-          xcodebuild -exportArchive \
-            -archivePath build/ios/archive/Runner.xcarchive \
-            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
-            -exportPath "$RUNNER_TEMP/export" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$cle" \
-            -authenticationKeyID "$KEY_ID" \
-            -authenticationKeyIssuerID "$ISSUER_ID"
+          exporter() {
+            xcodebuild -exportArchive \
+              -archivePath build/ios/archive/Runner.xcarchive \
+              -exportOptionsPlist "$RUNNER_TEMP/$1.plist" \
+              -exportPath "$RUNNER_TEMP/$1" \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath "$cle" \
+              -authenticationKeyID "$KEY_ID" \
+              -authenticationKeyIssuerID "$ISSUER_ID"
+          }
+          # D'abord en local, pour vérifier chaque signature avant d'envoyer.
+          exporter export
+          unzip -q "$RUNNER_TEMP"/export/*.ipa -d "$RUNNER_TEMP/ipa"
+          for code in "$RUNNER_TEMP"/ipa/Payload/Runner.app/Frameworks/*.framework "$RUNNER_TEMP"/ipa/Payload/Runner.app; do
+            codesign --verify --strict --verbose=2 "$code"
+          done
+          exporter upload
 
       - name: Supprimer la clé du runner
         if: always()
