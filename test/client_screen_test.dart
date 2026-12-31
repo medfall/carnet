@@ -15,6 +15,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// Base en mémoire : garde les opérations ajoutées et rafraîchit l'écran.
 class _BaseMemoire implements PowerSyncDatabase {
   final ops = <Map<String, Object?>>[];
+  String? telephone = '22222123456';
   final _changement = StreamController<void>.broadcast();
 
   static ResultSet _table(List<Map<String, Object?>> lignes) {
@@ -29,7 +30,7 @@ class _BaseMemoire implements PowerSyncDatabase {
 
   ResultSet _lire(String sql) {
     if (sql.contains('FROM clients')) {
-      return _table([{'id': 'c', 'nom': 'Mariem', 'telephone': '22222123456'}]);
+      return _table([{'id': 'c', 'nom': 'Mariem', 'telephone': telephone}]);
     }
     if (sql.contains('AS solde')) {
       final solde = ops.where((o) => o['type'] != 'annulation' && !_annulee(o)).fold(
@@ -174,5 +175,70 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
     await tester.runAsync(() => Supabase.instance.dispose());
+  });
+
+  void credits(int nombre) {
+    base.ops
+      ..clear()
+      ..addAll([
+        for (var i = 0; i < nombre; i++)
+          {
+            'id': '$i', 'type': 'credit', 'montant_mru': 100, 'description': 'n$i', //
+            'saisi_le': '2026-12-20T12:00:00', 'annule_operation_id': null,
+            'regle_operation_id': null, 'moyen': null,
+          },
+      ]);
+  }
+
+  testWidgets('« Ajouter un numéro » marche encore après avoir quitté la fiche', (tester) async {
+    langue.value = 'fr';
+    credits(1);
+    base.telephone = null;
+    addTearDown(() => base.telephone = '22222123456');
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const ClientScreen(
+                  clientId: 'c', boutiqueId: 'b', boutiqueNom: 'B', estPatron: true),
+            )),
+            child: const Text('ouvrir'),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('ouvrir'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t('rappel_whatsapp')));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(ClientScreen), findsNothing);
+
+    await tester.tap(find.text(t('ajouter_numero')));
+    await tester.pumpAndSettle();
+    expect(find.text(t('modifier_client')), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Mariem'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('le solde revient après un aller-retour dans un long historique', (tester) async {
+    langue.value = 'fr';
+    credits(60);
+    await tester.pumpWidget(const MaterialApp(
+      home: ClientScreen(clientId: 'c', boutiqueId: 'b', boutiqueNom: 'B', estPatron: true),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text(mru(6000)), findsOneWidget);
+    final liste = find.byType(Scrollable).first;
+    await tester.drag(liste, const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    expect(find.text(mru(6000)), findsNothing);
+    await tester.drag(liste, const Offset(0, 4000));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text(mru(6000)), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 }
