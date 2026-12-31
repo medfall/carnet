@@ -160,41 +160,43 @@ class _AbonnementScreenState extends State<AbonnementScreen> {
         builder: (context, snap) {
           final d = snap.data;
           if (d == null) return const Center(child: CircularProgressIndicator());
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              _CarteFormule(droits: d),
-              const SizedBox(height: 16),
-              StreamBuilder(
-                stream: _compteurs,
-                builder: (context, s) {
-                  final l = (s.data as List?)?.firstOrNull;
-                  return _Utilisation(
+          // Autour de la liste, pas dedans : une liste recrée ses éléments au
+          // défilement, et ce flux ne peut être écouté qu'une fois.
+          return StreamBuilder(
+            stream: _compteurs,
+            builder: (context, s) {
+              final l = (s.data as List?)?.firstOrNull;
+              return ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  _CarteFormule(droits: d),
+                  const SizedBox(height: 16),
+                  _Utilisation(
                     droits: d,
                     clients: l?['clients'] as int? ?? 0,
                     telephones: l?['telephones'] as int? ?? 0,
-                  );
-                },
-              ),
-              const SizedBox(height: 24),
-              Text(t('les_formules'), style: Theme.of(context).textTheme.titleMedium),
-              if (d.lancement) Text(t('lancement_apres')),
-              const SizedBox(height: 8),
-              for (final f in d.formules)
-                _CarteOffre(formule: f, actuelle: !d.lancement && f.id == d.formule.id),
-              const SizedBox(height: 16),
-              Text(t('comment_passer')),
-              const SizedBox(height: 16),
-              if (widget.estPatron)
-                FilledButton.icon(
-                  onPressed: _saisirCode,
-                  icon: const Icon(Icons.vpn_key),
-                  label: Text(t('j_ai_un_code')),
-                )
-              else
-                Text(t('seul_patron_code'), style: const TextStyle(color: Colors.black54)),
-              const SizedBox(height: 32),
-            ],
+                  ),
+                  const SizedBox(height: 24),
+                  Text(t('les_formules'), style: Theme.of(context).textTheme.titleMedium),
+                  if (d.lancement) Text(t('lancement_apres')),
+                  const SizedBox(height: 8),
+                  for (final f in d.formules)
+                    _CarteOffre(formule: f, actuelle: !d.lancement && f.id == d.formule.id),
+                  const SizedBox(height: 16),
+                  Text(t('comment_passer')),
+                  const SizedBox(height: 16),
+                  if (widget.estPatron)
+                    FilledButton.icon(
+                      onPressed: _saisirCode,
+                      icon: const Icon(Icons.vpn_key),
+                      label: Text(t('j_ai_un_code')),
+                    )
+                  else
+                    Text(t('seul_patron_code'), style: const TextStyle(color: Colors.black54)),
+                  const SizedBox(height: 32),
+                ],
+              );
+            },
           );
         },
       ),
