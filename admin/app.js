@@ -56,6 +56,7 @@ function montrerPorte(etape, message = '') {
 }
 
 function oublier() {
+  clearInterval(minuterie);
   jeton = null;
   facteur = null;
   sessionStorage.removeItem(JETON);
@@ -65,7 +66,7 @@ function oublier() {
   $('qr').removeAttribute('src');
   $('lien-otp').removeAttribute('href');
   $('cle').textContent = '';
-  for (const id of ['maintenant', 'periode', 'graphes']) $(id).replaceChildren();
+  for (const id of ['en-ligne', 'maintenant', 'periode', 'graphes']) $(id).replaceChildren();
 }
 
 function expliquer(e) {
@@ -125,6 +126,7 @@ surEnvoi('f-code', async (f) => {
   oublier();
   jeton = s.access_token;
   sessionStorage.setItem(JETON, jeton);
+  suivreEnLigne();
   await charger();
 });
 
@@ -139,6 +141,37 @@ $('sortir').addEventListener('click', async () => {
 // ---------------------------------------------------------------- Données
 let periode = '30j';
 let demande = 0;
+
+// Boutiquiers et clients en ligne : relu chaque minute tant que l'onglet est visible.
+let minuterie = null;
+
+async function chargerEnLigne() {
+  if (!jeton || document.hidden) return;
+  const utilise = jeton;
+  let d = null;
+  try {
+    d = await appel('/rest/v1/rpc/admin_en_ligne', { methode: 'POST' });
+  } catch (e) {
+    if (jeton === utilise && e.statut === 401) {
+      oublier();
+      montrerPorte('mdp', 'Session terminée. Reconnectez-vous.');
+      return;
+    }
+  }
+  if (jeton !== utilise) return;
+  const valeur = (n) => (n == null ? '–' : nb.format(n));
+  $('en-ligne').replaceChildren(
+    tuile('Boutiquiers', valeur(d?.boutiquiers), 'patrons et assistants'),
+    tuile('Clients', valeur(d?.clients), 'qui regardent leurs dettes'),
+  );
+}
+
+function suivreEnLigne() {
+  clearInterval(minuterie);
+  minuterie = setInterval(chargerEnLigne, 60000);
+  chargerEnLigne();
+}
+document.addEventListener('visibilitychange', chargerEnLigne);
 
 async function charger() {
   const n = ++demande;
@@ -195,7 +228,7 @@ function afficher(d) {
     tuile('Actives sur 7 jours', nb.format(m.actives_7j), `${nb.format(m.actives_30j)} sur 30 jours`),
     tuile('Clients dans les carnets', nb.format(m.clients), `${nb.format(m.clients_debiteurs)} doivent de l'argent`),
     tuile('Reste à payer', mru(m.encours_mru), 'toutes boutiques ensemble'),
-    tuile('Clients connectés à l\'appli', nb.format(m.comptes_clients), 'pour voir leurs dettes'),
+    tuile('Clients inscrits', nb.format(m.comptes_clients), 'ont un compte pour voir leurs dettes'),
     tuile('Boutiques en équipe', nb.format(m.avec_equipe), '2 personnes ou plus'),
     tuile('Formules payantes', nb.format(m.formules_payantes), m.lancement_gratuit ? 'lancement gratuit en cours' : 'en cours de validité'),
     tuile('Comptes supprimés', nb.format(m.suppressions_en_attente), 'récupérables, moins de 30 jours'),
@@ -311,4 +344,4 @@ function bulle(zone, quand, lignes) {
   b.style.top = `${Math.max(8, z.top - b.offsetHeight + 12)}px`;
 }
 
-if (jeton) charger(); else montrerPorte('mdp');
+if (jeton) { suivreEnLigne(); charger(); } else montrerPorte('mdp');

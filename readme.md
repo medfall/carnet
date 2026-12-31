@@ -16,7 +16,7 @@ lib/
   cahier.dart                « Reprendre mon cahier » : comprendre une phrase dictée, enregistrer la liste
   dictee.dart                dictée du téléphone (speech_to_text)
   abonnement.dart            formules, droits de la boutique, codes d'activation
-supabase/migrations/         0001 à 0012 appliquées sur carnet-credit ; 0013 : tableau de bord d'administration
+supabase/migrations/         0001 à 0012 appliquées sur carnet-credit ; 0013 et 0015 : tableau de bord d'administration
 supabase/functions/          notifier-credit : envoie la notification au client
 supabase/tests/              tests SQL (voir l'en-tête du fichier)
 admin/                       tableau de bord d'administration (site Vercel, voir section 7)
@@ -183,3 +183,5 @@ Ajouter un administrateur :
 3. À la première connexion, le site demande d'ajouter une application de codes.
 
 Retirer un administrateur : `delete from private.admins where user_id = (select id from auth.users where email = '…');`
+
+**En ligne maintenant** : l'appli ouverte appelle `signaler_presence()` toutes les 4 minutes (`lib/presence.dart`, migration 0015), hors PowerSync. Le site relit chaque minute les comptes vus dans les 5 dernières minutes. Les versions de l'appli sans ce signal ne sont pas comptées.
