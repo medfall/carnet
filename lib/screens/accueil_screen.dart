@@ -195,13 +195,15 @@ class _AccueilScreenState extends State<AccueilScreen> {
       ),
       floatingActionButton: vide
           ? null
-          : FloatingActionButton(
-              // Sans texte : plus large, il cachait le montant d'un client.
+          : FloatingActionButton.extended(
               onPressed: _ajouterClient,
               tooltip: t('nouveau_client'),
-              shape: const CircleBorder(),
-              child: const Icon(Icons.person_add_alt_1),
+              icon: const Icon(Icons.person_add_alt_1),
+              label: Text(t('client'),
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
             ),
+      // Au milieu : sur le côté, le bouton cachait le montant d'un client.
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       body: Builder(
         builder: (context) {
           var total = 0;
@@ -255,7 +257,8 @@ class _AccueilScreenState extends State<AccueilScreen> {
                     const EtatSync(),
                     const SizedBox(height: 12),
                     Text(t('total_du'),
-                        style: const TextStyle(color: Colors.white70)),
+                        style: const TextStyle(
+                            color: Colors.white, fontSize: 16)),
                     Text(mru(total),
                         textDirection: TextDirection.ltr,
                         style: const TextStyle(
@@ -263,7 +266,8 @@ class _AccueilScreenState extends State<AccueilScreen> {
                             fontSize: 34,
                             fontWeight: FontWeight.w700)),
                     Text(tn('clients_credit', nbCredit),
-                        style: const TextStyle(color: Colors.white70)),
+                        style: const TextStyle(
+                            color: Colors.white, fontSize: 16)),
                   ],
                 ),
               ),

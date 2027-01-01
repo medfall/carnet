@@ -205,6 +205,7 @@ const _textes = <String, Map<String, String>>{
   'rechercher': {'fr': 'Rechercher un client', 'ar': 'البحث عن زبون'},
   'aucun_resultat': {'fr': 'Aucun client trouvé.', 'ar': 'لم يُعثر على أي زبون.'},
   'ajouter_client': {'fr': 'Ajouter un client', 'ar': 'إضافة زبون'},
+  'client': {'fr': 'Client', 'ar': 'زبون'},
   'nouveau_client': {'fr': 'Nouveau client', 'ar': 'زبون جديد'},
   'nom': {'fr': 'Nom', 'ar': 'الاسم'},
   'telephone_facultatif': {'fr': 'Téléphone (facultatif)', 'ar': 'الهاتف (اختياري)'},
@@ -341,11 +342,26 @@ const _textes = <String, Map<String, String>>{
     'fr': 'Rappel quotidien des clients en retard',
     'ar': 'تذكير يومي بالزبائن المتأخرين',
   },
-  // Client prévenu d'un crédit
-  'credit_note': {'fr': 'Crédit noté.', 'ar': 'تم تسجيل الدين.'},
+  // Après un crédit ou un paiement
+  'credit_note': {
+    'fr': 'Crédit de {montant} noté pour {nom}.',
+    'ar': 'تم تسجيل دين \u2066{montant}\u2069 على {nom}.',
+  },
+  'paiement_note': {
+    'fr': 'Paiement de {montant} noté pour {nom}.',
+    'ar': 'تم تسجيل دفعة \u2066{montant}\u2069 من {nom}.',
+  },
+  'credit_annule': {
+    'fr': 'Crédit de {montant} annulé.',
+    'ar': 'تم إلغاء دين \u2066{montant}\u2069.',
+  },
+  'paiement_annule': {
+    'fr': 'Paiement de {montant} annulé.',
+    'ar': 'تم إلغاء دفعة \u2066{montant}\u2069.',
+  },
   'client_prevenu': {
-    'fr': 'Crédit noté. {nom} sera prévenu(e) par Carnet.',
-    'ar': 'تم تسجيل الدين. سيصل إشعار إلى {nom} في كرنة.',
+    'fr': '{nom} sera prévenu(e) par Carnet.',
+    'ar': 'سيصل إشعار إلى {nom} في كرنة.',
   },
   'prevenir_whatsapp': {'fr': 'Prévenir par WhatsApp', 'ar': 'إعلام عبر واتساب'},
   'proposer_whatsapp': {'fr': 'Proposer WhatsApp après un crédit', 'ar': 'اقتراح واتساب بعد تسجيل دين'},
@@ -427,6 +443,10 @@ const _textes = <String, Map<String, String>>{
   'paiement': {'fr': 'Paiement', 'ar': 'دفع'},
   'annulation': {'fr': 'Annulation', 'ar': 'إلغاء'},
   'annulee': {'fr': 'annulée', 'ar': 'ملغى'},
+  'rappel_autre_langue': {
+    'fr': 'Envoyer le rappel en arabe',
+    'ar': 'إرسال التذكير بالفرنسية',
+  },
   'rappel_whatsapp': {'fr': 'Rappel WhatsApp', 'ar': 'تذكير واتساب'},
   'pas_de_telephone': {
     'fr': 'Ajoutez le numéro du client pour lui envoyer un rappel.',

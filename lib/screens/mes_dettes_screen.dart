@@ -188,16 +188,16 @@ class _EnteteTotal extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(t('vous_devez'), style: const TextStyle(color: Colors.white70)),
+          Text(t('vous_devez'), style: const TextStyle(color: Colors.white, fontSize: 16)),
           Text(mru(dettes.total),
               textDirection: TextDirection.ltr,
               style: const TextStyle(
                   color: Colors.white, fontSize: 34, fontWeight: FontWeight.w700)),
           Text(tn('dans_n_boutiques', dettes.nbBoutiquesDues),
-              style: const TextStyle(color: Colors.white70)),
+              style: const TextStyle(color: Colors.white, fontSize: 16)),
           const SizedBox(height: 8),
           Text(t('mis_a_jour_le').replaceAll('{date}', dateCourte(dettes.recuLe)),
-              style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              style: const TextStyle(color: Colors.white, fontSize: 14)),
         ],
       ),
     );
@@ -306,7 +306,7 @@ class DetteBoutiqueScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(t(b.solde < 0 ? 'boutique_vous_doit' : 'vous_devez'),
-                    style: const TextStyle(color: Colors.white70)),
+                    style: const TextStyle(color: Colors.white, fontSize: 16)),
                 Text(mru(b.solde.abs()),
                     textDirection: TextDirection.ltr,
                     style: const TextStyle(
@@ -345,7 +345,7 @@ class _Chiffre extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(titre, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+        Text(titre, style: const TextStyle(color: Colors.white, fontSize: 15)),
         Text(mru(montant),
             textDirection: TextDirection.ltr,
             style: const TextStyle(
