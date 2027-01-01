@@ -165,6 +165,7 @@ const _motsIgnores = {
 /// « Note » : سجل, ou اكتب (« ekteb ») en hassaniya, avec les écritures voisines.
 const _noter = {
   'سجل', 'اكتب', 'كتب', 'يكتب', 'نكتب', 'تكتب', 'واكتب', 'وكتب', //
+  'كتيب', 'اكتيب', 'سجال', // « ktib », « sajjal », comme on les prononce
   // « سجل عليه » et « اكتب عليه » dits vite, écrits en un seul mot.
   'سجلي', 'اكتبي', 'سجليه', 'اكتبيه', 'سجله', 'اكتبه', 'سجلها', 'اكتبها', //
   'note', 'notez', 'ecris', 'ecrit', 'ekteb', 'ektb', 'ikteb', 'akteb',
