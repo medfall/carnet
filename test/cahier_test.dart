@@ -69,6 +69,21 @@ void main() {
     lit('أحمد عليه 500', 'أحمد', 500);
   });
 
+  group('« ouguiya » dit après le montant, « ouguiye » en hassaniya', () {
+    for (final o in [
+      'أوقية', 'اوقيه', 'أوقيه.', 'وقية', 'وقيه', 'وجية', 'أوجية', 'أوغية', 'وغية', 'أوكية', //
+      'أوقيات', 'وقيات', 'أوقيا', 'وقيا', 'أوقيي', 'وقيي', 'الأوقية', 'أواق', //
+      'ouguiya', 'ouguiyas', 'ouguiye', 'ougiye', 'ouguiyé', 'ouguia', 'ougiya', 'Ouguiyeh', 'MRU',
+    ]) {
+      lit('أحمد ولد محمد سجل عليه 1500 $o', 'أحمد ولد محمد', 1500);
+      lit('أحمد ولد محمد اكتب عليه ألف وخمسمية $o', 'أحمد ولد محمد', 1500);
+      lit('محمد ولد علي سجلي 1500 $o', 'محمد ولد علي', 1500);
+      lit('Ahmed 1500 $o', 'Ahmed', 1500);
+    }
+    // Un autre mot après le montant : le nom reste propre, le montant est demandé.
+    lit('أحمد ولد محمد سجل عليه 1500 كلمة', 'أحمد ولد محمد', null);
+  });
+
   test('nom mal écrit par la dictée : une proposition', () {
     expect(nomPropose('أحمد سالم واللي عليه'), 'أحمد سالم ولد اعلي');
     expect(nomPropose('فاتمة تابع'), 'فاطمتا با');

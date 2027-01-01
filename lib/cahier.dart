@@ -59,7 +59,9 @@ LigneDictee analyserDictee(String phrase) {
     return (nom: _nom(reste), montant: _valeur(mots.take(fin)));
   }
   // Nom seul : « أحمد ولد اعلي اكتب عليه », le montant sera dit après.
-  return (nom: _nom(entiers.take(_finNom(entiers, entiers.length))), montant: null);
+  // « سجل عليه 1500 … » suivi d'un mot incompris : le nom s'arrête à « سجل ».
+  final finNom = _motsIncompris(entiers, entiers.length) ?? _finNom(entiers, entiers.length);
+  return (nom: _nom(entiers.take(finNom)), montant: null);
 }
 
 /// Montant tapé dans un champ : « 3 500 », « 3.500 » ou « ٣٥٠٠ ». Null s'il est vide ou nul.
@@ -186,7 +188,14 @@ bool _ouvreFilsDe(String mot) =>
 String _nettoyer(String mot) =>
     mot.replaceAll(RegExp(r'^[.,;:،؛!?؟"«»()]+|[.,;:،؛!?؟"«»()]+$'), '');
 
-bool _ignore(String mot) => _motsIgnores.contains(_simplifier(_nettoyer(mot)));
+bool _ignore(String mot) {
+  final m = _simplifier(_nettoyer(mot));
+  return _motsIgnores.contains(m) || _ouguiya.hasMatch(m);
+}
+
+/// « Ouguiya », ou « ouguiye » en hassaniya, avec les écritures voisines de la dictée :
+/// أوقية، وقية، وجية، أوغية، أوقيات، وقيا، ouguiye, ougiya…
+final _ouguiya = RegExp(r'^(?:(?:ال|ل)?ا?و[قجغكگڭ]ي[هايت]*|(?:ou|u|o|w)gu?i+y*[ae]h?s?)$');
 
 /// « ول », fils de en hassaniya, s'écrit « ولد » dans Carnet.
 String _nom(Iterable<String> mots) => mots
@@ -214,9 +223,8 @@ String cleNom(String nom) =>
 
 // Tous les mots ci-dessous sont écrits comme les rend _simplifier().
 const _motsIgnores = {
-  'mru', 'mro', 'um', 'ouguiya', 'ouguiyas', 'ougiya', 'ougiyas', //
-  'doit', 'me', 'اوقيه', 'اواق', 'عليه', 'عليها', 'اعليه', 'اعليها', //
-  'وقيه', 'وجيه', 'اوجيه', // « أوقية » comme on la prononce en hassaniya
+  'mru', 'mro', 'um', 'اواق', // l'ouguiya en lettres : voir [_ouguiya]
+  'doit', 'me', 'عليه', 'عليها', 'اعليه', 'اعليها', //
 };
 
 /// « Note » : سجل, ou اكتب (« ekteb ») en hassaniya, avec les écritures voisines.
