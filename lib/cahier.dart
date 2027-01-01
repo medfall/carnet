@@ -90,6 +90,17 @@ int _finNom(List<String> mots, int debut) {
 
 bool _est(String mot, Set<String> parmi) => parmi.contains(_simplifier(_nettoyer(mot)));
 
+/// Noms à proposer sous le nom entendu, le plus probable d'abord. « والمحمد » a été
+/// écrit pour « ولد المختار », mais ressemble aussi à « ولد محمد » : les deux sont montrés.
+List<String> nomsProposes(String nom) {
+  final propose = nomPropose(nom);
+  return [
+    if (propose != null) propose,
+    if (propose != null && _simplifier(nom).split(' ').skip(1).contains('والمحمد'))
+      propose.replaceFirst('ولد المختار', 'ولد محمد'),
+  ];
+}
+
 /// Écriture probable d'un nom mauritanien que la dictée arabe a mal rendu, ou null
 /// s'il n'y a rien à proposer. À proposer au boutiquier, jamais à enregistrer seul.
 String? nomPropose(String nom) {
@@ -104,7 +115,17 @@ String? nomPropose(String nom) {
         res.add('اعلي');
         i++;
       }
-    } else if (i > 0 && _filsDe.contains(_simplifier(mots[i - 1])) && mot == 'عليه') {
+    } else if (i > 0 && res.last == 'ولد' && (mot == 'عليه' || mot == 'عالي')) {
+      res.add('اعلي');
+    } else if (i > 0 && suivant != null && (mot == 'ولا' || mot == 'ول')) {
+      res.add('ولد');
+    } else if (i > 0 && mot == 'والمحمد') {
+      res.addAll(['ولد', 'المختار']);
+    } else if (i > 0 && mot.length > 5 && mot.startsWith('وال')) {
+      res.addAll(['ولد', mots[i].substring(1)]); // « والسالك »
+    } else if (i > 0 && _olColle(mot)) {
+      res.addAll(['ولد', mots[i].substring(2)]); // « ولاحمد »
+    } else if (i == 0 && mot == 'علي' && suivant != null && _ouvreFilsDe(suivant)) {
       res.add('اعلي');
     } else if (i > 0 && suivant != null && mot == 'بنت') {
       res.add('منت');
@@ -131,12 +152,27 @@ String? nomPropose(String nom) {
   return propose == nom ? null : propose;
 }
 
+/// « ول » (fils de, en hassaniya) collé au nom qui suit. Walid est un prénom.
+bool _olColle(String mot) =>
+    mot.length > 4 && mot.startsWith('ول') && !mot.startsWith('ولد') && !mot.startsWith('وليد');
+
+/// « ولد », ou ce que la dictée écrit à sa place.
+bool _ouvreFilsDe(String mot) =>
+    const {'ولد', 'ول', 'ولا', 'واللي'}.contains(mot) ||
+    (mot.length > 5 && mot.startsWith('وال')) ||
+    _olColle(mot);
+
 String _nettoyer(String mot) =>
     mot.replaceAll(RegExp(r'^[.,;:،؛!?؟"«»()]+|[.,;:،؛!?؟"«»()]+$'), '');
 
 bool _ignore(String mot) => _motsIgnores.contains(_simplifier(_nettoyer(mot)));
 
-String _nom(Iterable<String> mots) => mots.map(_nettoyer).join(' ').trim();
+/// « ول », fils de en hassaniya, s'écrit « ولد » dans Carnet.
+String _nom(Iterable<String> mots) => mots
+    .map(_nettoyer)
+    .join(' ')
+    .trim()
+    .replaceAllMapped(RegExp(r'(?<=\S )ول(?= \S)'), (_) => 'ولد');
 
 /// Pour comparer deux noms ou reconnaître un nombre : sans majuscules, accents,
 /// voyelles arabes ni variantes d'alif.
@@ -178,8 +214,8 @@ const _sur = {
 };
 
 /// Prénoms que la dictée arabe remplace par un mot courant, vus dans les essais.
-const _prenoms = {'باركوا': 'امبارك', 'عشت': 'عيشة'};
-const _filsDe = {'ولد', 'منت', 'بنت', 'بن', 'واللي', 'ould', 'mint'};
+const _prenoms = {'مبارك': 'امبارك', 'خديجه': 'خديجة', 'باركوا': 'امبارك', 'عشت': 'عيشة'};
+const _filsDe = {'ولد', 'ول', 'منت', 'بنت', 'بن', 'واللي', 'ould', 'mint'};
 const _liaisons = {'et', 'و'};
 
 const _unites = {

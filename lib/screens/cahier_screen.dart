@@ -533,7 +533,6 @@ class _LigneDictee extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final propose = nomPropose(nom);
     return Container(
       color: Colors.white,
       padding: const EdgeInsets.all(16),
@@ -545,13 +544,14 @@ class _LigneDictee extends StatelessWidget {
           Text(nom,
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
-          if (propose != null)
-            Center(
-              child: TextButton.icon(
+          for (final propose in nomsProposes(nom))
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: OutlinedButton.icon(
                 onPressed: () => onNomPropose(propose),
                 icon: const Icon(Icons.edit_outlined),
                 label: Text(t('nom_propose').replaceAll('{nom}', propose),
-                    style: const TextStyle(fontSize: 18)),
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
               ),
             ),
           // Réduit plutôt que coupé : un montant doit toujours se lire en entier.

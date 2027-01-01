@@ -51,6 +51,9 @@ void main() {
     lit('باركوا للسالك سجلي 15000 أوقية', 'باركوا للسالك', 15000);
     lit('خديجة منت بلال سجلها 2000', 'خديجة منت بلال', 2000);
     lit('سجل على أحمد 500', 'أحمد', 500);
+    lit('أحمد ول محمد سجل عليه 500', 'أحمد ولد محمد', 500);
+    lit('أحمد ول عليه سجل عليه 500', 'أحمد ولد عليه', 500);
+    lit('احمد سالم ولا عالي سجل عليه 1500', 'احمد سالم ولا عالي', 1500);
     lit('محمد علي 500', 'محمد علي', 500);
     lit('أحمد عليه 500', 'أحمد', 500);
   });
@@ -66,6 +69,18 @@ void main() {
     expect(nomPropose('اتمد بعد'), 'فاطمتا با');
     expect(nomPropose('عبد الله ولد محمد سالم'), isNull);
     expect(nomPropose('محمد علي'), isNull);
+    expect(nomPropose('احمد سالم ولا عالي'), 'احمد سالم ولد اعلي');
+    expect(nomPropose('خديجه بنت بلال'), 'خديجة منت بلال');
+    expect(nomPropose('خديجة منت بلال'), isNull);
+    expect(nomPropose('مبارك ولد السالك'), 'امبارك ولد السالك');
+    expect(nomPropose('محمد ول السالك'), 'محمد ولد السالك');
+    expect(nomPropose('محمد ولاحمد'), 'محمد ولد احمد');
+    expect(nomPropose('محمد وليد'), isNull);
+    expect(nomPropose('محمد والسالك'), 'محمد ولد السالك');
+    expect(nomPropose('محمد ولد علي'), isNull);
+    expect(nomPropose('علي'), isNull);
+    expect(nomsProposes('علي والمحمد'), ['اعلي ولد المختار', 'اعلي ولد محمد']);
+    expect(nomsProposes('محمد علي'), isEmpty);
     expect(nomPropose('Ahmed Salem'), isNull);
   });
 
