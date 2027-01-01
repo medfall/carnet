@@ -294,13 +294,17 @@ void main() {
     await ouvrir(tester);
     const phrase = 'أحمد سالم واللي عليه سجل عليه 5000 وقية.';
     await dire(tester, [phrase]);
-    await accepter(tester);
+    // Pas de « C'est bon » : il faut dire quel nom est le bon.
+    expect(find.text(t('cest_bon')), findsNothing);
+    expect(base.table('lignes_cahier'), isEmpty);
+    await tester.tap(find.widgetWithText(OutlinedButton, 'أحمد سالم واللي عليه'));
+    await tester.pumpAndSettle();
     expect(base.table('lignes_cahier').single['nom'], 'أحمد سالم واللي عليه');
     await dire(tester, [phrase]);
-    await tester.tap(find.text(t('nom_propose').replaceAll('{nom}', 'أحمد سالم ولد اعلي')));
+    await tester.tap(find.widgetWithText(OutlinedButton, 'أحمد سالم ولد اعلي'));
     await tester.pumpAndSettle();
-    await accepter(tester);
     expect(base.table('lignes_cahier').last['nom'], 'أحمد سالم ولد اعلي');
+    expect(find.text(mru(5000)), findsNWidgets(2));
   });
 
   testWidgets('la liste suit l\'ordre du cahier, avec le total', (tester) async {

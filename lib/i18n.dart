@@ -258,7 +258,7 @@ const _textes = <String, Map<String, String>>{
   'cest_bon': {'fr': 'C\'est bon', 'ar': 'صحيح'},
   'corriger': {'fr': 'Corriger', 'ar': 'تصحيح'},
   'redire': {'fr': 'Redire', 'ar': 'إعادة'},
-  'nom_propose': {'fr': 'Plutôt : {nom} ?', 'ar': 'أو: {nom}؟'},
+  'quel_nom': {'fr': 'Quel est le bon nom ?', 'ar': 'ما الاسم الصحيح؟'},
   'ligne_pas_finie': {
     'fr': '«\u00A0{nom}\u00A0» n\'est pas encore dans la liste. Complétez, ou effacez.',
     'ar': '«\u00A0{nom}\u00A0» ليس في القائمة بعد. أكمله أو امسحه.',

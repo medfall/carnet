@@ -435,7 +435,10 @@ class _CahierScreenState extends State<CahierScreen> {
       return _LigneDictee(
         nom: d.nom,
         montant: d.montant,
-        onNomPropose: (nom) => setState(() => _dictee = (nom: nom, montant: d.montant)),
+        onNomChoisi: (nom) {
+          _dictee = (nom: nom, montant: d.montant);
+          _accepterDictee();
+        },
         onBon: _accepterDictee,
         onCorriger: _corrigerDictee,
         onRedire: _redire,
@@ -518,7 +521,7 @@ class _LigneDictee extends StatelessWidget {
   const _LigneDictee({
     required this.nom,
     required this.montant,
-    required this.onNomPropose,
+    required this.onNomChoisi,
     required this.onBon,
     required this.onCorriger,
     required this.onRedire,
@@ -526,13 +529,14 @@ class _LigneDictee extends StatelessWidget {
 
   final String nom;
   final int montant;
-  final ValueChanged<String> onNomPropose;
+  final ValueChanged<String> onNomChoisi;
   final VoidCallback onBon;
   final VoidCallback onCorriger;
   final VoidCallback onRedire;
 
   @override
   Widget build(BuildContext context) {
+    final proposes = nomsProposes(nom);
     return Container(
       color: Colors.white,
       padding: const EdgeInsets.all(16),
@@ -544,16 +548,6 @@ class _LigneDictee extends StatelessWidget {
           Text(nom,
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
-          for (final propose in nomsProposes(nom))
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: OutlinedButton.icon(
-                onPressed: () => onNomPropose(propose),
-                icon: const Icon(Icons.edit_outlined),
-                label: Text(t('nom_propose').replaceAll('{nom}', propose),
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-              ),
-            ),
           // Réduit plutôt que coupé : un montant doit toujours se lire en entier.
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -562,11 +556,29 @@ class _LigneDictee extends StatelessWidget {
                 style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800, color: vert)),
           ),
           const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: onBon,
-            icon: const Icon(Icons.check),
-            label: Text(t('cest_bon')),
-          ),
+          if (proposes.isEmpty)
+            FilledButton.icon(
+              onPressed: onBon,
+              icon: const Icon(Icons.check),
+              label: Text(t('cest_bon')),
+            ),
+          // Le nom semble mal entendu : pas de « C'est bon », on touche le bon nom.
+          // Un bouton à côté de « C'est bon » passait inaperçu.
+          if (proposes.isNotEmpty) ...[
+            Text(t('quel_nom'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            for (final choix in [...proposes, nom])
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: OutlinedButton(
+                  onPressed: () => onNomChoisi(choix),
+                  child: Text(choix,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                ),
+              ),
+          ],
           const SizedBox(height: 8),
           Row(
             children: [

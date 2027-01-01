@@ -77,6 +77,8 @@ int _finNom(List<String> mots, int debut) {
     fin--;
   }
   if (fin > 0 && _est(mots[fin - 1], _noter)) return fin - 1;
+  // « ktib 3lih » écrit « تبع ليه ». Seul, « تبع » peut finir un nom (Fatimata Ba).
+  if (fin > 0 && fin < debut && _est(mots[fin - 1], const {'تبع'})) return fin - 1;
 
   // « اكتب » pas entendu : « Ahmed me doit 500 », « أحمد عليه 500 ».
   fin = debut;
@@ -122,9 +124,9 @@ String? nomPropose(String nom) {
     } else if (i > 0 && mot == 'والمحمد') {
       res.addAll(['ولد', 'المختار']);
     } else if (i > 0 && mot.length > 5 && mot.startsWith('وال')) {
-      res.addAll(['ولد', mots[i].substring(1)]); // « والسالك »
+      res.addAll(['ولد', _peres[mot.substring(1)] ?? mots[i].substring(1)]); // « والسالك »
     } else if (i > 0 && _olColle(mot)) {
-      res.addAll(['ولد', mots[i].substring(2)]); // « ولاحمد »
+      res.addAll(['ولد', _peres[mot.substring(2)] ?? mots[i].substring(2)]); // « ولاحمد »
     } else if (i == 0 && mot == 'علي' && suivant != null && _ouvreFilsDe(suivant)) {
       res.add('اعلي');
     } else if (i > 0 && suivant != null && mot == 'بنت') {
@@ -209,12 +211,15 @@ const _noter = {
 
 /// « Sur lui », seulement juste après [_noter] : « علي » est aussi le prénom Ali.
 const _sur = {
-  'عليه', 'عليها', 'علي', 'اعليه', 'اعليها', 'اعلي', //
+  'عليه', 'عليها', 'علي', 'اعليه', 'اعليها', 'اعلي', 'ليه', 'ليها', //
   'sur', 'lui', 'elle', 'e3lih', '3lih', 'elih', 'alih',
 };
 
 /// Prénoms que la dictée arabe remplace par un mot courant, vus dans les essais.
-const _prenoms = {'مبارك': 'امبارك', 'خديجه': 'خديجة', 'باركوا': 'امبارك', 'عشت': 'عيشة'};
+const _prenoms = {'مبارك': 'امبارك', 'بارك': 'امبارك', 'خديجه': 'خديجة', 'باركوا': 'امبارك', 'عشت': 'عيشة'};
+
+/// Nom du père, quand « ول » s'est collé devant : « ولسالك », « والعالي ».
+const _peres = {'سالك': 'السالك', 'مختار': 'المختار', 'عالي': 'اعلي', 'العالي': 'اعلي'};
 const _filsDe = {'ولد', 'ول', 'منت', 'بنت', 'بن', 'واللي', 'ould', 'mint'};
 const _liaisons = {'et', 'و'};
 
