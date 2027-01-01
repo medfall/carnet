@@ -190,9 +190,11 @@ class _EnteteTotal extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(t('vous_devez'), style: const TextStyle(color: Colors.white, fontSize: 16)),
-          _Montant(dettes.total,
+          Text(mru(dettes.total),
+              textDirection: TextDirection.ltr,
               style: const TextStyle(
                   color: Colors.white, fontSize: 34, fontWeight: FontWeight.w700)),
+          _EnMru(dettes.total),
           Text(tn('dans_n_boutiques', dettes.nbBoutiquesDues),
               style: const TextStyle(color: Colors.white, fontSize: 16)),
           const SizedBox(height: 8),
@@ -240,8 +242,6 @@ class _LigneBoutique extends StatelessWidget {
     return ListTile(
       onTap: onTap,
       minVerticalPadding: 12,
-      // « Avance » et les deux monnaies : trois lignes à droite.
-      isThreeLine: b.solde < 0,
       leading: CircleAvatar(
         backgroundColor: vert.withValues(alpha: 0.12),
         foregroundColor: vert,
@@ -251,8 +251,7 @@ class _LigneBoutique extends StatelessWidget {
       subtitle: Text(paye == null
           ? t('aucun_paiement')
           : t('dernier_paiement_le').replaceAll('{date}', dateCourte(paye))),
-      // Réduit plutôt que coupé si le téléphone affiche de gros caractères.
-      trailing: FittedBox(fit: BoxFit.scaleDown, child: _Solde(b.solde)),
+      trailing: _Solde(b.solde),
     );
   }
 }
@@ -270,7 +269,8 @@ class _Solde extends StatelessWidget {
           style: const TextStyle(fontSize: 16, fontWeight: gras, color: Colors.black45));
     }
     if (solde > 0) {
-      return _Montant(solde,
+      return Text(mru(solde),
+          textDirection: TextDirection.ltr,
           style: const TextStyle(fontSize: 16, fontWeight: gras, color: rouge));
     }
     return Column(
@@ -278,7 +278,8 @@ class _Solde extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Text(t('avance'), style: const TextStyle(fontSize: 12, color: vert)),
-        _Montant(-solde,
+        Text(mru(-solde),
+            textDirection: TextDirection.ltr,
             style: const TextStyle(fontSize: 16, fontWeight: gras, color: vert)),
       ],
     );
@@ -298,7 +299,6 @@ class DetteBoutiqueScreen extends StatelessWidget {
       appBar: AppBar(title: Text(b.nom)),
       body: HistoriqueOperations(
         lignes: suivreCredits(b.lignes),
-        deuxMonnaies: true,
         entete: [
           Container(
             width: double.infinity,
@@ -309,9 +309,11 @@ class DetteBoutiqueScreen extends StatelessWidget {
               children: [
                 Text(t(b.solde < 0 ? 'boutique_vous_doit' : 'vous_devez'),
                     style: const TextStyle(color: Colors.white, fontSize: 16)),
-                _Montant(b.solde.abs(),
+                Text(mru(b.solde.abs()),
+                    textDirection: TextDirection.ltr,
                     style: const TextStyle(
                         color: Colors.white, fontSize: 34, fontWeight: FontWeight.w700)),
+                _EnMru(b.solde.abs()),
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -347,7 +349,8 @@ class _Chiffre extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(titre, style: const TextStyle(color: Colors.white, fontSize: 15)),
-        _Montant(montant,
+        Text(mru(montant),
+            textDirection: TextDirection.ltr,
             style: const TextStyle(
                 color: Colors.white, fontSize: 17, fontWeight: FontWeight.w600)),
       ],
@@ -355,30 +358,17 @@ class _Chiffre extends StatelessWidget {
   }
 }
 
-/// Un montant dans les deux monnaies : MRO comme chez le boutiquier, et MRU
-/// dessous, comme à la banque. Le client n'a rien à convertir.
-class _Montant extends StatelessWidget {
-  const _Montant(this.montant, {required this.style});
+/// Sous le total dû seulement : ce que la banque demandera (Bankily, Masrvi…).
+/// Ailleurs, une seule monnaie : la répéter à chaque ligne chargeait l'écran.
+class _EnMru extends StatelessWidget {
+  const _EnMru(this.montant);
 
-  final int montant; // en MRU, comme enregistré
-  final TextStyle style;
+  final int montant;
 
   @override
-  Widget build(BuildContext context) => Text.rich(
-        TextSpan(
-          text: montantEn(Monnaie.mro, montant),
-          style: style,
-          children: [
-            TextSpan(
-              text: '\n${montantEn(Monnaie.mru, montant)}',
-              style: TextStyle(
-                fontSize: (style.fontSize! * 0.6).clamp(12, 20),
-                fontWeight: FontWeight.w400,
-                color: style.color?.withValues(alpha: 0.8),
-              ),
-            ),
-          ],
-        ),
-        textDirection: TextDirection.ltr,
-      );
+  Widget build(BuildContext context) => monnaie.value == Monnaie.mru || montant == 0
+      ? const SizedBox.shrink()
+      : Text('= ${montantEn(Monnaie.mru, montant)}',
+          textDirection: TextDirection.ltr,
+          style: const TextStyle(color: Colors.white70, fontSize: 16));
 }

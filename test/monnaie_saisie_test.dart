@@ -98,12 +98,11 @@ void main() {
     expect(base.ecrits.single, contains(150));
   });
 
-  testWidgets('tout payé : le solde en MRO, son équivalent en MRU affiché', (tester) async {
+  testWidgets('tout payé : le solde en MRO, enregistré en MRU', (tester) async {
     await ouvrir(tester, () => operation('paiement'));
     await tester.tap(find.textContaining(t('tout_paye')));
     await tester.pump();
     expect(find.text('1 500 MRO'), findsOneWidget);
-    expect(find.textContaining('= 150 MRU'), findsOneWidget);
     await tester.tap(find.text(t('noter_paiement')));
     await tester.pumpAndSettle();
     expect(base.ecrits.single, contains(150));

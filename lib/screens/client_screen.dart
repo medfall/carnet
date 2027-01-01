@@ -129,7 +129,7 @@ class _ClientScreenState extends State<ClientScreen> {
                   langueMessage: langue.value,
                   client: nom,
                   boutique: widget.boutiqueNom,
-                  montant: deuxMonnaies(notee.montant),
+                  montant: mru(notee.montant),
                   date: dateNotee(notee.saisiLe),
                   description: notee.description,
                 ),
@@ -182,7 +182,7 @@ class _ClientScreenState extends State<ClientScreen> {
       langueMessage: langueMessage,
       client: client['nom'] as String? ?? '',
       boutique: widget.boutiqueNom,
-      montant: deuxMonnaies(_soldeActuel),
+      montant: mru(_soldeActuel),
     );
     if (!await _ouvrirWhatsapp(tel, texte)) return;
     await db.execute(

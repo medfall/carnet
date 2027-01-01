@@ -144,16 +144,7 @@ class _OperationScreenState extends State<OperationScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
                     child: Column(
                       children: [
-                        // Bankily, Masrvi… affichent des MRU : le boutiquier compare.
-                        // Sur la même ligne, pour que la date reste visible dessous.
-                        Text(
-                          [
-                            t('montant'),
-                            if (!_estCredit && monnaie.value != Monnaie.mru && _montant > 0)
-                              isoler('= ${montantEn(Monnaie.mru, _montant)}'),
-                          ].join('  '),
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
+                        Text(t('montant'), style: Theme.of(context).textTheme.bodyMedium),
                         const SizedBox(height: 4),
                         Text(
                           '${grouper(_saisi)} ${monnaie.value.code}',
