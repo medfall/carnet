@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'config.dart';
 import 'db/database.dart';
 import 'i18n.dart';
+import 'monnaie.dart';
 import 'notifications.dart';
 import 'presence.dart';
 import 'push.dart';
@@ -25,6 +26,7 @@ Future<void> main() async {
   await lancerAvecSuivi(() async {
     await chargerLangue();
     await chargerReglages();
+    await chargerMonnaie();
     if (!Config.estComplete) {
       runApp(const _ConfigManquante());
       return;
@@ -49,11 +51,13 @@ class _CarnetAppState extends State<CarnetApp> {
   void initState() {
     super.initState();
     langue.addListener(_surChangementLangue);
+    monnaie.addListener(_surChangementLangue);
   }
 
   @override
   void dispose() {
     langue.removeListener(_surChangementLangue);
+    monnaie.removeListener(_surChangementLangue);
     super.dispose();
   }
 
@@ -61,6 +65,7 @@ class _CarnetAppState extends State<CarnetApp> {
   /// dépendent : un écran qui ne se reconstruit pas garde l'ancienne langue
   /// (accueil à moitié arabe, à moitié français). On reconstruit donc tous
   /// les écrans ouverts, en gardant leur état (navigation, saisie, code PIN).
+  /// Pareil pour la monnaie des montants.
   void _surChangementLangue() {
     if (!mounted) return;
     setState(() {});

@@ -131,7 +131,10 @@ String raisonErreur(Map l) {
     if (message != null && message.startsWith('Limite')) {
       return t(abonnementVisible ? 'raison_limite' : 'limite_titre');
     }
-    return message ?? t('raison_donnee');
+    // Le serveur compte en MRU : « (500 MRU) » s'affiche dans la monnaie choisie.
+    return message?.replaceAllMapped(
+            RegExp(r'(-?\d+) MRU'), (m) => mru(int.parse(m[1]!))) ??
+        t('raison_donnee');
   }
   if (code.startsWith('23')) return t('raison_conflit');
   return t('raison_donnee');

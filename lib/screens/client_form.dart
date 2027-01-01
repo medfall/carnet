@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../db/database.dart';
 import '../format.dart';
 import '../i18n.dart';
+import '../monnaie.dart';
 import '../pays.dart';
 import '../widgets/champ_telephone.dart';
 
@@ -60,8 +61,11 @@ class _FormulaireClientState extends State<_FormulaireClient> {
       : sansIndicatif(_telComplet, _paysInitial);
   late Pays _pays = _paysInitial;
   late final _tel = TextEditingController(text: _telInitial);
-  late final _plafond = TextEditingController(text: widget.plafond?.toString() ?? '');
+  late final _plafondInitial =
+      widget.plafond == null ? '' : '${monnaie.value.depuisMru(widget.plafond!)}';
+  late final _plafond = TextEditingController(text: _plafondInitial);
   String? _erreurTel;
+  String? _erreurPlafond;
 
   @override
   void dispose() {
@@ -87,7 +91,12 @@ class _FormulaireClientState extends State<_FormulaireClient> {
         return;
       }
     }
-    final plafond = int.tryParse(_plafond.text.replaceAll(RegExp(r'\D'), ''));
+    final saisi = int.tryParse(_plafond.text.replaceAll(RegExp(r'\D'), ''));
+    final plafond = saisi == null ? null : monnaie.value.versMru(saisi);
+    if (saisi != null && plafond == null) {
+      setState(() => _erreurPlafond = t('montant_finit_0'));
+      return;
+    }
     final id = widget.clientId ?? nouvelId();
     if (widget.clientId == null) {
       await db.execute(
@@ -151,8 +160,11 @@ class _FormulaireClientState extends State<_FormulaireClient> {
                 controller: _plafond,
                 keyboardType: TextInputType.number,
                 textDirection: TextDirection.ltr,
+                onChanged: (_) => setState(() => _erreurPlafond = null),
                 decoration: InputDecoration(
                   labelText: t('plafond'),
+                  errorText: _erreurPlafond,
+                  errorMaxLines: 2,
                 ),
               ),
             ],

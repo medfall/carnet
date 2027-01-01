@@ -7,6 +7,7 @@ import '../cahier.dart';
 import '../dictee.dart';
 import '../format.dart';
 import '../i18n.dart';
+import '../monnaie.dart';
 import '../theme.dart';
 import 'abonnement_screen.dart';
 
@@ -84,9 +85,15 @@ class _CahierScreenState extends State<CahierScreen> {
   /// Ajoute la ligne si le nom et le montant sont là. Sinon, dit ce qui manque.
   Future<bool> _ajouter() async {
     final nom = _nom.text.trim();
-    final montant = lireMontant(_montant.text);
+    final montant = montantSaisi(_montant.text);
     if (nom.isEmpty || montant == null) {
-      _dire(t(nom.isEmpty ? 'dictee_nom_manque' : 'dictee_montant_manque'), alerte: true);
+      _dire(
+          t(nom.isEmpty
+              ? 'dictee_nom_manque'
+              : lireMontant(_montant.text) == null
+                  ? 'dictee_montant_manque'
+                  : 'montant_finit_0'),
+          alerte: true);
       return false;
     }
     // Vidés tout de suite : un double appui n'ajoute pas deux fois la ligne.
@@ -127,9 +134,9 @@ class _CahierScreenState extends State<CahierScreen> {
         }
       },
       // Le nom ou le montant peut déjà être dans les champs, dit juste avant.
-      complet: (textes) => textes.map(analyserDictee).any((l) =>
+      complet: (textes) => textes.map(comprendreDictee).any((l) =>
           (l.nom.isNotEmpty || _nom.text.trim().isNotEmpty) &&
-          (l.montant != null || lireMontant(_montant.text) != null)),
+          (l.montant != null || montantSaisi(_montant.text) != null)),
       onFin: (erreur) {
         if (!mounted) return;
         setState(() => _ecoute = false);
@@ -141,7 +148,7 @@ class _CahierScreenState extends State<CahierScreen> {
   /// Remplit les champs avec ce qui a été compris. On peut dire le nom, puis le
   /// montant : ce qui n'est pas redit reste en place.
   void _comprendre(List<String> textes) {
-    final lues = textes.map(analyserDictee);
+    final lues = textes.map(comprendreDictee);
     // La première écriture avec un nom et un montant, sinon la plus probable.
     final lue = lues.firstWhere((l) => l.nom.isNotEmpty && l.montant != null,
         orElse: () => lues.first);
@@ -154,7 +161,7 @@ class _CahierScreenState extends State<CahierScreen> {
     // pas perdu, il revient dans les champs ensuite.
     final suivant = lue.nom.isNotEmpty && avant.nom.isNotEmpty && cleNom(lue.nom) != cleNom(avant.nom);
     final nom = lue.nom.isEmpty ? avant.nom : lue.nom;
-    final montant = lue.montant ?? (suivant ? null : lireMontant(avant.montant));
+    final montant = lue.montant ?? (suivant ? null : montantSaisi(avant.montant));
     if (nom.isNotEmpty && montant != null) {
       _nom.clear();
       _montant.clear();
@@ -168,7 +175,7 @@ class _CahierScreenState extends State<CahierScreen> {
       _direPasFinie();
     } else {
       _nom.text = nom;
-      if (montant != null) _montant.text = '$montant';
+      if (montant != null) _montant.text = '${monnaie.value.depuisMru(montant)}';
       _dire(t(nom.isEmpty ? 'dictee_nom_manque' : 'dictee_montant_manque'), alerte: true);
     }
   }
@@ -718,8 +725,9 @@ class _CorrectionLigne extends StatefulWidget {
 }
 
 class _CorrectionLigneState extends State<_CorrectionLigne> {
+  bool _pasRond = false;
   late final _nom = TextEditingController(text: widget.nom);
-  late final _montant = TextEditingController(text: '${widget.montant}');
+  late final _montant = TextEditingController(text: '${monnaie.value.depuisMru(widget.montant)}');
 
   @override
   void dispose() {
@@ -730,8 +738,10 @@ class _CorrectionLigneState extends State<_CorrectionLigne> {
 
   void _enregistrer() {
     final nom = _nom.text.trim();
-    final montant = lireMontant(_montant.text);
-    if (nom.isEmpty || montant == null) return;
+    final montant = montantSaisi(_montant.text);
+    if (nom.isEmpty || montant == null) {
+      return setState(() => _pasRond = montant == null && lireMontant(_montant.text) != null);
+    }
     Navigator.of(context).pop((nom: nom, montant: montant));
   }
 
@@ -747,6 +757,11 @@ class _CorrectionLigneState extends State<_CorrectionLigne> {
             Text(t('modifier_ligne'), style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 16),
             _ChampsLigne(nom: _nom, montant: _montant, onFini: _enregistrer),
+            if (_pasRond)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(t('montant_finit_0'), style: const TextStyle(color: _orange)),
+              ),
             const SizedBox(height: 20),
             FilledButton(onPressed: _enregistrer, child: Text(t('enregistrer'))),
           ],

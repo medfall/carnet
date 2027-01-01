@@ -4,6 +4,7 @@ import 'package:carnet_credit/db/database.dart';
 import 'package:carnet_credit/dictee.dart';
 import 'package:carnet_credit/format.dart';
 import 'package:carnet_credit/i18n.dart';
+import 'package:carnet_credit/monnaie.dart';
 import 'package:carnet_credit/screens/cahier_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -171,6 +172,8 @@ void main() {
 
   setUp(() {
     langue.value = 'fr';
+    // Ce qui est dit est ce qui est enregistré. En MRO : voir le groupe « en MRO ».
+    monnaie.value = Monnaie.mru;
     base.vider();
   });
 
@@ -217,6 +220,42 @@ void main() {
     await tester.tap(find.text(t('enregistrer')));
     await tester.pumpAndSettle();
   }
+
+  group('en MRO', () {
+    setUp(() => monnaie.value = Monnaie.mro);
+
+    testWidgets('dicté ou tapé en MRO, enregistré en MRU', (tester) async {
+      await ouvrir(tester);
+      await dire(tester, ['Ahmed 3500']);
+      expect(find.text('3 500 MRO'), findsOneWidget);
+      await accepter(tester);
+      await taper(tester, 'Mariem', '1 200');
+      await valider(tester, 2);
+      expect(base.table('operations').map((o) => o['montant_mru']), [350, 120]);
+    });
+
+    testWidgets('un montant qui ne finit pas par 0 est refusé, pas arrondi', (tester) async {
+      await ouvrir(tester);
+      await taper(tester, 'Mariem', '1205');
+      expect(find.text(t('montant_finit_0')), findsOneWidget);
+      expect(base.table('lignes_cahier'), isEmpty);
+      await dire(tester, ['Sidi 1505']);
+      expect(find.text(t('cest_bon')), findsNothing);
+      expect(base.table('lignes_cahier'), isEmpty);
+    });
+
+    testWidgets('corriger une ligne : le montant revient en MRO', (tester) async {
+      await ouvrir(tester);
+      await taper(tester, 'Mariem', '1200');
+      await tester.tap(find.text('Mariem'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextField, '1200'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).last, '1300');
+      await tester.tap(find.text(t('enregistrer')));
+      await tester.pumpAndSettle();
+      expect(base.table('lignes_cahier').single['montant_mru'], 130);
+    });
+  });
 
   testWidgets('dicter et taper, puis tout enregistrer d\'un coup', (tester) async {
     await ouvrir(tester);
