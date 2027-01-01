@@ -192,7 +192,8 @@ Les boutiquiers comptent en MRO (ancienne ouguiya), les banques en MRU : 10 MRO 
 
 - **Base, serveur, administration** : toujours en MRU (`montant_mru`, `solde_mru`…).
 - **Boutiquier** : tape et lit en MRO. MRU au choix dans ⋮ › Paramètres, pour ce téléphone.
-- **Client** (espace client, WhatsApp, notification) : les deux, « 1 500 MRO (150 MRU) ».
+- **Client** (espace client, WhatsApp, notification) : en MRO. Le MRU est montré à un seul
+  endroit, sous le total dû, car c'est ce que la banque demandera.
 - Un montant en MRO doit finir par 0 : sinon il est refusé, jamais arrondi.
 
 La conversion est faite seulement dans `lib/monnaie.dart` et `lib/format.dart`, et pour la

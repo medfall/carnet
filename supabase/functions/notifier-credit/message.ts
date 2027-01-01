@@ -10,10 +10,9 @@ export interface Credit {
   description?: string | null;
 }
 
-/** 1250 (MRU) -> "12 500 MRO (1 250 MRU)", comme deuxMonnaies() dans l'appli. */
-export function deuxMonnaies(montantMru: number): string {
-  const grouper = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, "\u202f");
-  return `${grouper(montantMru * 10)} MRO (${grouper(montantMru)} MRU)`;
+/** 1250 (MRU, comme dans la base) -> "12 500 MRO", comme mru() dans l'appli. */
+export function mro(montantMru: number): string {
+  return `${String(montantMru * 10).replace(/\B(?=(\d{3})+$)/g, "\u202f")} MRO`;
 }
 
 /** "23/12/2026 14:05", à l'heure de Nouakchott (UTC toute l'année). */
@@ -34,7 +33,7 @@ export function resume(description: string): string {
 
 export function texte(credit: Credit, langue: Langue): { title: string; body: string } {
   // U+2066/U+2069 : se lit de gauche à droite au milieu d'un texte arabe.
-  const somme = deuxMonnaies(credit.montant_mru);
+  const somme = mro(credit.montant_mru);
   const montant = langue === "ar" ? `\u2066${somme}\u2069` : somme;
   const date = dateCourte(credit.saisi_le);
   const pris = resume(credit.description ?? "");
