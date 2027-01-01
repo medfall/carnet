@@ -307,6 +307,17 @@ void main() {
     expect(find.text(mru(5000)), findsNWidgets(2));
   });
 
+  testWidgets('montant entendu de deux façons : il faut choisir', (tester) async {
+    await ouvrir(tester);
+    await dire(tester, ['محمد علي سجل عليه 500', 'محمد علي سجل عليه 1500']);
+    expect(find.text(t('cest_bon')), findsNothing);
+    await tester.tap(find.widgetWithText(OutlinedButton, mru(1500)));
+    await tester.pumpAndSettle();
+    await accepter(tester);
+    expect(base.table('lignes_cahier').single['nom'], 'محمد علي');
+    expect(find.text('1 client(s) · ${mru(1500)}'), findsOneWidget);
+  });
+
   testWidgets('la liste suit l\'ordre du cahier, avec le total', (tester) async {
     await ouvrir(tester);
     await taper(tester, 'Ahmed', '100');

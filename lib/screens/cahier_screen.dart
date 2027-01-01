@@ -51,6 +51,9 @@ class _CahierScreenState extends State<CahierScreen> {
   /// Ligne dictée, montrée en grand : elle n'est dans la liste qu'après « C'est bon ».
   ({String nom, int montant})? _dictee;
 
+  /// Montants possibles, si les écritures du téléphone ne disent pas le même.
+  List<int> _montants = const [];
+
   /// Ce qui restait dans les champs quand une autre ligne a été dictée. Remis après.
   ({String nom, String montant})? _pasFinie;
 
@@ -161,6 +164,7 @@ class _CahierScreenState extends State<CahierScreen> {
       setState(() {
         _pasFinie = suivant ? avant : null;
         _dictee = (nom: nom, montant: montant);
+        _montants = {montant, for (final l in lues) if (l.montant case final m?) m}.take(3).toList();
         _message = null;
       });
     } else if (suivant) {
@@ -435,6 +439,11 @@ class _CahierScreenState extends State<CahierScreen> {
       return _LigneDictee(
         nom: d.nom,
         montant: d.montant,
+        montants: _montants,
+        onMontantChoisi: (montant) => setState(() {
+          _dictee = (nom: d.nom, montant: montant);
+          _montants = const [];
+        }),
         onNomChoisi: (nom) {
           _dictee = (nom: nom, montant: d.montant);
           _accepterDictee();
@@ -521,6 +530,8 @@ class _LigneDictee extends StatelessWidget {
   const _LigneDictee({
     required this.nom,
     required this.montant,
+    required this.montants,
+    required this.onMontantChoisi,
     required this.onNomChoisi,
     required this.onBon,
     required this.onCorriger,
@@ -529,6 +540,8 @@ class _LigneDictee extends StatelessWidget {
 
   final String nom;
   final int montant;
+  final List<int> montants;
+  final ValueChanged<int> onMontantChoisi;
   final ValueChanged<String> onNomChoisi;
   final VoidCallback onBon;
   final VoidCallback onCorriger;
@@ -536,7 +549,9 @@ class _LigneDictee extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final proposes = nomsProposes(nom);
+    // Le montant d'abord : une dette fausse est plus grave qu'un nom mal écrit.
+    final doute = montants.length > 1;
+    final proposes = doute ? const <String>[] : nomsProposes(nom);
     return Container(
       color: Colors.white,
       padding: const EdgeInsets.all(16),
@@ -548,15 +563,31 @@ class _LigneDictee extends StatelessWidget {
           Text(nom,
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
-          // Réduit plutôt que coupé : un montant doit toujours se lire en entier.
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(mru(montant),
-                textDirection: TextDirection.ltr,
-                style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800, color: vert)),
-          ),
+          if (doute) ...[
+            const SizedBox(height: 12),
+            Text(t('quel_montant'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            for (final m in montants)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: OutlinedButton(
+                  onPressed: () => onMontantChoisi(m),
+                  child: Text(mru(m),
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+                ),
+              ),
+          ] else
+            // Réduit plutôt que coupé : un montant doit toujours se lire en entier.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(mru(montant),
+                  textDirection: TextDirection.ltr,
+                  style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800, color: vert)),
+            ),
           const SizedBox(height: 12),
-          if (proposes.isEmpty)
+          if (proposes.isEmpty && !doute)
             FilledButton.icon(
               onPressed: onBon,
               icon: const Icon(Icons.check),

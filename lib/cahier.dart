@@ -42,6 +42,10 @@ LigneDictee analyserDictee(String phrase) {
     debut++;
   }
   if (debut < mots.length) {
+    // « سجل عليه الفو 500 » : un mot incompris avant le montant est sans doute un
+    // morceau du montant (ألف). On le demande plutôt que de noter 500 pour 1 500.
+    final note = _motsIncompris(mots, debut);
+    if (note != null) return (nom: _nom(mots.take(note)), montant: null);
     return (nom: _nom(mots.take(_finNom(mots, debut))), montant: _valeur(mots.skip(debut)));
   }
 
@@ -88,6 +92,21 @@ int _finNom(List<String> mots, int debut) {
   // « ولد عليه عليه 500 » : un nom ne finit pas par « fils de », le premier est Ely.
   if (fin > 0 && fin < debut && _est(mots[fin - 1], _filsDe) && _est(mots[fin], _sur)) fin++;
   return fin;
+}
+
+/// Position de « noté sur lui » s'il reste un mot incompris entre lui et le montant.
+int? _motsIncompris(List<String> mots, int debut) {
+  for (var i = 1; i < debut; i++) {
+    final note = _est(mots[i], _noter) ||
+        _est(mots[i], const {'تبع'}) && i + 1 < debut && _est(mots[i + 1], _sur);
+    if (!note) continue;
+    final reste = mots.sublist(i + 1, debut);
+    final incompris = reste.any((m) => !_est(m, _sur) && !_ignore(m)) ||
+        // « عليه على 500 » : « على » ressemble à « ألف ».
+        reste.length > 1 && _est(reste.last, const {'علي'});
+    return incompris ? i : null;
+  }
+  return null;
 }
 
 bool _est(String mot, Set<String> parmi) => parmi.contains(_simplifier(_nettoyer(mot)));
@@ -251,9 +270,10 @@ List<String>? _morceaux(String mot) {
   if (_liaisons.contains(propre)) return [propre];
   final res = <String>[];
   for (final partie in propre.split('-')) {
-    final m = _morceau(partie) ?? (partie.startsWith('و') ? _morceau(partie.substring(1)) : null);
-    if (m == null) return null;
-    res.addAll(m);
+    final m = _morceau(partie);
+    final apresEt = m == null && partie.startsWith('و') ? _morceau(partie.substring(1)) : null;
+    if (m == null && apresEt == null) return null;
+    res.addAll(m ?? ['و', ...apresEt!]);
   }
   return res;
 }
@@ -346,6 +366,8 @@ int? _valeur(Iterable<String> mots) {
       if (courant != null) return null;
       courant = 2;
       if (!multiplier(1000)) return null;
+    } else if (courant != null && _liaisons.contains(m[i - 1])) {
+      return null; // « خمسمية وألف » : 1 500 dit à l'envers, ou mal entendu ? Pas 500 000.
     } else if (!multiplier(_mille.contains(mot) ? 1000 : 1000000)) {
       return null;
     }
