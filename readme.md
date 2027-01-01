@@ -19,7 +19,7 @@ lib/
 supabase/migrations/         0001 à 0012 appliquées sur carnet-credit
 supabase/functions/          notifier-credit : envoie la notification au client
 supabase/tests/              tests SQL (voir l'en-tête du fichier)
-docs/                        pages publiques (confidentialité, suppression de compte), textes Google Play et schéma d'architecture
+docs/                        pages publiques (confidentialité, suppression de compte), textes Google Play et schéma d'architecture. Les pages en ligne sont servies par le dépôt public medfall/medfall.github.io (dossier carnet/) : y recopier tout changement
 powersync/sync-rules.yaml    qui reçoit quelles données
 .github/workflows/           compilation automatique de l'APK et vérification iPhone
 ios-modeles/                 icône iPhone, copiée dans ios/ par setup.sh
