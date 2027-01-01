@@ -8,6 +8,7 @@ import 'config.dart';
 import 'db/database.dart';
 import 'i18n.dart';
 import 'notifications.dart';
+import 'presence.dart';
 import 'push.dart';
 import 'reglages.dart';
 import 'screens/accueil_screen.dart';
@@ -129,6 +130,7 @@ class _AiguillageState extends State<_Aiguillage> with WidgetsBindingObserver {
         _preparer();
         _lirePin();
       } else if (!connecte && _connecte) {
+        presence.arreter();
         _fermerEcransOuverts();
         setState(() {
           _connecte = false;
@@ -146,6 +148,7 @@ class _AiguillageState extends State<_Aiguillage> with WidgetsBindingObserver {
     await rejoindreBoutiques();
     await demarrerSync();
     unawaited(inscrireTelephone());
+    if (mounted && _connecte && _miseEnFond == null) presence.demarrer();
     try {
       await db.waitForFirstSync().timeout(const Duration(seconds: 20));
     } catch (_) {
@@ -172,6 +175,7 @@ class _AiguillageState extends State<_Aiguillage> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState etat) {
     if (etat == AppLifecycleState.paused || etat == AppLifecycleState.hidden) {
       _miseEnFond ??= DateTime.now();
+      presence.arreter();
     } else if (etat == AppLifecycleState.resumed) {
       final depuis = _miseEnFond;
       _miseEnFond = null;
@@ -180,7 +184,10 @@ class _AiguillageState extends State<_Aiguillage> with WidgetsBindingObserver {
           DateTime.now().difference(depuis) >= delaiVerrou) {
         _verrouiller();
       }
-      if (_connecte) inscrireTelephone();
+      if (_connecte) {
+        inscrireTelephone();
+        presence.demarrer();
+      }
       // Après la reconstruction : si le code est redemandé, l'accueil n'existe plus
       // et lira la demande une fois le code entré.
       WidgetsBinding.instance.addPostFrameCallback((_) => livrerOuverture());
@@ -189,6 +196,7 @@ class _AiguillageState extends State<_Aiguillage> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    presence.arreter();
     WidgetsBinding.instance.removeObserver(this);
     demandeVerrou.removeListener(_verrouiller);
     _auth.cancel();
