@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../format.dart';
 import '../i18n.dart';
+import '../monnaie.dart';
 import 'choix_date.dart';
 import 'choix_moyen.dart';
 
@@ -33,6 +34,11 @@ Future<Reglement?> demanderReglement(
                     .replaceAll('{montant}', mru(total)),
                 style: Theme.of(context).textTheme.titleLarge,
               ),
+              // Bankily, Masrvi… affichent des MRU : le boutiquier compare.
+              if (monnaie.value != Monnaie.mru)
+                Text('= ${montantEn(Monnaie.mru, total)}',
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(fontSize: 16, color: Colors.black54)),
               const SizedBox(height: 16),
               ChoixMoyen(moyen: moyen, onChange: (m) => setState(() => moyen = m)),
               const SizedBox(height: 8),

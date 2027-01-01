@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../format.dart';
 import '../historique.dart';
 import '../i18n.dart';
+import '../monnaie.dart';
 import '../theme.dart';
 
 enum _Filtre { tout, aRegler, paye }
@@ -20,9 +21,13 @@ class HistoriqueOperations extends StatefulWidget {
     this.coches = const {},
     this.onCocher,
     this.onAnnuler,
+    this.deuxMonnaies = false,
   });
 
   final List<LigneSuivie> lignes;
+
+  /// Espace client : montants en MRO, et en MRU dessous.
+  final bool deuxMonnaies;
 
   /// Affichés avant et après l'historique, dans la même page qui défile.
   final List<Widget> entete;
@@ -120,6 +125,7 @@ class _HistoriqueOperationsState extends State<HistoriqueOperations> {
               _ouverte = _ouverte == id ? null : id;
             }),
             onAnnuler: widget.onAnnuler,
+            deuxMonnaies: widget.deuxMonnaies,
           ),
         ),
         SliverList.list(children: [...widget.pied, const SizedBox(height: 32)]),
@@ -136,9 +142,11 @@ class _Ligne extends StatelessWidget {
     required this.ouverte,
     required this.onToucher,
     required this.onAnnuler,
+    required this.deuxMonnaies,
   });
 
   final LigneSuivie suivie;
+  final bool deuxMonnaies;
   final bool coche;
   final void Function(LigneSuivie)? onCocher;
 
@@ -150,6 +158,7 @@ class _Ligne extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = suivie.ligne;
+    String somme(int n) => deuxMonnaies ? montantEn(Monnaie.mro, n) : mru(n);
     final (icone, couleur, signe) = switch (l.type) {
       'credit' => (Icons.arrow_upward, rouge, '+'),
       'paiement' => (Icons.arrow_downward, vert, '−'),
@@ -230,14 +239,14 @@ class _Ligne extends StatelessWidget {
                         textDirection: TextDirection.ltr,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text('+${mru(l.montant)}', textDirection: TextDirection.ltr, style: ancien),
+                          Text('+${somme(l.montant)}', textDirection: TextDirection.ltr, style: ancien),
                           const SizedBox(width: 8),
                           const Text('0', style: gras),
                         ],
                       )
                     else ...[
                       Text(
-                        '$signe${mru(l.montant)}',
+                        '$signe${somme(l.montant)}',
                         textDirection: TextDirection.ltr,
                         style: entame
                             ? ancien
@@ -245,9 +254,13 @@ class _Ligne extends StatelessWidget {
                                 color: l.annulee ? Colors.black38 : couleur, decoration: barre),
                       ),
                       if (entame)
-                        Text(t('reste_montant').replaceAll('{montant}', mru(suivie.reste)),
+                        Text(t('reste_montant').replaceAll('{montant}', somme(suivie.reste)),
                             style: gras.copyWith(color: rouge)),
                     ],
+                    if (deuxMonnaies)
+                      Text(montantEn(Monnaie.mru, entame ? suivie.reste : l.montant),
+                          textDirection: TextDirection.ltr,
+                          style: const TextStyle(fontSize: 12, color: Colors.black54)),
                   ],
                 ),
                 // Même largeur sur toutes les lignes : les montants restent alignés.

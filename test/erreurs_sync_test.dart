@@ -30,7 +30,7 @@ void main() {
       'donnees': jsonEncode({'archive': 1, 'modifie_le': '2026-12-09T10:00:00Z'}),
     };
     expect(descriptionErreur(ligne), contains('Fatima'));
-    expect(raisonErreur(ligne), contains('500 MRU'));
+    expect(raisonErreur(ligne), contains('(5 000 MRO)'));
   });
 
   test('données illisibles : pas de plantage', () {

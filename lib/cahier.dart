@@ -2,6 +2,7 @@ import 'db/database.dart';
 import 'db/requetes.dart';
 import 'format.dart';
 import 'i18n.dart';
+import 'monnaie.dart';
 
 /// « Reprendre mon cahier » : comprendre « Ahmed 3 500 », garder les lignes en
 /// attente sur le téléphone, puis tout enregistrer dans le carnet.
@@ -62,6 +63,20 @@ int? lireMontant(String saisie) {
       .replaceAll(RegExp(r'\D'), '');
   final v = int.tryParse(chiffres);
   return v == null || v <= 0 || v > montantMax ? null : v;
+}
+
+/// Montant tapé dans la monnaie du boutiquier -> MRU. Null s'il est illisible ou
+/// ne fait pas un nombre entier de MRU (1 505 MRO).
+int? montantSaisi(String saisie) {
+  final v = lireMontant(saisie);
+  return v == null ? null : monnaie.value.versMru(v);
+}
+
+/// Comme [analyserDictee], avec le montant converti en MRU pour l'enregistrer.
+LigneDictee comprendreDictee(String texte) {
+  final l = analyserDictee(texte);
+  final dit = l.montant;
+  return (nom: l.nom, montant: dit == null ? null : monnaie.value.versMru(dit));
 }
 
 /// Où finit le nom, avant le montant : « Ahmed me doit 500 », ou, en hassaniya,
