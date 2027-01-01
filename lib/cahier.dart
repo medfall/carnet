@@ -108,6 +108,18 @@ String? nomPropose(String nom) {
       res.add('اعلي');
     } else if (i > 0 && suivant != null && mot == 'بنت') {
       res.add('منت');
+    } else if (i > 0 && suivant != null && mot == 'بن') {
+      res.add('ولد');
+    } else if (i > 0 && mot == 'من' && suivant == 'تحمد') {
+      res.addAll(['منت', 'امحمد']); // le « t » de منت passé au mot suivant
+      i++;
+    } else if (i > 0 && mot.length > 4 && mot.startsWith('لل')) {
+      res.addAll(['ولد', 'ال${mots[i].substring(2)}']); // « للسالك »
+    } else if (suivant != null && _prenoms.containsKey(mot)) {
+      res.add(_prenoms[mot]!);
+    } else if (mot == 'اتمد' && suivant == 'بعد') {
+      res.addAll(['فاطمتا', 'با']);
+      i++;
     } else if (mot == 'فاتمه' && suivant == 'تابع') {
       res.addAll(['فاطمتا', 'با']);
       i++;
@@ -153,6 +165,8 @@ const _motsIgnores = {
 /// « Note » : سجل, ou اكتب (« ekteb ») en hassaniya, avec les écritures voisines.
 const _noter = {
   'سجل', 'اكتب', 'كتب', 'يكتب', 'نكتب', 'تكتب', 'واكتب', 'وكتب', //
+  // « سجل عليه » et « اكتب عليه » dits vite, écrits en un seul mot.
+  'سجلي', 'اكتبي', 'سجليه', 'اكتبيه', 'سجله', 'اكتبه', 'سجلها', 'اكتبها', //
   'note', 'notez', 'ecris', 'ecrit', 'ekteb', 'ektb', 'ikteb', 'akteb',
 };
 
@@ -161,6 +175,9 @@ const _sur = {
   'عليه', 'عليها', 'علي', 'اعليه', 'اعليها', 'اعلي', //
   'sur', 'lui', 'elle', 'e3lih', '3lih', 'elih', 'alih',
 };
+
+/// Prénoms que la dictée arabe remplace par un mot courant, vus dans les essais.
+const _prenoms = {'باركوا': 'امبارك', 'عشت': 'عيشة'};
 const _filsDe = {'ولد', 'منت', 'بنت', 'بن', 'واللي', 'ould', 'mint'};
 const _liaisons = {'et', 'و'};
 
