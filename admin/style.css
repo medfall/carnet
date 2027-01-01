@@ -75,7 +75,23 @@ th:first-child, td:first-child { text-align: left; }
 .pied { color: var(--encre-2); font-size: .85rem; margin: 0; }
 .bulle { position: fixed; z-index: 2; pointer-events: none; background: var(--carte); border: 1px solid var(--bord); border-radius: 8px; padding: 8px 10px; font-size: .85rem; box-shadow: 0 4px 16px rgba(0,0,0,.15); max-width: 240px; }
 .bulle .quand { color: var(--encre-2); }
+.recherche { display: grid; gap: 8px; }
+.recherche label { font-weight: 600; font-size: 1.1rem; }
+.recherche input { font: inherit; flex: 1 1 200px; max-width: 420px; min-height: 40px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--axe); background: var(--carte); color: var(--encre); }
+.recherche button { background: var(--marque); color: var(--sur-marque); border-color: transparent; font-weight: 600; }
+.precedent { justify-self: start; }
+.fiche { display: grid; gap: 14px; }
+.fiche:empty { display: none; }
+.fiche .carte { overflow-x: auto; }
+.fiche h2 { font-size: 1.35rem; text-align: left; }
+.fiche td, .fiche th { text-align: left; vertical-align: top; }
+.fiche td:first-child { min-width: 6.5em; }
+.fiche .n { text-align: right; white-space: nowrap; }
+.fiche .barre { text-decoration: line-through; color: var(--encre-2); }
+.fiche .sous { display: block; color: var(--encre-2); font-size: .85rem; }
+button.ouvrir { min-height: 0; padding: 0; border: 0; background: none; text-align: start; text-decoration: underline; }
 @media (max-width: 760px) {
+  header { flex-wrap: wrap; } header nav { order: 3; width: 100%; } header nav button { flex: 1; }
   .tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .graphes { grid-template-columns: minmax(0, 1fr); }
   svg text { font-size: 18px; }

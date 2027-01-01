@@ -16,7 +16,7 @@ lib/
   cahier.dart                « Reprendre mon cahier » : comprendre une phrase dictée, enregistrer la liste
   dictee.dart                dictée du téléphone (speech_to_text)
   abonnement.dart            formules, droits de la boutique, codes d'activation
-supabase/migrations/         0001 à 0012 appliquées sur carnet-credit ; 0013 et 0015 : tableau de bord d'administration
+supabase/migrations/         0001 à 0012 appliquées sur carnet-credit ; 0013, 0015 et 0016 : tableau de bord d'administration
 supabase/functions/          notifier-credit : envoie la notification au client
 supabase/tests/              tests SQL (voir l'en-tête du fichier)
 admin/                       tableau de bord d'administration (site Vercel, voir section 7)
@@ -174,7 +174,7 @@ Sans ces réglages, rien ne part et l'appli propose toujours WhatsApp.
 
 ## 7. Tableau de bord d'administration
 
-Le dossier `admin/` est un site statique, sans build ni dépendance, déployé sur Vercel (dossier racine : `admin`). Il n'affiche que des totaux, renvoyés par `admin_statistiques()` (migration 0013). La base refuse tout compte absent de `private.admins` ou connecté sans code à 6 chiffres.
+Le dossier `admin/` est un site statique, sans build ni dépendance, déployé sur Vercel (dossier racine : `admin`). La page « Chiffres » ne montre que des totaux (`admin_statistiques()`, migration 0013). La page « Historique » cherche une boutique ou un client et montre ses opérations, en lecture seule (migration 0016) ; chaque consultation est notée dans `private.journal_admin`, gardé un an. La base refuse tout compte absent de `private.admins` ou connecté sans code à 6 chiffres.
 
 Ajouter un administrateur :
 

@@ -62,11 +62,14 @@ function oublier() {
   sessionStorage.removeItem(JETON);
   $('f-mdp').reset();
   $('f-code').reset();
+  $('f-recherche').reset();
+  pile = [];
+  montrerVue('chiffres');
   $('inscription').hidden = true;
   $('qr').removeAttribute('src');
   $('lien-otp').removeAttribute('href');
   $('cle').textContent = '';
-  for (const id of ['en-ligne', 'maintenant', 'periode', 'graphes']) $(id).replaceChildren();
+  for (const id of ['en-ligne', 'maintenant', 'periode', 'graphes', 'fiche']) $(id).replaceChildren();
 }
 
 function expliquer(e) {
@@ -126,6 +129,7 @@ surEnvoi('f-code', async (f) => {
   oublier();
   jeton = s.access_token;
   sessionStorage.setItem(JETON, jeton);
+  dernierGeste = Date.now();
   suivreEnLigne();
   await charger();
 });
@@ -137,6 +141,20 @@ $('sortir').addEventListener('click', async () => {
   montrerPorte('mdp');
   try { await appel('/auth/v1/logout?scope=local', { methode: 'POST', avec: ancien }); } catch { /* déjà fermé ici */ }
 });
+
+// Le site montre des noms et des dettes : sans un geste pendant 15 minutes, il se ferme.
+let dernierGeste = Date.now();
+for (const geste of ['pointerdown', 'keydown', 'scroll']) {
+  addEventListener(geste, () => { if (jeton && !inactif()) dernierGeste = Date.now(); }, { passive: true, capture: true });
+}
+function inactif() { return Date.now() - dernierGeste > 15 * 60000; }
+function fermerSiInactif() {
+  if ($('tableau').hidden || !inactif()) return;
+  $('sortir').click();
+  $('erreur').textContent = 'Fermé après 15 minutes sans activité. Reconnectez-vous.';
+}
+setInterval(fermerSiInactif, 15000);
+document.addEventListener('visibilitychange', fermerSiInactif);
 
 // ---------------------------------------------------------------- Données
 let periode = '30j';
@@ -226,7 +244,7 @@ function afficher(d) {
   $('maintenant').replaceChildren(
     tuile('Boutiques', nb.format(m.boutiques), `${nb.format(m.jamais_utilisees)} sans aucun crédit noté`),
     tuile('Actives sur 7 jours', nb.format(m.actives_7j), `${nb.format(m.actives_30j)} sur 30 jours`),
-    tuile('Clients dans les carnets', nb.format(m.clients), `${nb.format(m.clients_debiteurs)} doivent de l'argent`),
+    tuile('Clients dans les carnets', nb.format(m.clients), pluriel(m.clients_debiteurs, 'doit de l\'argent', 'doivent de l\'argent')),
     tuile('Reste à payer', mru(m.encours_mru), 'toutes boutiques ensemble'),
     tuile('Clients inscrits', nb.format(m.comptes_clients), 'ont un compte pour voir leurs dettes'),
     tuile('Boutiques en équipe', nb.format(m.avec_equipe), '2 personnes ou plus'),
@@ -342,6 +360,176 @@ function bulle(zone, quand, lignes) {
   const z = zone.getBoundingClientRect();
   b.style.left = `${Math.max(8, Math.min(z.left + z.width / 2 - b.offsetWidth / 2, innerWidth - b.offsetWidth - 8))}px`;
   b.style.top = `${Math.max(8, z.top - b.offsetHeight + 12)}px`;
+}
+
+// ---------------------------------------------------------------- Historique
+// Pile des pages ouvertes : recherche, boutique, client. Rien dans l'adresse.
+let pile = [];
+
+function montrerVue(vue) {
+  for (const b of $('vues').children) b.setAttribute('aria-pressed', b.dataset.v === vue);
+  for (const v of ['chiffres', 'recherche']) $(v).hidden = v !== vue;
+}
+$('vues').addEventListener('click', (ev) => {
+  const v = ev.target.dataset.v;
+  if (!v) return;
+  montrerVue(v);
+  if (v === 'recherche') $('mot').focus();
+});
+
+async function consulter(fonction, corps) {
+  const utilise = jeton;
+  $('erreur-recherche').textContent = '';
+  $('fiche').style.opacity = .5;
+  try {
+    const d = await appel(`/rest/v1/rpc/${fonction}`, { corps });
+    return jeton === utilise ? d : null;
+  } catch (e) {
+    if (jeton !== utilise) return null;
+    if (e.statut === 401) {
+      oublier();
+      montrerPorte('mdp', 'Session terminée. Reconnectez-vous.');
+    } else {
+      $('erreur-recherche').textContent = e.code === 'P0002' ? 'Cette fiche n\'existe plus.'
+        : e.code === '22023' ? 'Tapez au moins 2 caractères.'
+          : e.statut === 404 ? 'L\'historique n\'est pas encore activé dans la base (migration 0016).' : e.message;
+    }
+    return null;
+  } finally {
+    $('fiche').style.opacity = '';
+  }
+}
+
+function ouvrirPage(contenu) {
+  pile.push(contenu);
+  montrerPage();
+}
+function montrerPage() {
+  $('fiche').replaceChildren(...(pile.at(-1) ?? []));
+  $('precedent').hidden = pile.length < 2;
+  scrollTo(0, 0);
+}
+$('precedent').addEventListener('click', () => {
+  $('erreur-recherche').textContent = '';
+  pile.pop();
+  montrerPage();
+});
+
+$('f-recherche').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const d = await consulter('admin_rechercher', { p_texte: $('mot').value });
+  if (!d) return;
+  pile = [];
+  const limite = (l) => (l.length === 30 ? ' (30 premières réponses, précisez la recherche)' : '');
+  ouvrirPage([
+    carteTable(`Boutiques${limite(d.boutiques)}`, ['Boutique', 'Numéro', ['Clients']],
+      d.boutiques.map((b) => [lien(b.nom, () => ouvrirBoutique(b.id), b.quartier), b.telephone || '–', [nb.format(b.clients)]]),
+      'Aucune boutique trouvée.'),
+    carteTable(`Clients${limite(d.clients)}`, ['Client', 'Numéro', 'Boutique', ['Reste dû']],
+      d.clients.map((c) => [lien(c.nom, () => ouvrirClient(c.id), c.archive ? 'fiche archivée' : null), c.telephone || '–', c.boutique, [mru(c.solde_mru)]]),
+      'Aucun client trouvé.'),
+  ]);
+});
+
+async function ouvrirBoutique(id) {
+  const d = await consulter('admin_boutique', { p_id: id });
+  if (!d) return;
+  const du = d.clients.reduce((s, c) => s + Math.max(0, c.solde_mru), 0);
+  ouvrirPage([
+    titre(d.nom, [d.quartier, `boutique créée le ${dateLongue(d.creee_le)}`]),
+    el('div', 'tuiles',
+      tuile('Reste à payer', mru(du), 'tous les clients ensemble'),
+      tuile('Clients', nb.format(d.clients.filter((c) => !c.archive).length), pluriel(d.clients.filter((c) => c.solde_mru > 0).length, 'doit de l\'argent', 'doivent de l\'argent')),
+      tuile('Opérations', nb.format(d.total), 'crédits, paiements, annulations')),
+    carteTable('Équipe', ['Nom', 'Numéro', 'Rôle'],
+      d.equipe.map((m) => [m.nom || '–', m.telephone || '–', (m.role === 'patron' ? 'Patron' : 'Assistant') + (m.actif ? '' : ' (retiré)')]), 'Personne.'),
+    carteTable('Clients', ['Client', 'Numéro', 'Dernière opération', ['Reste dû']],
+      d.clients.map((c) => [lien(c.nom, () => ouvrirClient(c.id), c.archive ? 'fiche archivée' : null), c.telephone || '–',
+        c.derniere_le ? dateLongue(c.derniere_le) : '–', [mru(c.solde_mru)]]), 'Aucun client.'),
+    historique(d, 'admin_boutique', id, true),
+  ]);
+}
+
+async function ouvrirClient(id) {
+  const d = await consulter('admin_client', { p_id: id });
+  if (!d) return;
+  ouvrirPage([
+    titre(d.nom, [d.telephone || 'sans numéro', d.archive ? 'fiche archivée' : null]),
+    el('p', 'vide', 'Boutique : ', lien(d.boutique, () => ouvrirBoutique(d.boutique_id))),
+    el('div', 'tuiles',
+      tuile('Reste dû', mru(d.solde_mru), 'dans cette boutique'),
+      tuile('Opérations', nb.format(d.total), `fiche créée le ${dateLongue(d.cree_le)}`)),
+    d.autres.length ? carteTable('Même numéro dans d\'autres boutiques', ['Boutique', 'Nom noté', ['Reste dû']],
+      d.autres.map((a) => [lien(a.boutique, () => ouvrirClient(a.id)), a.nom, [mru(a.solde_mru)]])) : '',
+    historique(d, 'admin_client', id, false),
+  ]);
+}
+
+function historique(d, fonction, id, avecClient) {
+  const carte = carteTable('Historique', ['Date', ...(avecClient ? ['Client'] : []), 'Opération', ['Montant'], ['Reste dû après']],
+    d.operations.map((o) => ligneOperation(o, avecClient)), 'Aucune opération.');
+  let vues = d.operations.length;
+  if (vues < d.total) {
+    const suite = el('button', '', 'Voir la suite');
+    suite.addEventListener('click', async () => {
+      suite.disabled = true;
+      const s = await consulter(fonction, { p_id: id, p_decalage: vues });
+      suite.disabled = false;
+      if (!s) return;
+      vues += s.operations.length;
+      carte.querySelector('tbody').append(...s.operations.map((o) => rangee(ligneOperation(o, avecClient), 'td')));
+      if (!s.operations.length || vues >= d.total) suite.remove();
+    });
+    carte.append(suite);
+  }
+  return carte;
+}
+
+const NOMS_MOYENS = { especes: 'Espèces', bankily: 'Bankily', masrvi: 'Masrvi', sedad: 'Sedad' };
+
+function ligneOperation(o, avecClient) {
+  const nom = { credit: 'Crédit', paiement: 'Paiement', annulation: o.type_annule === 'paiement' ? 'Annulation d\'un paiement' : 'Annulation d\'un crédit' }[o.type];
+  const details = [o.description, NOMS_MOYENS[o.moyen], o.par && `noté par ${o.par}`].filter(Boolean).join(', ');
+  const moins = o.type === 'paiement' || (o.type === 'annulation' && o.type_annule === 'credit');
+  const montant = `${moins ? '−' : '+'} ${mru(o.montant_mru)}`;
+  const date = new Date(o.saisi_le).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
+  return [date, ...(avecClient ? [o.client] : []),
+    el('span', '', nom + (o.annulee ? ' (annulé)' : ''), details ? sousTexte(details) : null),
+    [o.annulee ? el('span', 'barre', montant) : montant], [mru(o.reste_mru)]];
+}
+
+function dateLongue(iso) {
+  return new Date(iso).toLocaleDateString('fr-FR', { dateStyle: 'long', timeZone: 'UTC' });
+}
+function sousTexte(texte) {
+  const s = el('span', 'sous', texte);
+  s.dir = 'auto';
+  return s;
+}
+function titre(nom, details) {
+  const h = el('h2', '', nom);
+  h.dir = 'auto';
+  return el('div', '', h, el('p', 'vide', details.filter(Boolean).join(', ')));
+}
+function lien(nom, ouvrir, details) {
+  const b = el('button', 'ouvrir', nom);
+  b.dir = 'auto';
+  b.type = 'button';
+  b.addEventListener('click', ouvrir);
+  return el('span', '', b, details ? sousTexte(details) : null);
+}
+// Une cellule entre crochets est un nombre, aligné à droite.
+function rangee(cellules, type) {
+  return el('tr', '', ...cellules.map((c) => {
+    const td = el(type, Array.isArray(c) ? 'n' : '', ...[c].flat());
+    if (typeof c === 'string') td.dir = 'auto';
+    return td;
+  }));
+}
+function carteTable(nom, entetes, lignes, vide) {
+  return el('div', 'carte', el('h3', '', nom), lignes.length
+    ? el('table', '', el('thead', '', rangee(entetes, 'th')), el('tbody', '', ...lignes.map((l) => rangee(l, 'td'))))
+    : el('p', 'vide', vide));
 }
 
 if (jeton) { suivreEnLigne(); charger(); } else montrerPorte('mdp');

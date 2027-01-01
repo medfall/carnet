@@ -42,9 +42,26 @@
   <header>
     <img src="logo.png" alt="" width="32" height="32">
     <h1>Carnet – Administration</h1>
+    <nav class="choix" id="vues" aria-label="Pages">
+      <button data-v="chiffres" aria-pressed="true">Chiffres</button>
+      <button data-v="recherche" aria-pressed="false">Historique</button>
+    </nav>
     <button id="sortir" class="discret">Se déconnecter</button>
   </header>
-  <div class="page">
+  <div class="page" id="recherche" hidden>
+    <form id="f-recherche" class="recherche" role="search">
+      <label for="mot">Chercher une boutique ou un client</label>
+      <div class="rangee">
+        <input id="mot" name="mot" type="search" minlength="2" maxlength="60" required autocomplete="off" placeholder="Nom ou numéro">
+        <button>Chercher</button>
+      </div>
+      <p class="pied">Lecture seule. Chaque recherche et chaque fiche ouverte est enregistrée.</p>
+    </form>
+    <button id="precedent" class="precedent" hidden>← Retour</button>
+    <p id="erreur-recherche" class="erreur" role="alert"></p>
+    <div id="fiche" class="fiche" aria-live="polite"></div>
+  </div>
+  <div class="page" id="chiffres">
     <section aria-labelledby="t-ligne">
       <h2 id="t-ligne">En ligne maintenant</h2>
       <div id="en-ligne" class="tuiles"></div>
