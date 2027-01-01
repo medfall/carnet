@@ -21,6 +21,7 @@ LigneDictee analyserDictee(String phrase) {
       .split(RegExp(r'\s+'))
       .where((m) => _nettoyer(m).isNotEmpty)
       .toList();
+  var entiers = [...mots];
   while (mots.isNotEmpty && _ignore(mots.last)) {
     mots.removeLast();
   }
@@ -28,6 +29,7 @@ LigneDictee analyserDictee(String phrase) {
   if (mots.isNotEmpty && _est(mots.first, _noter)) {
     mots.removeAt(0);
     if (mots.isNotEmpty && _est(mots.first, _sur)) mots.removeAt(0);
+    entiers = [...mots];
   }
 
   // Suite de nombres à la fin de la phrase.
@@ -52,7 +54,8 @@ LigneDictee analyserDictee(String phrase) {
     final reste = mots.skip(fin).skipWhile(_ignore);
     return (nom: _nom(reste), montant: _valeur(mots.take(fin)));
   }
-  return (nom: _nom(mots), montant: null);
+  // Nom seul : « أحمد ولد اعلي اكتب عليه », le montant sera dit après.
+  return (nom: _nom(entiers.take(_finNom(entiers, entiers.length))), montant: null);
 }
 
 /// Montant tapé dans un champ : « 3 500 », « 3.500 » ou « ٣٥٠٠ ». Null s'il est vide ou nul.
@@ -64,16 +67,24 @@ int? lireMontant(String saisie) {
   return v == null || v <= 0 || v > montantMax ? null : v;
 }
 
-/// Où finit le nom, avant le montant : « Ahmed me doit 500 », ou, en hassaniya,
-/// « أحمد سجل عليه 500 » (note sur lui 500). Ce qui précède « سجل عليه » est gardé
-/// tel quel : « اعلي » (Ely) est souvent écrit « عليه » par la dictée.
+/// Où finit le nom, avant le montant. La phrase habituelle d'un boutiquier est
+/// « nom, noté sur lui, montant » : « أحمد سالم ولد اعلي اكتب عليه 1500 ».
+/// Ce qui précède « اكتب عليه » est gardé tel quel : « اعلي » (Ely) est souvent
+/// écrit « عليه » par la dictée.
 int _finNom(List<String> mots, int debut) {
-  if (debut > 0 && _est(mots[debut - 1], _noter)) return debut - 1;
-  if (debut > 1 && _est(mots[debut - 1], _sur) && _est(mots[debut - 2], _noter)) return debut - 2;
   var fin = debut;
+  while (fin > 0 && debut - fin < 2 && _est(mots[fin - 1], _sur)) {
+    fin--;
+  }
+  if (fin > 0 && _est(mots[fin - 1], _noter)) return fin - 1;
+
+  // « اكتب » pas entendu : « Ahmed me doit 500 », « أحمد عليه 500 ».
+  fin = debut;
   while (fin > 0 && _ignore(mots[fin - 1])) {
     fin--;
   }
+  // « ولد عليه عليه 500 » : un nom ne finit pas par « fils de », le premier est Ely.
+  if (fin > 0 && fin < debut && _est(mots[fin - 1], _filsDe) && _est(mots[fin], _sur)) fin++;
   return fin;
 }
 
@@ -93,6 +104,8 @@ String? nomPropose(String nom) {
         res.add('اعلي');
         i++;
       }
+    } else if (i > 0 && _filsDe.contains(_simplifier(mots[i - 1])) && mot == 'عليه') {
+      res.add('اعلي');
     } else if (i > 0 && suivant != null && mot == 'بنت') {
       res.add('منت');
     } else if (mot == 'فاتمه' && suivant == 'تابع') {
@@ -133,13 +146,22 @@ String cleNom(String nom) =>
 // Tous les mots ci-dessous sont écrits comme les rend _simplifier().
 const _motsIgnores = {
   'mru', 'mro', 'um', 'ouguiya', 'ouguiyas', 'ougiya', 'ougiyas', //
-  'doit', 'me', 'اوقيه', 'اواق', 'عليه', 'عليها', //
+  'doit', 'me', 'اوقيه', 'اواق', 'عليه', 'عليها', 'اعليه', 'اعليها', //
   'وقيه', 'وجيه', 'اوجيه', // « أوقية » comme on la prononce en hassaniya
 };
 
-/// « سجل عليه » : note sur lui. « على » seul n'est pas ignoré : c'est aussi Ali.
-const _noter = {'سجل'};
-const _sur = {'عليه', 'عليها', 'علي'};
+/// « Note » : سجل, ou اكتب (« ekteb ») en hassaniya, avec les écritures voisines.
+const _noter = {
+  'سجل', 'اكتب', 'كتب', 'يكتب', 'نكتب', 'تكتب', 'واكتب', 'وكتب', //
+  'note', 'notez', 'ecris', 'ecrit', 'ekteb', 'ektb', 'ikteb', 'akteb',
+};
+
+/// « Sur lui », seulement juste après [_noter] : « علي » est aussi le prénom Ali.
+const _sur = {
+  'عليه', 'عليها', 'علي', 'اعليه', 'اعليها', 'اعلي', //
+  'sur', 'lui', 'elle', 'e3lih', '3lih', 'elih', 'alih',
+};
+const _filsDe = {'ولد', 'منت', 'بنت', 'بن', 'واللي', 'ould', 'mint'};
 const _liaisons = {'et', 'و'};
 
 const _unites = {
