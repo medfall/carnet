@@ -1,6 +1,6 @@
-import 'package:carnet_credit/format.dart';
 import 'package:carnet_credit/i18n.dart';
 import 'package:carnet_credit/mes_dettes.dart';
+import 'package:carnet_credit/monnaie.dart';
 import 'package:carnet_credit/screens/mes_dettes_screen.dart';
 import 'package:carnet_credit/screens/sans_boutique_screen.dart';
 import 'package:flutter/material.dart';
@@ -58,7 +58,7 @@ void main() {
       lireLocales: () async => null,
     )));
     await tester.pumpAndSettle();
-    expect(find.text(mru(700)), findsNWidgets(2)); // total et ligne de la boutique
+    expect(find.text('7 000 MRO\n700 MRU'), findsNWidgets(2)); // total et ligne de la boutique
     expect(find.text('Épicerie Tevragh Zeina'), findsOneWidget);
     expect(find.text('Avance'), findsOneWidget);
 
@@ -68,7 +68,16 @@ void main() {
     expect(find.text('Crédit · Riz et sucre'), findsOneWidget);
     expect(find.textContaining('2 déc. 2026 · Bankily'), findsOneWidget);
     // 300 payés sur 1 000 : le crédit est encore à régler, pour 700.
-    expect(find.text('reste ${mru(700)}'), findsOneWidget);
+    expect(find.text('reste 7 000 MRO'), findsOneWidget);
+    expect(find.text('700 MRU'), findsOneWidget); // sous le reste de la ligne
+  });
+
+  testWidgets('les deux monnaies, même si ce téléphone est réglé en MRU', (tester) async {
+    monnaie.value = Monnaie.mru;
+    addTearDown(() => monnaie.value = Monnaie.mro);
+    await tester.pumpWidget(appli(DetteBoutiqueScreen(dette: dettes.boutiques.first)));
+    expect(find.text('7 000 MRO\n700 MRU'), findsOneWidget);
+    expect(find.text('reste 7 000 MRO'), findsOneWidget);
   });
 
   testWidgets('hors ligne : la dernière copie reste affichée, avec un avis', (tester) async {

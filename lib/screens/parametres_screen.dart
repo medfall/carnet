@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../abonnement.dart';
 import '../i18n.dart';
+import '../monnaie.dart';
 import '../securite.dart';
 import '../theme.dart';
 import '../widgets/compte_connecte.dart';
@@ -54,6 +55,22 @@ class ParametresScreen extends StatelessWidget {
             onTap: () => Navigator.of(context).push(MaterialPageRoute(
               builder: (_) => const ReglagesScreen(),
             )),
+          ),
+          ListTile(
+            leading: const Icon(Icons.payments_outlined),
+            title: Text(t('monnaie')),
+            subtitle: Text(t('monnaie_info')),
+            trailing: ValueListenableBuilder(
+              valueListenable: monnaie,
+              builder: (_, actuelle, __) => SegmentedButton<Monnaie>(
+                segments: [
+                  for (final m in Monnaie.values) ButtonSegment(value: m, label: Text(m.code)),
+                ],
+                selected: {actuelle},
+                showSelectedIcon: false,
+                onSelectionChanged: (s) => changerMonnaie(s.first),
+              ),
+            ),
           ),
           ListTile(
             leading: const Icon(Icons.info_outline),

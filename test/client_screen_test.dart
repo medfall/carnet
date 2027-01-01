@@ -205,6 +205,7 @@ void main() {
     await tester.tap(find.text(t('paiement')).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('5'));
+    await tester.tap(find.text('0')); // 50 MRO = 5 MRU
     await tester.pumpAndSettle();
     await tester.tap(find.text(t('noter_paiement')));
     await tester.pumpAndSettle();

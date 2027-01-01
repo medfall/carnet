@@ -6,6 +6,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import 'format.dart';
 import 'i18n.dart';
+import 'monnaie.dart';
 import 'push.dart';
 import 'reglages.dart';
 
@@ -120,7 +121,7 @@ Future<void> mettreAJourRappel({required int nbClients, required int montant}) a
   if (!_pret) return;
   final actif = rappelActif.value && nbClients > 0;
   final cle = actif
-      ? '$nbClients|$montant|${rappelHeure.value}:${rappelMinute.value}|${langue.value}'
+      ? '$nbClients|$montant|${rappelHeure.value}:${rappelMinute.value}|${langue.value}|${monnaie.value.code}'
       : 'aucun';
   if (cle == _dernierePlanification) return;
   _dernierePlanification = cle;
