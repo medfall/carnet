@@ -36,7 +36,7 @@ Future<void> proposerDePrevenir(
               langueMessage: langue.value,
               client: clientNom,
               boutique: boutiqueNom,
-              montant: deuxMonnaies(credit.montant),
+              montant: mru(credit.montant),
               date: dateNotee(credit.saisiLe),
               description: credit.description,
             )),

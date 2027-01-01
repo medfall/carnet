@@ -51,7 +51,7 @@ void main() {
     final envoyes = await noter(tester, etat: NotifClient.inconnu);
     await tester.tap(find.text(t('prevenir_whatsapp')));
     expect(envoyes, [
-      'Bonjour Mariem, Boutique A a noté un crédit de 125 000 MRO (12 500 MRU) à votre nom le 23/12/2026 14:05. '
+      'Bonjour Mariem, Boutique A a noté un crédit de 125 000 MRO à votre nom le 23/12/2026 14:05. '
           'C\'est juste pour votre information. Merci !',
     ]);
   });
@@ -75,7 +75,7 @@ void main() {
     langue.value = 'ar';
     final envoyes = await noter(tester, etat: NotifClient.inconnu);
     await tester.tap(find.text(t('prevenir_whatsapp')));
-    expect(envoyes.single, contains('سجّل Boutique A ديناً باسمك بمبلغ \u2066125 000 MRO (12 500 MRU)\u2069'));
+    expect(envoyes.single, contains('سجّل Boutique A ديناً باسمك بمبلغ \u2066125 000 MRO\u2069'));
   });
 
   testWidgets('client avec Carnet : pas de bouton, on dit qu\'il sera prévenu', (tester) async {

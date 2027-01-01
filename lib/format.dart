@@ -7,10 +7,6 @@ import 'pays.dart';
 /// 150 -> "1 500 MRO", ou "150 MRU".
 String mru(int montantMru) => montantEn(monnaie.value, montantMru);
 
-/// Les deux monnaies, pour le client : 150 -> "1 500 MRO (150 MRU)".
-String deuxMonnaies(int montantMru) =>
-    '${montantEn(Monnaie.mro, montantMru)} (${montantEn(Monnaie.mru, montantMru)})';
-
 /// Montant enregistré (en MRU) -> texte dans la monnaie [m].
 String montantEn(Monnaie m, int montantMru) {
   final montant = m.depuisMru(montantMru);

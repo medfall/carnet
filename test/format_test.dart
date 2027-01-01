@@ -11,7 +11,6 @@ void main() {
       expect(mru(0), '0 MRO');
       expect(mru(150), '1 500 MRO');
       expect(mru(-100000), '-1 000 000 MRO');
-      expect(deuxMonnaies(150), '1 500 MRO (150 MRU)');
     });
 
     test('saisie : rien n\'est arrondi en silence', () {
