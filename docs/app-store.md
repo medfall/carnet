@@ -74,6 +74,7 @@ Aucune donnée ne sert au suivi publicitaire (« Tracking » : No).
 | Financial Info › Other Financial Info | crédits et paiements notés | Oui | App Functionality |
 | Identifiers › User ID | identifiant du compte | Oui | App Functionality |
 | Diagnostics › Crash Data, Performance Data | rapports Sentry, sans utilisateur ni données de client | Non | App Functionality |
+| Usage Data › Product Interaction | heure de dernière utilisation, effacée en moins de 2 heures ; à partir de la version qui envoie le signal de présence | Oui | Analytics |
 
 Les notifications au client ne sont pas encore actives sur iPhone. À leur activation (clé APNs), ajouter « Identifiers › Device ID », lié à l'utilisateur, usage App Functionality.
 

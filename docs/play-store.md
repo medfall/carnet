@@ -95,6 +95,7 @@ Connexion simple avec un code reçu sur WhatsApp. Gratuit pendant le lancement.
 | Infos financières › Autres infos financières (crédits et paiements notés) | Oui | Non | Oui | Fonctionnement de l'appli |
 | Appareil ou autres identifiants (identifiant d'installation Firebase, pour les notifications) | Oui | Non | Non | Fonctionnement de l'appli |
 | Infos et performances de l'appli › Journaux de plantage, Diagnostics | Oui | Non | Oui | Analyse, correction des plantages |
+| Activité dans l'appli › Interactions avec l'appli (heure de dernière utilisation, effacée en moins de 2 heures ; à partir de la version qui envoie le signal de présence) | Oui | Non | Oui | Analyse |
 
 Les hébergeurs (Supabase, PowerSync, Google Firebase, Sentry) traitent les données pour notre compte : ce n'est pas un « partage » au sens de Google.
 

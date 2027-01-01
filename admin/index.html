@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Carnet – Administration</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<noscript>JavaScript est nécessaire pour ouvrir cette page.</noscript>
+
+<main id="porte" class="porte" hidden>
+  <img src="logo.png" alt="" width="56" height="56">
+  <h1>Carnet – Administration</h1>
+
+  <form id="f-mdp">
+    <label>E-mail <input name="email" type="email" autocomplete="username" required></label>
+    <label>Mot de passe <input name="mdp" type="password" autocomplete="current-password" required></label>
+    <p class="aide">Le mot de passe choisi à la création du compte. Le code à 6 chiffres vient à l'étape suivante.</p>
+    <button>Continuer</button>
+  </form>
+
+  <form id="f-code" hidden>
+    <div id="inscription" hidden>
+      <p>Première connexion : ajoutez Carnet à une application de codes (Mots de passe sur iPhone, Google Authenticator…).</p>
+      <p class="aide">Si l'application a déjà une entrée Carnet, supprimez-la d'abord : seul ce QR code est valable.</p>
+      <img id="qr" alt="QR code à scanner avec l'application de codes" width="200" height="200">
+      <p><a id="lien-otp">Sur ce téléphone : ouvrir l'application de codes</a></p>
+      <details><summary>Ou taper la clé à la main</summary><code id="cle"></code></details>
+    </div>
+    <label>Code à 6 chiffres <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+    <button>Ouvrir</button>
+    <button type="button" class="lien" id="retour">Revenir au début</button>
+  </form>
+  <p id="erreur" class="erreur" role="alert"></p>
+</main>
+
+<div id="tableau" hidden>
+  <header>
+    <img src="logo.png" alt="" width="32" height="32">
+    <h1>Carnet – Administration</h1>
+    <nav class="choix" id="vues" aria-label="Pages">
+      <button data-v="chiffres" aria-pressed="true">Chiffres</button>
+      <button data-v="recherche" aria-pressed="false">Historique</button>
+    </nav>
+    <button id="sortir" class="discret">Se déconnecter</button>
+  </header>
+  <div class="page" id="recherche" hidden>
+    <form id="f-recherche" class="recherche" role="search">
+      <label for="mot">Chercher une boutique ou un client</label>
+      <div class="rangee">
+        <input id="mot" name="mot" type="search" minlength="2" maxlength="60" required autocomplete="off" placeholder="Nom ou numéro">
+        <button>Chercher</button>
+      </div>
+      <p class="pied">Lecture seule. Chaque recherche et chaque fiche ouverte est enregistrée.</p>
+    </form>
+    <button id="precedent" class="precedent" hidden>← Retour</button>
+    <p id="erreur-recherche" class="erreur" role="alert"></p>
+    <div id="fiche" class="fiche" aria-live="polite"></div>
+  </div>
+  <div class="page" id="chiffres">
+    <section aria-labelledby="t-ligne">
+      <h2 id="t-ligne">En ligne maintenant</h2>
+      <div id="en-ligne" class="tuiles"></div>
+      <p class="pied">Vus dans les 5 dernières minutes. Seuls les téléphones avec une version récente de l'appli sont comptés.</p>
+    </section>
+    <section aria-labelledby="t-auj">
+      <h2 id="t-auj">Aujourd'hui</h2>
+      <div id="maintenant" class="tuiles"></div>
+    </section>
+    <section aria-labelledby="t-per">
+      <div class="rangee">
+        <h2 id="t-per">Évolution</h2>
+        <div id="periodes" class="choix" role="group" aria-label="Période">
+          <button data-p="30j">30 jours</button>
+          <button data-p="13s">13 semaines</button>
+          <button data-p="12m">12 mois</button>
+        </div>
+      </div>
+      <p id="erreur-donnees" class="erreur" role="alert"></p>
+      <div id="contenu">
+        <div id="periode" class="tuiles"></div>
+        <div id="graphes" class="graphes"></div>
+      </div>
+    </section>
+    <p id="pied" class="pied"></p>
+  </div>
+</div>
+<div id="bulle" class="bulle" hidden></div>
+</body>
+</html>
