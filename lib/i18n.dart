@@ -447,7 +447,7 @@ const _textes = <String, Map<String, String>>{
   'credit': {'fr': 'Crédit', 'ar': 'دين'},
   'paiement': {'fr': 'Paiement', 'ar': 'دفع'},
   'annulation': {'fr': 'Annulation', 'ar': 'إلغاء'},
-  'annulee': {'fr': 'annulée', 'ar': 'ملغى'},
+  'annulee': {'fr': 'annulé', 'ar': 'ملغى'},
   'rappel_autre_langue': {
     'fr': 'Envoyer le rappel en arabe',
     'ar': 'إرسال التذكير بالفرنسية',

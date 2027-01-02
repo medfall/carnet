@@ -53,6 +53,17 @@ void main() {
           {'1': 0, '2': 50});
     });
 
+    test('opération annulée : une seule ligne, sans ligne d\'annulation', () {
+      LigneDette annulation(String id, {String? de}) => LigneDette(
+          id: id, type: 'annulation', typeAnnule: de, montant: 100, saisiLe: '2026-12-11T10:00:00');
+      for (final type in [credit('1', 100, annulee: true), paiement('1', 100, annulee: true)]) {
+        final l = [annulation('2', de: type.type), type, credit('0', 50)];
+        expect(suivreCredits(l).map((s) => s.ligne.id), ['1', '0']);
+      }
+      // Opération d'origine introuvable : l'annulation reste visible.
+      expect(suivreCredits([annulation('2')]), hasLength(1));
+    });
+
     test('paiement annulé : le crédit redevient à régler', () {
       final l = [credit('1', 100), paiement('2', 100, regle: '1', annulee: true)];
       expect(restes(l), {'1': 100});
