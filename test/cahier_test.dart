@@ -99,6 +99,9 @@ void main() {
     expect(nomPropose('خديجه بنت بلال'), 'خديجة منت بلال');
     expect(nomPropose('خديجة منت بلال'), isNull);
     expect(nomPropose('مبارك ولد السالك'), 'امبارك ولد السالك');
+    expect(nomPropose('فاطمه من سيدي'), 'فاطمه منت سيدي');
+    expect(nomPropose('مسابا'), 'موسى با');
+    expect(nomPropose('شيخ ولد ابراهيم'), isNull);
     expect(nomPropose('محمد ول السالك'), 'محمد ولد السالك');
     expect(nomPropose('محمد ولاحمد'), 'محمد ولد احمد');
     expect(nomPropose('محمد وليد'), isNull);
