@@ -3,7 +3,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'format.dart';
 import 'reglages.dart';
 
-/// Nombre de jours d'alertes programmés à l'avance. L'iPhone en garde 64 au plus.
+/// Nombre de jours d'alertes programmés à l'avance, après aujourd'hui. L'iPhone en garde 64 au plus.
 const joursProgrammes = 30;
 
 /// Ce qu'il faut savoir d'un client pour prévoir quand il sera à relancer.
@@ -28,7 +28,7 @@ class SituationClient {
 /// L'alerte d'un jour : combien de clients à relancer, et ce qu'ils doivent.
 typedef Alerte = ({tz.TZDateTime quand, int nb, int montant});
 
-/// Les [joursProgrammes] prochaines alertes, une par jour, chacune avec les clients
+/// Les prochaines alertes, une par jour jusqu'à [joursProgrammes] jours d'ici, chacune avec les clients
 /// qui seront à relancer ce jour-là. [Alerte.nb] vaut 0 les jours sans retard.
 List<Alerte> prevoirAlertes(
   List<SituationClient> clients, {
@@ -44,7 +44,7 @@ List<Alerte> prevoirAlertes(
   // L'heure est déjà passée aujourd'hui : on commence demain.
   final debut = le(0).isAfter(maintenant) ? 0 : 1;
   return [
-    for (var i = debut; i < debut + joursProgrammes; i++) _prevoir(clients, le(i), seuil),
+    for (var i = debut; i <= joursProgrammes; i++) _prevoir(clients, le(i), seuil),
   ];
 }
 

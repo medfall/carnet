@@ -76,6 +76,8 @@ void main() {
     });
     langue.value = 'fr';
     monnaie.value = Monnaie.mro;
+    // Minuit : toujours passé, la première alerte est demain.
+    rappelHeure.value = 0;
     await initialiserNotifications();
 
     String ilYA(int jours) =>
@@ -117,6 +119,26 @@ void main() {
     await mettreAJourRappel([enRetard]);
     rappelActif.value = false;
     expect(await mettreAJourRappel([enRetard]), isFalse);
+    expect(programmes, isEmpty);
+    rappelActif.value = true;
+
+    // L'heure vient de passer, Android n'a pas encore affiché l'alerte : ouvrir
+    // l'appli ne l'efface pas. Changer l'heure ou couper le rappel, si.
+    final ilYAUneMinute = DateTime.now().subtract(const Duration(minutes: 1));
+    rappelHeure.value = ilYAUneMinute.hour;
+    rappelMinute.value = ilYAUneMinute.minute;
+    await annulerRappel();
+    final jour = DateTime.now();
+    final numeroDuJour = 1 +
+        DateTime.utc(jour.year, jour.month, jour.day).millisecondsSinceEpoch ~/
+            Duration.millisecondsPerDay %
+            (joursProgrammes + 1);
+    programmes[numeroDuJour] = {'en attente': true};
+    await mettreAJourRappel([enRetard]);
+    expect(programmes, hasLength(joursProgrammes + 1));
+    expect(programmes[numeroDuJour], {'en attente': true});
+    rappelActif.value = false;
+    await mettreAJourRappel([enRetard]);
     expect(programmes, isEmpty);
     rappelActif.value = true;
 

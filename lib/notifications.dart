@@ -20,7 +20,13 @@ final _plugin = FlutterLocalNotificationsPlugin();
 /// Numéros des rappels : [_premierRappel] et les suivants, un par jour programmé.
 /// Le 1 était celui de l'ancien rappel, répété chaque jour : il est donc remplacé
 /// ou annulé à la première ouverture après la mise à jour.
+/// Un numéro de plus que de jours programmés : celui d'aujourd'hui reste à part
+/// quand son heure est passée.
 const _premierRappel = 1;
+const _nbRappels = joursProgrammes + 1;
+
+/// Retard possible d'Android, qui groupe les alertes pour économiser la batterie.
+const _retardAndroid = Duration(hours: 1);
 const _payloadRelance = 'relancer';
 const _payloadDettes = 'mes_dettes';
 
@@ -131,15 +137,17 @@ Future<void> afficherCredit({
 /// des jours sans client à relancer. Renvoie vrai si au moins un rappel est prévu.
 Future<bool> mettreAJourRappel(List<SituationClient> clients) async {
   if (!_pret) return false;
+  final maintenant = tz.TZDateTime.now(tz.local);
   final alertes = prevoirAlertes(
     clients,
-    maintenant: tz.TZDateTime.now(tz.local),
+    maintenant: maintenant,
     heure: rappelHeure.value,
     minute: rappelMinute.value,
     seuil: seuilRetard.value,
   );
   final actif = rappelActif.value;
   await _aLaSuite(() async {
+    await _nettoyerAujourdhui(maintenant, actif: actif);
     for (final a in alertes) {
       await _programmer(a, actif: actif);
     }
@@ -147,11 +155,32 @@ Future<bool> mettreAJourRappel(List<SituationClient> clients) async {
   return actif && alertes.any((a) => a.nb > 0);
 }
 
+/// Un jour garde toujours le même numéro, quel que soit le jour où on programme.
+int _numero(tz.TZDateTime d) =>
+    _premierRappel +
+    DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/
+        Duration.millisecondsPerDay %
+        _nbRappels;
+
+/// Le rappel d'aujourd'hui, une fois son heure passée. Android peut ne pas l'avoir
+/// encore affiché : on le laisse venir, même si l'appli est ouverte entre-temps.
+/// Sinon on l'annule : rappel coupé, ou programmé pour une autre heure.
+Future<void> _nettoyerAujourdhui(tz.TZDateTime maintenant, {required bool actif}) async {
+  final quand = tz.TZDateTime(tz.local, maintenant.year, maintenant.month, maintenant.day,
+      rappelHeure.value, rappelMinute.value);
+  if (quand.isAfter(maintenant)) return;
+  final id = _numero(quand);
+  final cle = _programme[id];
+  final attendu = actif &&
+      maintenant.difference(quand) < _retardAndroid &&
+      (cle == null || cle.startsWith('$quand|'));
+  if (attendu || cle == 'aucun') return;
+  await _plugin.cancel(id: id);
+  _programme[id] = 'aucun';
+}
+
 Future<void> _programmer(Alerte a, {required bool actif}) async {
-  // Un jour garde toujours le même numéro, quel que soit le jour où on programme.
-  final jour = DateTime.utc(a.quand.year, a.quand.month, a.quand.day).millisecondsSinceEpoch ~/
-      Duration.millisecondsPerDay;
-  final id = _premierRappel + jour % joursProgrammes;
+  final id = _numero(a.quand);
   final prevu = actif && a.nb > 0;
   final titre = tn('notif_titre', a.nb);
   final texte = t('notif_texte').replaceAll('{montant}', mru(a.montant));
@@ -190,7 +219,7 @@ Future<void> annulerRappel() async {
   if (!_pret) return;
   await _aLaSuite(() async {
     _programme.clear();
-    for (var i = 0; i < joursProgrammes; i++) {
+    for (var i = 0; i < _nbRappels; i++) {
       await _plugin.cancel(id: _premierRappel + i);
     }
   });
