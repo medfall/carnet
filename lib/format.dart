@@ -118,12 +118,13 @@ String afficherTelephone(String? tel) {
 /// sinon l'arabe met le « + » à la fin.
 String isoler(String texte) => texte.isEmpty ? '' : '\u2066$texte\u2069';
 
-/// Nombre de jours écoulés depuis une date ISO (null si absente).
-int? joursDepuis(String? iso) {
+/// Nombre de jours écoulés depuis une date ISO (null si absente), à l'instant [au]
+/// (par défaut : maintenant).
+int? joursDepuis(String? iso, {DateTime? au}) {
   if (iso == null) return null;
   final d = DateTime.tryParse(iso);
   if (d == null) return null;
-  return DateTime.now().difference(d.toLocal()).inDays;
+  return (au ?? DateTime.now()).difference(d.toLocal()).inDays;
 }
 
 /// "2026-12-01T10:05:00Z" -> "01/12/2026 11:05" (heure locale)

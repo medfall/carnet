@@ -12,6 +12,7 @@ lib/
   screens/                   connexion, boutique, accueil, fiche client, saisie, équipe
   i18n.dart                  textes arabe / français et message de rappel
   mes_dettes.dart            espace client : ce que je dois, par boutique
+  relances.dart              clients à relancer, prévus jour par jour pour le rappel quotidien
   push.dart                  notification au client quand un crédit est noté (Firebase)
   cahier.dart                « Reprendre mon cahier » : comprendre une phrase dictée, enregistrer la liste
   dictee.dart                dictée du téléphone (speech_to_text)
@@ -37,7 +38,7 @@ android-modeles/             icônes Android, copiées dans android/ par setup.s
 - Création de la boutique, dont le créateur devient le boutiquier.
 - Liste « qui me doit quoi » avec le total dû, la recherche, et les clients en retard en rouge (seuil réglable : 15, 30 ou 60 jours, 30 par défaut).
 - Bandeau « N clients à relancer » au-dessus de la liste : en le touchant, la liste ne montre plus qu'eux. Un client relancé depuis moins de 7 jours n'est pas recompté.
-- Rappel quotidien au boutiquier (notification locale, sans serveur), à 9 h par défaut. Rien n'est envoyé s'il n'y a personne à relancer. Menu ⋮ › Paramètres › Notifications pour changer le seuil, l'heure, ou le couper.
+- Rappel quotidien au boutiquier (notification locale, sans serveur), à 9 h par défaut. Rien n'est envoyé s'il n'y a personne à relancer. Les 30 prochains jours sont programmés à l'avance, chacun avec ses propres chiffres : le rappel reste juste même si l'appli n'est pas ouverte. Menu ⋮ › Paramètres › Notifications pour changer le seuil, l'heure, ou le couper.
 - Fiche client : solde, historique, saisie d'un crédit ou d'un paiement avec un pavé numérique (espèces, Bankily, Masrvi ou Sedad). La date est modifiable (aujourd'hui par défaut, jamais dans le futur).
 - Crédits payés : Paiement › « Choisir les crédits payés » (dès deux crédits à régler), puis le boutiquier coche ceux que le client rembourse. Ils sont barrés, suivis de 0, avec la date du paiement. Une somme donnée sans cocher va sur les crédits les plus anciens. Filtres Tout / À régler / Payé, aussi dans l'espace client, dès qu'il y a du payé et du non payé. Appliquer la migration 0012 **avant** de distribuer cette version : sans elle, le serveur refuse les paiements des crédits cochés et l'envoi reste bloqué.
 - Premier écran vide : deux gros boutons, « Ajouter un client » et « Reprendre mon cahier ».

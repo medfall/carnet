@@ -8,6 +8,7 @@ import '../i18n.dart';
 import '../notifications.dart';
 import '../push.dart';
 import '../reglages.dart';
+import '../relances.dart';
 import '../theme.dart';
 import '../widgets/entree_menu.dart';
 import '../widgets/erreurs_sync.dart';
@@ -51,12 +52,13 @@ class _AccueilScreenState extends State<AccueilScreen> {
     seuilRetard.addListener(_rafraichir);
     rappelActif.addListener(_rafraichir);
     rappelHeure.addListener(_rafraichir);
+    rappelMinute.addListener(_rafraichir);
     _surNotification();
     WidgetsBinding.instance.addPostFrameCallback((_) => _surCreditAnnonce());
   }
 
   /// L'autorisation des notifications n'est demandée qu'au moment où elle sert :
-  /// la première fois qu'un client est à relancer (une fois par lancement).
+  /// la première fois qu'un rappel est programmé (une fois par lancement).
   static bool _autorisationDemandee = false;
 
   @override
@@ -66,6 +68,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
     seuilRetard.removeListener(_rafraichir);
     rappelActif.removeListener(_rafraichir);
     rappelHeure.removeListener(_rafraichir);
+    rappelMinute.removeListener(_rafraichir);
     super.dispose();
   }
 
@@ -215,21 +218,19 @@ class _AccueilScreenState extends State<AccueilScreen> {
           }
           final seuil = seuilRetard.value;
           final relances =
-              lignes.where((l) => _estARelancer(l, seuil)).toList();
+              lignes.where((l) => _situation(l).estARelancer(seuil)).toList();
           var montantRelance = 0;
           for (final l in relances) {
             montantRelance += l['solde'] as int? ?? 0;
           }
           if (snap.hasData) {
             WidgetsBinding.instance.addPostFrameCallback((_) async {
-              if (relances.isNotEmpty &&
-                  rappelActif.value &&
-                  !_autorisationDemandee) {
+              final prevu =
+                  await mettreAJourRappel([for (final l in lignes) _situation(l)]);
+              if (prevu && !_autorisationDemandee) {
                 _autorisationDemandee = true;
                 await demanderAutorisation();
               }
-              await mettreAJourRappel(
-                  nbClients: relances.length, montant: montantRelance);
             });
           }
           final filtrer = _filtreRelance && relances.isNotEmpty;
@@ -376,11 +377,11 @@ int? _joursSansPaiement(dynamic l) =>
     joursDepuis(l['dernier_paiement_le'] as String?) ??
     joursDepuis(l['dernier_credit_le'] as String?);
 
-bool _estARelancer(dynamic l, int seuil) => aRelancer(
+SituationClient _situation(dynamic l) => SituationClient(
       solde: l['solde'] as int? ?? 0,
-      joursSansPaiement: _joursSansPaiement(l),
-      joursDepuisRappel: joursDepuis(l['dernier_rappel_le'] as String?),
-      seuil: seuil,
+      sansPaiementDepuis:
+          l['dernier_paiement_le'] as String? ?? l['dernier_credit_le'] as String?,
+      dernierRappel: l['dernier_rappel_le'] as String?,
     );
 
 /// « 6 clients à relancer » : touché, la liste ne montre plus qu'eux.
