@@ -6,7 +6,6 @@ import 'package:timezone/timezone.dart' as tz;
 
 import 'format.dart';
 import 'i18n.dart';
-import 'monnaie.dart';
 import 'push.dart';
 import 'reglages.dart';
 import 'relances.dart';
