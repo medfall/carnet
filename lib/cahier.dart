@@ -173,10 +173,14 @@ String? nomPropose(String nom) {
     } else if (i > 0 && mot == 'من' && suivant == 'تحمد') {
       res.addAll(['منت', 'امحمد']); // le « t » de منت passé au mot suivant
       i++;
+    } else if (i > 0 && suivant != null && mot == 'من') {
+      res.add('منت'); // « من » n'existe pas dans un nom
     } else if (i > 0 && mot.length > 4 && mot.startsWith('لل')) {
       res.addAll(['ولد', 'ال${mots[i].substring(2)}']); // « للسالك »
     } else if (suivant != null && _prenoms.containsKey(mot)) {
       res.add(_prenoms[mot]!);
+    } else if (mot == 'مسابا') {
+      res.addAll(['موسى', 'با']);
     } else if (mot == 'اتمد' && suivant == 'بعد') {
       res.addAll(['فاطمتا', 'با']);
       i++;
