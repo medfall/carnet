@@ -7,7 +7,8 @@ do $$ begin
 end $$;
 create schema auth;
 grant usage on schema auth to anon, authenticated;
-create table auth.users (id uuid primary key, phone text unique, phone_confirmed_at timestamptz);
+create table auth.users (id uuid primary key, phone text unique, phone_confirmed_at timestamptz,
+  email text, encrypted_password text);
 create table auth.sessions (id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade);
 create function auth.jwt() returns jsonb language sql stable as
