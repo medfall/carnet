@@ -109,6 +109,14 @@ const schema = Schema([
     Column.text('nom'),
     Column.integer('montant_mru'),
     Column.text('choix'),
+    Column.text('entendu'), // nom écrit par la dictée, null si tapé au clavier
+  ]),
+  // Table locale uniquement : noms dictés puis validés, pour que Carnet apprenne
+  // (voir apprentissage.dart). Jamais envoyée ; effacée avec le reste de la base.
+  Table.localOnly('noms_appris', [
+    Column.text('boutique_id'),
+    Column.text('entendu'),
+    Column.text('valide'),
   ]),
   // Table locale uniquement : envois refusés par le serveur, à montrer au patron.
   Table.localOnly('erreurs_sync', [

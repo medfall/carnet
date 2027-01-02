@@ -6,15 +6,27 @@ import 'package:timezone/timezone.dart' as tz;
 
 import 'format.dart';
 import 'i18n.dart';
-import 'monnaie.dart';
 import 'push.dart';
 import 'reglages.dart';
+import 'relances.dart';
 
 /// Rappel quotidien au boutiquier, calculé sur le téléphone (aucun serveur).
-/// Le contenu est recalculé à chaque changement des données ou des réglages.
+/// Les alertes des prochains jours sont programmées à l'avance, chacune avec ses
+/// propres chiffres : elles restent justes même si l'appli n'est pas ouverte.
+/// Elles sont recalculées à chaque changement des données ou des réglages.
 
 final _plugin = FlutterLocalNotificationsPlugin();
-const _idRappel = 1;
+
+/// Numéros des rappels : [_premierRappel] et les suivants, un par jour programmé.
+/// Le 1 était celui de l'ancien rappel, répété chaque jour : il est donc remplacé
+/// ou annulé à la première ouverture après la mise à jour.
+/// Un numéro de plus que de jours programmés : celui d'aujourd'hui reste à part
+/// quand son heure est passée.
+const _premierRappel = 1;
+const _nbRappels = joursProgrammes + 1;
+
+/// Retard possible d'Android, qui groupe les alertes pour économiser la batterie.
+const _retardAndroid = Duration(hours: 1);
 const _payloadRelance = 'relancer';
 const _payloadDettes = 'mes_dettes';
 
@@ -30,7 +42,12 @@ bool _pret = false;
 
 AndroidFlutterLocalNotificationsPlugin? get _android =>
     _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-String? _dernierePlanification;
+
+/// Ce qui est programmé, par numéro de rappel : on ne refait que ce qui change.
+final _programme = <int, String>{};
+
+/// Les mises à jour passent l'une après l'autre : deux à la fois se mélangeraient.
+Future<void> _enCours = Future.value();
 
 Future<void> initialiserNotifications() async {
   try {
@@ -97,8 +114,8 @@ Future<void> afficherCredit({
 }) async {
   if (!_pret) return;
   await _plugin.show(
-    // Un numéro par crédit, différent de celui du rappel quotidien.
-    id: (cle.hashCode & 0x3fffffff) + 2,
+    // Un numéro par crédit, différent de ceux du rappel quotidien.
+    id: (cle.hashCode & 0x3fffffff) + 1000,
     title: titre,
     body: texte,
     notificationDetails: NotificationDetails(
@@ -116,46 +133,101 @@ Future<void> afficherCredit({
   );
 }
 
-/// Planifie (ou annule) le rappel quotidien selon le nombre de clients à relancer.
-Future<void> mettreAJourRappel({required int nbClients, required int montant}) async {
-  if (!_pret) return;
-  final actif = rappelActif.value && nbClients > 0;
-  final cle = actif
-      ? '$nbClients|$montant|${rappelHeure.value}:${rappelMinute.value}|${langue.value}|${monnaie.value.code}'
-      : 'aucun';
-  if (cle == _dernierePlanification) return;
-  _dernierePlanification = cle;
-
-  await _plugin.cancel(id: _idRappel);
-  if (!actif) return;
-
+/// Programme les rappels des prochains jours (voir [prevoirAlertes]), et retire ceux
+/// des jours sans client à relancer. Renvoie vrai si au moins un rappel est prévu.
+Future<bool> mettreAJourRappel(List<SituationClient> clients) async {
+  if (!_pret) return false;
   final maintenant = tz.TZDateTime.now(tz.local);
-  var quand = tz.TZDateTime(tz.local, maintenant.year, maintenant.month, maintenant.day,
-      rappelHeure.value, rappelMinute.value);
-  if (!quand.isAfter(maintenant)) quand = quand.add(const Duration(days: 1));
-
-  await _plugin.zonedSchedule(
-    id: _idRappel,
-    title: tn('notif_titre', nbClients),
-    body: t('notif_texte').replaceAll('{montant}', mru(montant)),
-    scheduledDate: quand,
-    notificationDetails: NotificationDetails(
-      android: AndroidNotificationDetails(
-        'rappels_clients',
-        t('notif_canal'),
-        channelDescription: t('notif_canal_info'),
-        importance: Importance.defaultImportance,
-      ),
-      iOS: const DarwinNotificationDetails(),
-    ),
-    androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-    matchDateTimeComponents: DateTimeComponents.time,
-    payload: _payloadRelance,
+  final alertes = prevoirAlertes(
+    clients,
+    maintenant: maintenant,
+    heure: rappelHeure.value,
+    minute: rappelMinute.value,
+    seuil: seuilRetard.value,
   );
+  final actif = rappelActif.value;
+  await _aLaSuite(() async {
+    await _nettoyerAujourdhui(maintenant, actif: actif);
+    for (final a in alertes) {
+      await _programmer(a, actif: actif);
+    }
+  });
+  return actif && alertes.any((a) => a.nb > 0);
+}
+
+/// Un jour garde toujours le même numéro, quel que soit le jour où on programme.
+int _numero(tz.TZDateTime d) =>
+    _premierRappel +
+    DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/
+        Duration.millisecondsPerDay %
+        _nbRappels;
+
+/// Le rappel d'aujourd'hui, une fois son heure passée. Android peut ne pas l'avoir
+/// encore affiché : on le laisse venir, même si l'appli est ouverte entre-temps.
+/// Sinon on l'annule : rappel coupé, ou programmé pour une autre heure.
+Future<void> _nettoyerAujourdhui(tz.TZDateTime maintenant, {required bool actif}) async {
+  final quand = tz.TZDateTime(tz.local, maintenant.year, maintenant.month, maintenant.day,
+      rappelHeure.value, rappelMinute.value);
+  if (quand.isAfter(maintenant)) return;
+  final id = _numero(quand);
+  final cle = _programme[id];
+  final attendu = actif &&
+      maintenant.difference(quand) < _retardAndroid &&
+      (cle == null || cle.startsWith('$quand|'));
+  if (attendu || cle == 'aucun') return;
+  await _plugin.cancel(id: id);
+  _programme[id] = 'aucun';
+}
+
+Future<void> _programmer(Alerte a, {required bool actif}) async {
+  final id = _numero(a.quand);
+  final prevu = actif && a.nb > 0;
+  final titre = tn('notif_titre', a.nb);
+  final texte = t('notif_texte').replaceAll('{montant}', mru(a.montant));
+  final cle = prevu ? '${a.quand}|$titre|$texte' : 'aucun';
+  if (_programme[id] == cle) return;
+
+  _programme.remove(id);
+  if (prevu) {
+    await _plugin.zonedSchedule(
+      id: id,
+      title: titre,
+      body: texte,
+      scheduledDate: a.quand,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          'rappels_clients',
+          t('notif_canal'),
+          channelDescription: t('notif_canal_info'),
+          importance: Importance.defaultImportance,
+          // Disparaît avant la suivante : elles ne s'empilent pas.
+          timeoutAfter: const Duration(hours: 23).inMilliseconds,
+        ),
+        iOS: const DarwinNotificationDetails(threadIdentifier: 'rappels_clients'),
+      ),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      payload: _payloadRelance,
+    );
+  } else {
+    await _plugin.cancel(id: id);
+  }
+  _programme[id] = cle;
 }
 
 /// À la déconnexion : plus de rappel.
 Future<void> annulerRappel() async {
-  _dernierePlanification = null;
-  if (_pret) await _plugin.cancel(id: _idRappel);
+  if (!_pret) return;
+  await _aLaSuite(() async {
+    _programme.clear();
+    for (var i = 0; i < _nbRappels; i++) {
+      await _plugin.cancel(id: _premierRappel + i);
+    }
+  });
+}
+
+Future<void> _aLaSuite(Future<void> Function() action) {
+  final suite = _enCours.then((_) => action());
+  // Un échec ne bloque pas les mises à jour suivantes.
+  _enCours = suite.catchError((_) {});
+  return suite;
 }

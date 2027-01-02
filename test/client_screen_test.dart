@@ -56,6 +56,14 @@ class _BaseMemoire implements PowerSyncDatabase {
   }
 
   @override
+  Future<ResultSet> execute(String sql, [List<Object?> parameters = const []]) =>
+      writeTransaction((tx) => tx.execute(sql, parameters));
+
+  @override
+  // ignore: invalid_use_of_internal_member
+  SyncStatus get currentStatus => const SyncStatus();
+
+  @override
   dynamic noSuchMethod(Invocation i) {
     if (i.memberName == #watch) return _suivre(i.positionalArguments.first as String);
     return super.noSuchMethod(i);
@@ -74,6 +82,13 @@ class _Transaction implements SqliteWriteContext {
   }
 
   @override
+  Future<ResultSet> getAll(String sql, [List<Object?> parameters = const []]) async =>
+      _BaseMemoire._table([
+        for (final o in base.ops)
+          if (o['annule_operation_id'] == parameters.single) {'id': o['id']},
+      ]);
+
+  @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
@@ -83,7 +98,7 @@ void main() {
 
   testWidgets('cocher deux crédits, les marquer payés, puis annuler un des paiements',
       (tester) async {
-    tester.view.physicalSize = const Size(412, 915);
+    tester.view.physicalSize = const Size(412, 1600); // tout l'historique est visible
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     langue.value = 'fr';
@@ -147,6 +162,32 @@ void main() {
     expect(find.textContaining('Il a payé'), findsNothing);
     expect(find.text(t('filtre_tout')), findsOneWidget);
 
+    // Le message redit le total. « Annuler » annule les deux paiements d'un coup.
+    expect(find.text('Paiement de ${mru(5060)} noté pour Mariem.'), findsOneWidget);
+    await tester.tap(find.text('Annuler'));
+    await tester.pumpAndSettle();
+    expect(find.text(mru(5360)), findsOneWidget);
+    expect(find.text('payé'), findsNothing);
+    expect(find.text('Paiement de ${mru(5060)} annulé.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    // On recommence, et on laisse passer le message.
+    await tester.tap(find.text(t('paiement')).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t('choisir_credits')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Crédit · eau'));
+    await tester.tap(find.text('Crédit · coca'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Il a payé ${mru(5060)}'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t('marquer_paye')));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pumpAndSettle();
+    expect(find.text('payé'), findsNWidgets(2));
+
     // Erreur sur « eau » : le crédit redevient à régler.
     expect(find.textContaining('Annuler'), findsNothing);
     await tester.tap(find.text('Crédit · eau'));
@@ -159,6 +200,22 @@ void main() {
     expect(find.text(mru(360)), findsOneWidget);
     expect(find.text('payé'), findsOneWidget);
     expect(find.textContaining('Annuler'), findsNothing); // la ligne s'est refermée
+
+    // Paiement au pavé, puis « Annuler » dans le message : le solde revient.
+    await tester.tap(find.text(t('paiement')).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('5'));
+    await tester.tap(find.text('0')); // 50 MRO = 5 MRU
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t('noter_paiement')));
+    await tester.pumpAndSettle();
+    expect(find.text(mru(355)), findsOneWidget);
+    expect(find.text('Paiement de ${mru(5)} noté pour Mariem.'), findsOneWidget);
+    await tester.tap(find.text('Annuler'));
+    await tester.pumpAndSettle();
+    expect(find.text(mru(360)), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
 
     // Un seul crédit à régler, ou plus rien : ni choix, ni rappel.
     expect(find.text(t('rappel_whatsapp')), findsOneWidget);

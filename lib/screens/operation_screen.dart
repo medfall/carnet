@@ -7,11 +7,11 @@ import '../monnaie.dart';
 import '../theme.dart';
 import '../widgets/choix_date.dart';
 import '../widgets/choix_moyen.dart';
-import '../widgets/prevenir_client.dart';
+import '../widgets/operation_notee.dart';
 
 /// Saisie d'un crédit ou d'un paiement avec un gros pavé numérique.
 /// L'opération est écrite sur le téléphone tout de suite, même sans réseau.
-/// Se ferme en renvoyant un [CreditNote] si un crédit a été noté.
+/// Se ferme en renvoyant l'[OperationNotee], ou null si rien n'a été noté.
 class OperationScreen extends StatefulWidget {
   const OperationScreen({
     super.key,
@@ -83,11 +83,12 @@ class _OperationScreenState extends State<OperationScreen> {
     setState(() => _occupe = true);
     final description = _description.text.trim();
     final saisiLe = saisiLePour(_jour);
+    final id = nouvelId();
     await db.execute(
       'INSERT INTO operations (id, boutique_id, client_id, type, montant_mru, description, moyen, saisi_par, saisi_le) '
       'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
       [
-        nouvelId(),
+        id,
         widget.boutiqueId,
         widget.clientId,
         widget.type,
@@ -99,9 +100,14 @@ class _OperationScreenState extends State<OperationScreen> {
       ],
     );
     if (!mounted) return;
-    Navigator.of(context).pop(
-      _estCredit ? (montant: montant, saisiLe: saisiLe, description: description) : null,
+    final OperationNotee notee = (
+      id: id,
+      type: widget.type,
+      montant: montant,
+      saisiLe: saisiLe,
+      description: description,
     );
+    Navigator.of(context).pop(notee);
   }
 
   String? get _avertissement {

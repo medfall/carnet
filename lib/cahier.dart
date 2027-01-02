@@ -1,3 +1,4 @@
+import 'apprentissage.dart';
 import 'db/database.dart';
 import 'db/requetes.dart';
 import 'format.dart';
@@ -22,6 +23,7 @@ LigneDictee analyserDictee(String phrase) {
       .split(RegExp(r'\s+'))
       .where((m) => _nettoyer(m).isNotEmpty)
       .toList();
+  var entiers = [...mots];
   while (mots.isNotEmpty && _ignore(mots.last)) {
     mots.removeLast();
   }
@@ -29,6 +31,7 @@ LigneDictee analyserDictee(String phrase) {
   if (mots.isNotEmpty && _est(mots.first, _noter)) {
     mots.removeAt(0);
     if (mots.isNotEmpty && _est(mots.first, _sur)) mots.removeAt(0);
+    entiers = [...mots];
   }
 
   // Suite de nombres à la fin de la phrase.
@@ -41,6 +44,10 @@ LigneDictee analyserDictee(String phrase) {
     debut++;
   }
   if (debut < mots.length) {
+    // « سجل عليه الفو 500 » : un mot incompris avant le montant est sans doute un
+    // morceau du montant (ألف). On le demande plutôt que de noter 500 pour 1 500.
+    final note = _motsIncompris(mots, debut);
+    if (note != null) return (nom: _nom(mots.take(note)), montant: null);
     return (nom: _nom(mots.take(_finNom(mots, debut))), montant: _valeur(mots.skip(debut)));
   }
 
@@ -53,7 +60,10 @@ LigneDictee analyserDictee(String phrase) {
     final reste = mots.skip(fin).skipWhile(_ignore);
     return (nom: _nom(reste), montant: _valeur(mots.take(fin)));
   }
-  return (nom: _nom(mots), montant: null);
+  // Nom seul : « أحمد ولد اعلي اكتب عليه », le montant sera dit après.
+  // « سجل عليه 1500 … » suivi d'un mot incompris : le nom s'arrête à « سجل ».
+  final finNom = _motsIncompris(entiers, entiers.length) ?? _finNom(entiers, entiers.length);
+  return (nom: _nom(entiers.take(finNom)), montant: null);
 }
 
 /// Montant tapé dans un champ : « 3 500 », « 3.500 » ou « ٣٥٠٠ ». Null s'il est vide ou nul.
@@ -79,20 +89,56 @@ LigneDictee comprendreDictee(String texte) {
   return (nom: l.nom, montant: dit == null ? null : monnaie.value.versMru(dit));
 }
 
-/// Où finit le nom, avant le montant : « Ahmed me doit 500 », ou, en hassaniya,
-/// « أحمد سجل عليه 500 » (note sur lui 500). Ce qui précède « سجل عليه » est gardé
-/// tel quel : « اعلي » (Ely) est souvent écrit « عليه » par la dictée.
+/// Où finit le nom, avant le montant. La phrase habituelle d'un boutiquier est
+/// « nom, noté sur lui, montant » : « أحمد سالم ولد اعلي اكتب عليه 1500 ».
+/// Ce qui précède « اكتب عليه » est gardé tel quel : « اعلي » (Ely) est souvent
+/// écrit « عليه » par la dictée.
 int _finNom(List<String> mots, int debut) {
-  if (debut > 0 && _est(mots[debut - 1], _noter)) return debut - 1;
-  if (debut > 1 && _est(mots[debut - 1], _sur) && _est(mots[debut - 2], _noter)) return debut - 2;
   var fin = debut;
+  while (fin > 0 && debut - fin < 2 && _est(mots[fin - 1], _sur)) {
+    fin--;
+  }
+  if (fin > 0 && _est(mots[fin - 1], _noter)) return fin - 1;
+  // « ktib 3lih » écrit « تبع ليه ». Seul, « تبع » peut finir un nom (Fatimata Ba).
+  if (fin > 0 && fin < debut && _est(mots[fin - 1], const {'تبع'})) return fin - 1;
+
+  // « اكتب » pas entendu : « Ahmed me doit 500 », « أحمد عليه 500 ».
+  fin = debut;
   while (fin > 0 && _ignore(mots[fin - 1])) {
     fin--;
   }
+  // « ولد عليه عليه 500 » : un nom ne finit pas par « fils de », le premier est Ely.
+  if (fin > 0 && fin < debut && _est(mots[fin - 1], _filsDe) && _est(mots[fin], _sur)) fin++;
   return fin;
 }
 
+/// Position de « noté sur lui » s'il reste un mot incompris entre lui et le montant.
+int? _motsIncompris(List<String> mots, int debut) {
+  for (var i = 1; i < debut; i++) {
+    final note = _est(mots[i], _noter) ||
+        _est(mots[i], const {'تبع'}) && i + 1 < debut && _est(mots[i + 1], _sur);
+    if (!note) continue;
+    final reste = mots.sublist(i + 1, debut);
+    final incompris = reste.any((m) => !_est(m, _sur) && !_ignore(m)) ||
+        // « عليه على 500 » : « على » ressemble à « ألف ».
+        reste.length > 1 && _est(reste.last, const {'علي'});
+    return incompris ? i : null;
+  }
+  return null;
+}
+
 bool _est(String mot, Set<String> parmi) => parmi.contains(_simplifier(_nettoyer(mot)));
+
+/// Noms à proposer sous le nom entendu, le plus probable d'abord. « والمحمد » a été
+/// écrit pour « ولد المختار », mais ressemble aussi à « ولد محمد » : les deux sont montrés.
+List<String> nomsProposes(String nom) {
+  final propose = nomPropose(nom);
+  return [
+    if (propose != null) propose,
+    if (propose != null && _simplifier(nom).split(' ').skip(1).contains('والمحمد'))
+      propose.replaceFirst('ولد المختار', 'ولد محمد'),
+  ];
+}
 
 /// Écriture probable d'un nom mauritanien que la dictée arabe a mal rendu, ou null
 /// s'il n'y a rien à proposer. À proposer au boutiquier, jamais à enregistrer seul.
@@ -108,8 +154,36 @@ String? nomPropose(String nom) {
         res.add('اعلي');
         i++;
       }
+    } else if (i > 0 && res.last == 'ولد' && (mot == 'عليه' || mot == 'عالي')) {
+      res.add('اعلي');
+    } else if (i > 0 && suivant != null && (mot == 'ولا' || mot == 'ول')) {
+      res.add('ولد');
+    } else if (i > 0 && mot == 'والمحمد') {
+      res.addAll(['ولد', 'المختار']);
+    } else if (i > 0 && mot.length > 5 && mot.startsWith('وال')) {
+      res.addAll(['ولد', _peres[mot.substring(1)] ?? mots[i].substring(1)]); // « والسالك »
+    } else if (i > 0 && _olColle(mot)) {
+      res.addAll(['ولد', _peres[mot.substring(2)] ?? mots[i].substring(2)]); // « ولاحمد »
+    } else if (i == 0 && mot == 'علي' && suivant != null && _ouvreFilsDe(suivant)) {
+      res.add('اعلي');
     } else if (i > 0 && suivant != null && mot == 'بنت') {
       res.add('منت');
+    } else if (i > 0 && suivant != null && mot == 'بن') {
+      res.add('ولد');
+    } else if (i > 0 && mot == 'من' && suivant == 'تحمد') {
+      res.addAll(['منت', 'امحمد']); // le « t » de منت passé au mot suivant
+      i++;
+    } else if (i > 0 && suivant != null && mot == 'من') {
+      res.add('منت'); // « من » n'existe pas dans un nom
+    } else if (i > 0 && mot.length > 4 && mot.startsWith('لل')) {
+      res.addAll(['ولد', 'ال${mots[i].substring(2)}']); // « للسالك »
+    } else if (suivant != null && _prenoms.containsKey(mot)) {
+      res.add(_prenoms[mot]!);
+    } else if (mot == 'مسابا') {
+      res.addAll(['موسى', 'با']);
+    } else if (mot == 'اتمد' && suivant == 'بعد') {
+      res.addAll(['فاطمتا', 'با']);
+      i++;
     } else if (mot == 'فاتمه' && suivant == 'تابع') {
       res.addAll(['فاطمتا', 'با']);
       i++;
@@ -121,12 +195,37 @@ String? nomPropose(String nom) {
   return propose == nom ? null : propose;
 }
 
+/// « ول » (fils de, en hassaniya) collé au nom qui suit. Walid est un prénom.
+bool _olColle(String mot) =>
+    mot.length > 4 && mot.startsWith('ول') && !mot.startsWith('ولد') && !mot.startsWith('وليد');
+
+/// « ولد », ou ce que la dictée écrit à sa place.
+bool _ouvreFilsDe(String mot) =>
+    const {'ولد', 'ول', 'ولا', 'واللي'}.contains(mot) ||
+    (mot.length > 5 && mot.startsWith('وال')) ||
+    _olColle(mot);
+
+/// Vrai si [mot] veut dire « fils de » ou « fille de », ou le contient, collé au nom.
+bool estFilsDe(String mot) => _est(mot, _filsDe) || _ouvreFilsDe(_simplifier(_nettoyer(mot)));
+
 String _nettoyer(String mot) =>
     mot.replaceAll(RegExp(r'^[.,;:،؛!?؟"«»()]+|[.,;:،؛!?؟"«»()]+$'), '');
 
-bool _ignore(String mot) => _motsIgnores.contains(_simplifier(_nettoyer(mot)));
+bool _ignore(String mot) {
+  final m = _simplifier(_nettoyer(mot));
+  return _motsIgnores.contains(m) || _ouguiya.hasMatch(m);
+}
 
-String _nom(Iterable<String> mots) => mots.map(_nettoyer).join(' ').trim();
+/// « Ouguiya », ou « ouguiye » en hassaniya, avec les écritures voisines de la dictée :
+/// أوقية، وقية، وجية، أوغية، أوقيات، وقيا، ouguiye, ougiya…
+final _ouguiya = RegExp(r'^(?:(?:ال|ل)?ا?و[قجغكگڭ]ي[هايت]*|(?:ou|u|o|w)gu?i+y*[ae]h?s?)$');
+
+/// « ول », fils de en hassaniya, s'écrit « ولد » dans Carnet.
+String _nom(Iterable<String> mots) => mots
+    .map(_nettoyer)
+    .join(' ')
+    .trim()
+    .replaceAllMapped(RegExp(r'(?<=\S )ول(?= \S)'), (_) => 'ولد');
 
 /// Pour comparer deux noms ou reconnaître un nombre : sans majuscules, accents,
 /// voyelles arabes ni variantes d'alif.
@@ -147,14 +246,31 @@ String cleNom(String nom) =>
 
 // Tous les mots ci-dessous sont écrits comme les rend _simplifier().
 const _motsIgnores = {
-  'mru', 'mro', 'um', 'ouguiya', 'ouguiyas', 'ougiya', 'ougiyas', //
-  'doit', 'me', 'اوقيه', 'اواق', 'عليه', 'عليها', //
-  'وقيه', 'وجيه', 'اوجيه', // « أوقية » comme on la prononce en hassaniya
+  'mru', 'mro', 'um', 'اواق', // l'ouguiya en lettres : voir [_ouguiya]
+  'doit', 'me', 'عليه', 'عليها', 'اعليه', 'اعليها', //
 };
 
-/// « سجل عليه » : note sur lui. « على » seul n'est pas ignoré : c'est aussi Ali.
-const _noter = {'سجل'};
-const _sur = {'عليه', 'عليها', 'علي'};
+/// « Note » : سجل, ou اكتب (« ekteb ») en hassaniya, avec les écritures voisines.
+const _noter = {
+  'سجل', 'اكتب', 'كتب', 'يكتب', 'نكتب', 'تكتب', 'واكتب', 'وكتب', //
+  'كتيب', 'اكتيب', 'سجال', // « ktib », « sajjal », comme on les prononce
+  // « سجل عليه » et « اكتب عليه » dits vite, écrits en un seul mot.
+  'سجلي', 'اكتبي', 'سجليه', 'اكتبيه', 'سجله', 'اكتبه', 'سجلها', 'اكتبها', //
+  'note', 'notez', 'ecris', 'ecrit', 'ekteb', 'ektb', 'ikteb', 'akteb',
+};
+
+/// « Sur lui », seulement juste après [_noter] : « علي » est aussi le prénom Ali.
+const _sur = {
+  'عليه', 'عليها', 'علي', 'اعليه', 'اعليها', 'اعلي', 'ليه', 'ليها', //
+  'sur', 'lui', 'elle', 'e3lih', '3lih', 'elih', 'alih',
+};
+
+/// Prénoms que la dictée arabe remplace par un mot courant, vus dans les essais.
+const _prenoms = {'مبارك': 'امبارك', 'بارك': 'امبارك', 'خديجه': 'خديجة', 'باركوا': 'امبارك', 'عشت': 'عيشة'};
+
+/// Nom du père, quand « ول » s'est collé devant : « ولسالك », « والعالي ».
+const _peres = {'سالك': 'السالك', 'مختار': 'المختار', 'عالي': 'اعلي', 'العالي': 'اعلي'};
+const _filsDe = {'ولد', 'ول', 'منت', 'بنت', 'بن', 'واللي', 'ould', 'mint'};
 const _liaisons = {'et', 'و'};
 
 const _unites = {
@@ -185,9 +301,10 @@ List<String>? _morceaux(String mot) {
   if (_liaisons.contains(propre)) return [propre];
   final res = <String>[];
   for (final partie in propre.split('-')) {
-    final m = _morceau(partie) ?? (partie.startsWith('و') ? _morceau(partie.substring(1)) : null);
-    if (m == null) return null;
-    res.addAll(m);
+    final m = _morceau(partie);
+    final apresEt = m == null && partie.startsWith('و') ? _morceau(partie.substring(1)) : null;
+    if (m == null && apresEt == null) return null;
+    res.addAll(m ?? ['و', ...apresEt!]);
   }
   return res;
 }
@@ -280,6 +397,8 @@ int? _valeur(Iterable<String> mots) {
       if (courant != null) return null;
       courant = 2;
       if (!multiplier(1000)) return null;
+    } else if (courant != null && _liaisons.contains(m[i - 1])) {
+      return null; // « خمسمية وألف » : 1 500 dit à l'envers, ou mal entendu ? Pas 500 000.
     } else if (!multiplier(_mille.contains(mot) ? 1000 : 1000000)) {
       return null;
     }
@@ -298,7 +417,7 @@ const autreClient = 'nouveau';
 
 /// Une ligne du cahier, pas encore dans le carnet.
 class LigneCahier {
-  const LigneCahier({required this.id, required this.nom, required this.montant, this.choix});
+  const LigneCahier({required this.id, required this.nom, required this.montant, this.choix, this.entendu});
 
   final String id;
   final String nom;
@@ -307,11 +426,15 @@ class LigneCahier {
   /// Si le nom existe déjà : id de ce client, [autreClient], ou null (à choisir).
   final String? choix;
 
+  /// Nom écrit par la dictée, null si la ligne a été tapée.
+  final String? entendu;
+
   factory LigneCahier.depuisLigne(Map l) => LigneCahier(
         id: l['id'] as String,
         nom: l['nom'] as String? ?? '',
         montant: l['montant_mru'] as int? ?? 0,
         choix: l['choix'] as String?,
+        entendu: l['entendu'] as String?,
       );
 
   /// Client existant auquel ajouter ce montant (null : aucun, ou pas encore choisi).
@@ -351,9 +474,20 @@ Stream<List<LigneCahier>> suivreCahier(String boutiqueId) => db
 Stream<Map<String, List<ClientConnu>>> suivreClientsParNom(String boutiqueId) =>
     db.watch(sqlSoldesClients, parameters: [boutiqueId]).map(rangerParNom);
 
-Future<void> ajouterLigne(String boutiqueId, String nom, int montant) => db.execute(
-      'INSERT INTO lignes_cahier (id, boutique_id, nom, montant_mru) VALUES (?, ?, ?, ?)',
-      [nouvelId(), boutiqueId, nom, montant],
+/// Noms dictés puis enregistrés dans le carnet, les derniers d'abord.
+Stream<List<NomValide>> suivreNomsAppris(String boutiqueId) => db
+    .watch('SELECT * FROM noms_appris WHERE boutique_id = ? ORDER BY id DESC LIMIT 500',
+        parameters: [boutiqueId])
+    .map((r) => [
+          for (final l in r)
+            (entendu: l['entendu'] as String? ?? '', valide: l['valide'] as String? ?? ''),
+        ]);
+
+/// [entendu] : le nom écrit par la dictée, s'il a été dicté.
+Future<void> ajouterLigne(String boutiqueId, String nom, int montant, {String? entendu}) =>
+    db.execute(
+      'INSERT INTO lignes_cahier (id, boutique_id, nom, montant_mru, entendu) VALUES (?, ?, ?, ?, ?)',
+      [nouvelId(), boutiqueId, nom, montant, entendu],
     );
 
 /// Un nom corrigé peut désigner un autre client : le choix est alors redemandé.
@@ -397,6 +531,12 @@ Future<void> enregistrerCahier(
           utilisateurId, saisiLePour(null),
         ],
       );
+      if (l.entendu case final entendu?) {
+        await tx.execute(
+          'INSERT INTO noms_appris (id, boutique_id, entendu, valide) VALUES (?, ?, ?, ?)',
+          [nouvelId(), boutiqueId, entendu, l.nom],
+        );
+      }
       await tx.execute('DELETE FROM lignes_cahier WHERE id = ?', [l.id]);
     });
   }
