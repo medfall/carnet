@@ -67,8 +67,9 @@ void main() {
     expect(find.text('Mariem'), findsOneWidget);
     expect(find.text('Ajouter un client'), findsNothing);
     expect(find.byType(FloatingActionButton), findsOneWidget);
-    // Rond, sans texte : il ne cache pas le montant des clients.
-    expect(tester.getSize(find.byType(FloatingActionButton)).width, 56);
+    expect(find.text('Client'), findsOneWidget);
+    // Au milieu : il ne cache pas le montant des clients, écrit au bord.
+    expect(tester.getCenter(find.byType(FloatingActionButton)).dx, 180);
     expect(find.byTooltip('Nouveau client'), findsOneWidget);
   });
 

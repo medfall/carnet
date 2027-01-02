@@ -41,9 +41,9 @@ class _EtatSyncState extends State<EtatSync> {
             return Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icone, size: 16, color: Colors.white70),
+                Icon(icone, size: 18, color: Colors.white),
                 const SizedBox(width: 6),
-                Text(texte, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                Text(texte, style: const TextStyle(color: Colors.white, fontSize: 15)),
               ],
             );
           },
