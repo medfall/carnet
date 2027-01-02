@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../abonnement.dart';
+import '../apprentissage.dart';
 import '../cahier.dart';
 import '../dictee.dart';
 import '../format.dart';
@@ -35,6 +36,7 @@ class _CahierScreenState extends State<CahierScreen> {
 
   late final StreamSubscription<List<LigneCahier>> _suiviLignes;
   late final StreamSubscription<Map<String, List<ClientConnu>>> _suiviClients;
+  late final StreamSubscription<List<NomValide>> _suiviAppris;
 
   /// Null tant que la base n'a pas répondu.
   List<LigneCahier>? _lignes;
@@ -52,8 +54,19 @@ class _CahierScreenState extends State<CahierScreen> {
   /// Ligne dictée, montrée en grand : elle n'est dans la liste qu'après « C'est bon ».
   ({String nom, int montant})? _dictee;
 
+  /// Montants possibles, si les écritures du téléphone ne disent pas le même.
+  List<int> _montants = const [];
+
   /// Ce qui restait dans les champs quand une autre ligne a été dictée. Remis après.
-  ({String nom, String montant})? _pasFinie;
+  ({String nom, String montant, String? entendu})? _pasFinie;
+
+  /// Nom écrit par la dictée, pour la ligne en cours : comparé au nom validé, il
+  /// apprend à Carnet comment ce téléphone entend ce boutiquier.
+  String? _nomEntendu;
+  List<NomValide> _appris = const [];
+
+  /// Noms proposés pour [_dictee], cherchés une seule fois par dictée.
+  List<String> _proposes = const [];
 
   bool _enregistre = false;
 
@@ -63,6 +76,8 @@ class _CahierScreenState extends State<CahierScreen> {
     _suiviLignes = suivreCahier(widget.boutiqueId).listen((l) => setState(() => _lignes = l));
     _suiviClients =
         suivreClientsParNom(widget.boutiqueId).listen((c) => setState(() => _clients = c));
+    _suiviAppris =
+        suivreNomsAppris(widget.boutiqueId).listen((a) => setState(() => _appris = a));
   }
 
   @override
@@ -70,12 +85,26 @@ class _CahierScreenState extends State<CahierScreen> {
     if (_ecoute) dictee.annuler().ignore();
     _suiviLignes.cancel();
     _suiviClients.cancel();
+    _suiviAppris.cancel();
     _nom.dispose();
     _montant.dispose();
     _focusNom.dispose();
     _focusMontant.dispose();
     super.dispose();
   }
+
+  /// Noms à proposer. Un nom tapé ou corrigé à la main n'est pas remis en question.
+  /// Les lignes en attente comptent déjà : Carnet apprend dès la ligne suivante.
+  List<String> _chercherNoms(String nom) => nom != _nomEntendu
+      ? const []
+      : Apprentissage([
+          ..._appris.reversed,
+          for (final l in (_lignes ?? const <LigneCahier>[]).reversed)
+            if (l.entendu case final e?) (entendu: e, valide: l.nom),
+        ], clients: [
+          for (final memeNom in (_clients ?? const <String, List<ClientConnu>>{}).values)
+            memeNom.first.nom,
+        ]).proposer(nom);
 
   void _dire(String? message, {bool alerte = false}) => setState(() {
         _message = message;
@@ -99,7 +128,9 @@ class _CahierScreenState extends State<CahierScreen> {
     // Vidés tout de suite : un double appui n'ajoute pas deux fois la ligne.
     _nom.clear();
     _montant.clear();
-    await ajouterLigne(widget.boutiqueId, nom, montant);
+    final entendu = _nomEntendu;
+    _nomEntendu = null;
+    await ajouterLigne(widget.boutiqueId, nom, montant, entendu: entendu);
     if (mounted) {
       _dire(t('ligne_ajoutee').replaceAll('{nom}', nom).replaceAll('{montant}', mru(montant)));
     }
@@ -156,7 +187,8 @@ class _CahierScreenState extends State<CahierScreen> {
       _dire(t('dictee_rien'), alerte: true);
       return;
     }
-    final avant = (nom: _nom.text.trim(), montant: _montant.text.trim());
+    final avant =
+        (nom: _nom.text.trim(), montant: _montant.text.trim(), entendu: _nomEntendu);
     // Un autre nom que celui commencé : c'est le client suivant. Le premier n'est
     // pas perdu, il revient dans les champs ensuite.
     final suivant = lue.nom.isNotEmpty && avant.nom.isNotEmpty && cleNom(lue.nom) != cleNom(avant.nom);
@@ -167,7 +199,10 @@ class _CahierScreenState extends State<CahierScreen> {
       _montant.clear();
       setState(() {
         _pasFinie = suivant ? avant : null;
+        if (lue.nom.isNotEmpty) _nomEntendu = lue.nom;
+        _proposes = _chercherNoms(nom);
         _dictee = (nom: nom, montant: montant);
+        _montants = {montant, for (final l in lues) if (l.montant case final m?) m}.take(3).toList();
         _message = null;
       });
     } else if (suivant) {
@@ -175,6 +210,7 @@ class _CahierScreenState extends State<CahierScreen> {
       _direPasFinie();
     } else {
       _nom.text = nom;
+      if (lue.nom.isNotEmpty) _nomEntendu = lue.nom;
       if (montant != null) _montant.text = '${monnaie.value.depuisMru(montant)}';
       _dire(t(nom.isEmpty ? 'dictee_nom_manque' : 'dictee_montant_manque'), alerte: true);
     }
@@ -189,17 +225,20 @@ class _CahierScreenState extends State<CahierScreen> {
   void _effacer() {
     _nom.clear();
     _montant.clear();
+    _nomEntendu = null;
     _dire(null);
   }
 
   Future<void> _accepterDictee() async {
     final d = _dictee!;
     final reste = _pasFinie;
+    final entendu = _nomEntendu;
     setState(() {
       _dictee = null;
       _pasFinie = null;
+      _nomEntendu = reste?.entendu;
     });
-    await ajouterLigne(widget.boutiqueId, d.nom, d.montant);
+    await ajouterLigne(widget.boutiqueId, d.nom, d.montant, entendu: entendu);
     if (!mounted) return;
     if (reste != null) {
       _nom.text = reste.nom;
@@ -225,6 +264,7 @@ class _CahierScreenState extends State<CahierScreen> {
     _nom.text = _pasFinie?.nom ?? '';
     _montant.text = _pasFinie?.montant ?? '';
     setState(() {
+      _nomEntendu = _pasFinie?.entendu;
       _dictee = null;
       _pasFinie = null;
     });
@@ -442,7 +482,16 @@ class _CahierScreenState extends State<CahierScreen> {
       return _LigneDictee(
         nom: d.nom,
         montant: d.montant,
-        onNomPropose: (nom) => setState(() => _dictee = (nom: nom, montant: d.montant)),
+        montants: _montants,
+        proposes: _proposes,
+        onMontantChoisi: (montant) => setState(() {
+          _dictee = (nom: d.nom, montant: montant);
+          _montants = const [];
+        }),
+        onNomChoisi: (nom) {
+          _dictee = (nom: nom, montant: d.montant);
+          _accepterDictee();
+        },
         onBon: _accepterDictee,
         onCorriger: _corrigerDictee,
         onRedire: _redire,
@@ -525,7 +574,10 @@ class _LigneDictee extends StatelessWidget {
   const _LigneDictee({
     required this.nom,
     required this.montant,
-    required this.onNomPropose,
+    required this.montants,
+    required this.proposes,
+    required this.onMontantChoisi,
+    required this.onNomChoisi,
     required this.onBon,
     required this.onCorriger,
     required this.onRedire,
@@ -533,14 +585,19 @@ class _LigneDictee extends StatelessWidget {
 
   final String nom;
   final int montant;
-  final ValueChanged<String> onNomPropose;
+  final List<int> montants;
+  final List<String> proposes;
+  final ValueChanged<int> onMontantChoisi;
+  final ValueChanged<String> onNomChoisi;
   final VoidCallback onBon;
   final VoidCallback onCorriger;
   final VoidCallback onRedire;
 
   @override
   Widget build(BuildContext context) {
-    final propose = nomPropose(nom);
+    // Le montant d'abord : une dette fausse est plus grave qu'un nom mal écrit.
+    final doute = montants.length > 1;
+    final proposes = doute ? const <String>[] : this.proposes;
     return Container(
       color: Colors.white,
       padding: const EdgeInsets.all(16),
@@ -552,28 +609,53 @@ class _LigneDictee extends StatelessWidget {
           Text(nom,
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
-          if (propose != null)
-            Center(
-              child: TextButton.icon(
-                onPressed: () => onNomPropose(propose),
-                icon: const Icon(Icons.edit_outlined),
-                label: Text(t('nom_propose').replaceAll('{nom}', propose),
-                    style: const TextStyle(fontSize: 18)),
+          if (doute) ...[
+            const SizedBox(height: 12),
+            Text(t('quel_montant'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            for (final m in montants)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: OutlinedButton(
+                  onPressed: () => onMontantChoisi(m),
+                  child: Text(mru(m),
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+                ),
               ),
+          ] else
+            // Réduit plutôt que coupé : un montant doit toujours se lire en entier.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(mru(montant),
+                  textDirection: TextDirection.ltr,
+                  style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800, color: vert)),
             ),
-          // Réduit plutôt que coupé : un montant doit toujours se lire en entier.
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(mru(montant),
-                textDirection: TextDirection.ltr,
-                style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800, color: vert)),
-          ),
           const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: onBon,
-            icon: const Icon(Icons.check),
-            label: Text(t('cest_bon')),
-          ),
+          if (proposes.isEmpty && !doute)
+            FilledButton.icon(
+              onPressed: onBon,
+              icon: const Icon(Icons.check),
+              label: Text(t('cest_bon')),
+            ),
+          // Le nom semble mal entendu : pas de « C'est bon », on touche le bon nom.
+          // Un bouton à côté de « C'est bon » passait inaperçu.
+          if (proposes.isNotEmpty) ...[
+            Text(t('quel_nom'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            for (final choix in [...proposes, nom])
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: OutlinedButton(
+                  onPressed: () => onNomChoisi(choix),
+                  child: Text(choix,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                ),
+              ),
+          ],
           const SizedBox(height: 8),
           Row(
             children: [

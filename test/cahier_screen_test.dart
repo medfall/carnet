@@ -63,6 +63,9 @@ class _BaseMemoire implements PowerSyncDatabase {
     if (sql.contains('FROM lignes_cahier')) {
       return _resultat(table('lignes_cahier').reversed.toList());
     }
+    if (sql.contains('FROM noms_appris')) {
+      return _resultat(table('noms_appris').reversed.toList());
+    }
     return _resultat([
       for (final c in table('clients'))
         {
@@ -234,6 +237,15 @@ void main() {
       expect(base.table('operations').map((o) => o['montant_mru']), [350, 120]);
     });
 
+    testWidgets('en hassaniya, avec « ouguiya » et un montant à choisir', (tester) async {
+      await ouvrir(tester);
+      await dire(tester, ['محمد علي سجل عليه 500 وقية', 'محمد علي سجل عليه 1500 وقية']);
+      await tester.tap(find.widgetWithText(OutlinedButton, mru(150)));
+      await tester.pumpAndSettle();
+      await accepter(tester);
+      expect(base.table('lignes_cahier').single['montant_mru'], 150);
+    });
+
     testWidgets('un montant qui ne finit pas par 0 est refusé, pas arrondi', (tester) async {
       await ouvrir(tester);
       await taper(tester, 'Mariem', '1205');
@@ -333,13 +345,67 @@ void main() {
     await ouvrir(tester);
     const phrase = 'أحمد سالم واللي عليه سجل عليه 5000 وقية.';
     await dire(tester, [phrase]);
-    await accepter(tester);
+    // Pas de « C'est bon » : il faut dire quel nom est le bon.
+    expect(find.text(t('cest_bon')), findsNothing);
+    expect(base.table('lignes_cahier'), isEmpty);
+    await tester.tap(find.widgetWithText(OutlinedButton, 'أحمد سالم واللي عليه'));
+    await tester.pumpAndSettle();
     expect(base.table('lignes_cahier').single['nom'], 'أحمد سالم واللي عليه');
+    // Gardé tel quel : Carnet ne le redemande pas.
     await dire(tester, [phrase]);
-    await tester.tap(find.text(t('nom_propose').replaceAll('{nom}', 'أحمد سالم ولد اعلي')));
+    expect(find.text(t('cest_bon')), findsOneWidget);
+    await accepter(tester);
+    base.vider();
+    await base.execute('DELETE FROM lignes_cahier WHERE id = ?', ['']);
+    await tester.pumpAndSettle();
+    await dire(tester, [phrase]);
+    await tester.tap(find.widgetWithText(OutlinedButton, 'أحمد سالم ولد اعلي'));
+    await tester.pumpAndSettle();
+    expect(base.table('lignes_cahier').last['nom'], 'أحمد سالم ولد اعلي');
+    expect(find.text(mru(5000)), findsOneWidget);
+  });
+
+  testWidgets('apprend des corrections, même pour un nom nouveau', (tester) async {
+    await ouvrir(tester);
+    // « سعيدو » : pas connu de Carnet. Corrigé une fois au clavier.
+    await dire(tester, ['سعيدو ولد محمد سجل عليه 500']);
+    await tester.tap(find.text(t('corriger')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'سعيدو ولد محمد'), 'اسعيد ولد محمد');
+    await tester.tap(find.text(t('enregistrer')));
+    await tester.pumpAndSettle();
+    expect(base.table('lignes_cahier').single['nom'], 'اسعيد ولد محمد');
+    // Ligne suivante : proposé dans un autre nom, avant même « Tout enregistrer ».
+    await dire(tester, ['سعيدو ولد احمد سجل عليه 700']);
+    await tester.tap(find.widgetWithText(OutlinedButton, 'اسعيد ولد احمد'));
+    await tester.pumpAndSettle();
+    expect(base.table('lignes_cahier').last['nom'], 'اسعيد ولد احمد');
+    // Retenu après l'enregistrement, et l'écran rouvert.
+    await valider(tester, 2);
+    expect(base.table('noms_appris').map((l) => l['valide']).toSet(),
+        {'اسعيد ولد محمد', 'اسعيد ولد احمد'});
+    await tester.pumpWidget(const SizedBox());
+    await ouvrir(tester);
+    await dire(tester, ['سعيدو ولد سيدي سجل عليه 900']);
+    expect(find.widgetWithText(OutlinedButton, 'اسعيد ولد سيدي'), findsOneWidget);
+  });
+
+  testWidgets('une ligne tapée au clavier n\'apprend rien', (tester) async {
+    await ouvrir(tester);
+    await taper(tester, 'Mariem', '100');
+    await valider(tester, 1);
+    expect(base.table('noms_appris'), isEmpty);
+  });
+
+  testWidgets('montant entendu de deux façons : il faut choisir', (tester) async {
+    await ouvrir(tester);
+    await dire(tester, ['محمد علي سجل عليه 500', 'محمد علي سجل عليه 1500']);
+    expect(find.text(t('cest_bon')), findsNothing);
+    await tester.tap(find.widgetWithText(OutlinedButton, mru(1500)));
     await tester.pumpAndSettle();
     await accepter(tester);
-    expect(base.table('lignes_cahier').last['nom'], 'أحمد سالم ولد اعلي');
+    expect(base.table('lignes_cahier').single['nom'], 'محمد علي');
+    expect(find.text('1 client(s) · ${mru(1500)}'), findsOneWidget);
   });
 
   testWidgets('la liste suit l\'ordre du cahier, avec le total', (tester) async {
