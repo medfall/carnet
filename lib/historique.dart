@@ -92,6 +92,9 @@ class LigneSuivie {
 /// - Un paiement fait en cochant un crédit va d'abord sur ce crédit.
 /// - Les autres sommes (et ce qui dépasse) vont sur les crédits les plus anciens.
 ///
+/// Une opération annulée tient sur une seule ligne, barrée. L'annulation reste
+/// enregistrée ; elle ne s'affiche que si l'opération d'origine est introuvable.
+///
 /// La somme des restes, moins l'avance éventuelle, est toujours égale au solde.
 /// « Ancien » suit l'ordre de saisie (id UUID v7) et non la date affichée : un crédit
 /// noté aujourd'hui avec une date passée ne doit pas rouvrir un crédit déjà payé.
@@ -131,6 +134,8 @@ List<LigneSuivie> suivreCredits(List<LigneDette> lignes) {
 
   return [
     for (final l in lignes)
-      if (!caches.contains(l.id)) suivies[l.id]!,
+      // L'opération annulée est déjà barrée : sa ligne d'annulation la répéterait.
+      if (!caches.contains(l.id) && (l.type != 'annulation' || l.typeAnnule == null))
+        suivies[l.id]!,
   ];
 }
