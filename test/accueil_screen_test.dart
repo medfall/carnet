@@ -1,7 +1,12 @@
 import 'package:carnet_credit/db/database.dart';
 import 'package:carnet_credit/i18n.dart';
+import 'package:carnet_credit/notifications.dart';
+import 'package:carnet_credit/reglages.dart';
 import 'package:carnet_credit/screens/accueil_screen.dart';
+import 'package:carnet_credit/screens/reglages_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:powersync_sqlcipher/powersync.dart';
 import 'package:powersync_sqlcipher/sqlite3_common.dart' show ResultSet;
@@ -105,5 +110,35 @@ void main() {
     await tester.tap(find.text('عربي'));
     await tester.pumpAndSettle();
     expect(langue.value, 'ar');
+  });
+
+  testWidgets('changer l\'heure dans Notifications reprogramme le rappel', (tester) async {
+    AndroidFlutterLocalNotificationsPlugin.registerWith();
+    final heures = <int, String>{};
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('dexterous.com/flutter/local_notifications'), (appel) async {
+      if (appel.method == 'zonedSchedule') {
+        heures[appel.arguments['id'] as int] =
+            (appel.arguments['scheduledDateTime'] as String).substring(11, 16);
+      }
+      return appel.method == 'initialize' ? true : null;
+    });
+    await tester.runAsync(initialiserNotifications);
+    base.clients = [
+      ['c', 'Mariem', 500, null, DateTime.now().subtract(const Duration(days: 90)).toIso8601String()],
+    ];
+    await ouvrir(tester);
+    expect(heures.values.toSet(), {'09:00'});
+
+    // L'écran Notifications est ouvert par-dessus l'accueil.
+    Navigator.of(tester.element(find.byType(AccueilScreen)))
+        .push(MaterialPageRoute(builder: (_) => const ReglagesScreen()));
+    await tester.pumpAndSettle();
+    await changerHeureRappel(16, 11);
+    await tester.pumpAndSettle();
+    expect(heures.values.toSet(), {'16:11'});
+    await changerHeureRappel(16, 25);
+    await tester.pumpAndSettle();
+    expect(heures.values.toSet(), {'16:25'});
   });
 }
