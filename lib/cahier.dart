@@ -1,3 +1,4 @@
+import 'apprentissage.dart';
 import 'db/database.dart';
 import 'db/requetes.dart';
 import 'format.dart';
@@ -199,6 +200,9 @@ bool _ouvreFilsDe(String mot) =>
     const {'ولد', 'ول', 'ولا', 'واللي'}.contains(mot) ||
     (mot.length > 5 && mot.startsWith('وال')) ||
     _olColle(mot);
+
+/// Vrai si [mot] veut dire « fils de » ou « fille de », ou le contient, collé au nom.
+bool estFilsDe(String mot) => _est(mot, _filsDe) || _ouvreFilsDe(_simplifier(_nettoyer(mot)));
 
 String _nettoyer(String mot) =>
     mot.replaceAll(RegExp(r'^[.,;:،؛!?؟"«»()]+|[.,;:،؛!?؟"«»()]+$'), '');
@@ -409,7 +413,7 @@ const autreClient = 'nouveau';
 
 /// Une ligne du cahier, pas encore dans le carnet.
 class LigneCahier {
-  const LigneCahier({required this.id, required this.nom, required this.montant, this.choix});
+  const LigneCahier({required this.id, required this.nom, required this.montant, this.choix, this.entendu});
 
   final String id;
   final String nom;
@@ -418,11 +422,15 @@ class LigneCahier {
   /// Si le nom existe déjà : id de ce client, [autreClient], ou null (à choisir).
   final String? choix;
 
+  /// Nom écrit par la dictée, null si la ligne a été tapée.
+  final String? entendu;
+
   factory LigneCahier.depuisLigne(Map l) => LigneCahier(
         id: l['id'] as String,
         nom: l['nom'] as String? ?? '',
         montant: l['montant_mru'] as int? ?? 0,
         choix: l['choix'] as String?,
+        entendu: l['entendu'] as String?,
       );
 
   /// Client existant auquel ajouter ce montant (null : aucun, ou pas encore choisi).
@@ -462,9 +470,20 @@ Stream<List<LigneCahier>> suivreCahier(String boutiqueId) => db
 Stream<Map<String, List<ClientConnu>>> suivreClientsParNom(String boutiqueId) =>
     db.watch(sqlSoldesClients, parameters: [boutiqueId]).map(rangerParNom);
 
-Future<void> ajouterLigne(String boutiqueId, String nom, int montant) => db.execute(
-      'INSERT INTO lignes_cahier (id, boutique_id, nom, montant_mru) VALUES (?, ?, ?, ?)',
-      [nouvelId(), boutiqueId, nom, montant],
+/// Noms dictés puis enregistrés dans le carnet, les derniers d'abord.
+Stream<List<NomValide>> suivreNomsAppris(String boutiqueId) => db
+    .watch('SELECT * FROM noms_appris WHERE boutique_id = ? ORDER BY id DESC LIMIT 500',
+        parameters: [boutiqueId])
+    .map((r) => [
+          for (final l in r)
+            (entendu: l['entendu'] as String? ?? '', valide: l['valide'] as String? ?? ''),
+        ]);
+
+/// [entendu] : le nom écrit par la dictée, s'il a été dicté.
+Future<void> ajouterLigne(String boutiqueId, String nom, int montant, {String? entendu}) =>
+    db.execute(
+      'INSERT INTO lignes_cahier (id, boutique_id, nom, montant_mru, entendu) VALUES (?, ?, ?, ?, ?)',
+      [nouvelId(), boutiqueId, nom, montant, entendu],
     );
 
 /// Un nom corrigé peut désigner un autre client : le choix est alors redemandé.
@@ -508,6 +527,12 @@ Future<void> enregistrerCahier(
           utilisateurId, saisiLePour(null),
         ],
       );
+      if (l.entendu case final entendu?) {
+        await tx.execute(
+          'INSERT INTO noms_appris (id, boutique_id, entendu, valide) VALUES (?, ?, ?, ?)',
+          [nouvelId(), boutiqueId, entendu, l.nom],
+        );
+      }
       await tx.execute('DELETE FROM lignes_cahier WHERE id = ?', [l.id]);
     });
   }
