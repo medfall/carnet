@@ -21,6 +21,12 @@ on:
         default: false
   push:
     branches: [main]
+    # Rien de tout cela n'entre dans l'appli : pas de compilation à payer.
+    paths-ignore:
+      - "docs/**"
+      - "admin/**"
+      - "supabase/**"
+      - "**.md"
 
 jobs:
   apk:
@@ -92,6 +98,8 @@ jobs:
         with:
           name: carnet-credit-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+          # Dépôt privé : 500 Mo de fichiers au total. Relancer le run si besoin.
+          retention-days: 3
 
       - name: Compiler le .aab pour Google Play
         if: ${{ env.SIGNE == '1' && !inputs.essai_32bits }}
@@ -102,6 +110,7 @@ jobs:
         with:
           name: carnet-credit-aab
           path: build/app/outputs/bundle/release/app-release.aab
+          retention-days: 1
 
       - name: Supprimer la clé du runner
         if: always()

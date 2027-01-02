@@ -1,9 +1,11 @@
 import 'package:carnet_credit/i18n.dart';
+import 'package:carnet_credit/monnaie.dart';
 import 'package:carnet_credit/screens/parametres_screen.dart';
 import 'package:carnet_credit/screens/reglages_screen.dart';
 import 'package:carnet_credit/widgets/compte_connecte.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   tearDown(() => langue.value = 'fr');
@@ -34,6 +36,16 @@ void main() {
       expect(hauteurs, [...hauteurs]..sort());
     });
   }
+
+  testWidgets('monnaie : MRO par défaut, MRU au choix', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    addTearDown(() => monnaie.value = Monnaie.mro);
+    await ouvrir(tester, null);
+    expect(monnaie.value, Monnaie.mro);
+    await tester.tap(find.text('MRU'));
+    await tester.pumpAndSettle();
+    expect(monnaie.value, Monnaie.mru);
+  });
 
   testWidgets('numéro inconnu : pas de ligne vide', (tester) async {
     for (final tel in [null, '']) {

@@ -1,9 +1,20 @@
 import 'config.dart';
 import 'i18n.dart';
+import 'monnaie.dart';
 import 'pays.dart';
 
-/// 12500 -> "12 500 MRU"
-String mru(int montant) {
+/// Montant enregistré (en MRU) -> texte dans la monnaie choisie par le boutiquier :
+/// 150 -> "1 500 MRO", ou "150 MRU".
+String mru(int montantMru) => montantEn(monnaie.value, montantMru);
+
+/// Montant enregistré (en MRU) -> texte dans la monnaie [m].
+String montantEn(Monnaie m, int montantMru) {
+  final montant = m.depuisMru(montantMru);
+  return '${grouper(montant)} ${m.code}';
+}
+
+/// 12500 -> "12 500"
+String grouper(int montant) {
   final negatif = montant < 0;
   final chiffres = montant.abs().toString();
   final buffer = StringBuffer();
@@ -11,7 +22,7 @@ String mru(int montant) {
     if (i > 0 && (chiffres.length - i) % 3 == 0) buffer.write(' ');
     buffer.write(chiffres[i]);
   }
-  return '${negatif ? '-' : ''}$buffer MRU';
+  return '${negatif ? '-' : ''}$buffer';
 }
 
 /// Normalise un numéro mauritanien. Renvoie "222XXXXXXXX" ou null s'il est invalide.

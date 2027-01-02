@@ -91,7 +91,7 @@ void main() {
       'Bonjour Mariem, Boutique A a noté un crédit de ${mru(12500)} à votre nom le 23/12/2026 14:05. '
       'C\'est juste pour votre information. Merci !',
     );
-    expect(message('ar', ''), contains('سجّل Boutique A ديناً باسمك بمبلغ ${mru(12500)}'));
+    expect(message('ar', ''), contains('سجّل Boutique A ديناً باسمك بمبلغ \u2066${mru(12500)}\u2069'));
     expect(message('fr', 'Riz 5 kg, huile'), contains('\nDétail : Riz 5 kg, huile\n'));
     expect(message('ar', 'Riz 5 kg, huile'), contains('\nالتفاصيل: Riz 5 kg, huile\n'));
   });

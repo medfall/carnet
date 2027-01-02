@@ -4,6 +4,7 @@ import '../format.dart';
 import '../historique.dart';
 import '../i18n.dart';
 import '../mes_dettes.dart';
+import '../monnaie.dart';
 import '../notifications.dart';
 import '../push.dart';
 import '../reglages.dart';
@@ -193,6 +194,7 @@ class _EnteteTotal extends StatelessWidget {
               textDirection: TextDirection.ltr,
               style: const TextStyle(
                   color: Colors.white, fontSize: 34, fontWeight: FontWeight.w700)),
+          _EnMru(dettes.total),
           Text(tn('dans_n_boutiques', dettes.nbBoutiquesDues),
               style: const TextStyle(color: Colors.white, fontSize: 16)),
           const SizedBox(height: 8),
@@ -311,6 +313,7 @@ class DetteBoutiqueScreen extends StatelessWidget {
                     textDirection: TextDirection.ltr,
                     style: const TextStyle(
                         color: Colors.white, fontSize: 34, fontWeight: FontWeight.w700)),
+                _EnMru(b.solde.abs()),
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -353,4 +356,19 @@ class _Chiffre extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Sous le total dû seulement : ce que la banque demandera (Bankily, Masrvi…).
+/// Ailleurs, une seule monnaie : la répéter à chaque ligne chargeait l'écran.
+class _EnMru extends StatelessWidget {
+  const _EnMru(this.montant);
+
+  final int montant;
+
+  @override
+  Widget build(BuildContext context) => monnaie.value == Monnaie.mru || montant == 0
+      ? const SizedBox.shrink()
+      : Text('= ${montantEn(Monnaie.mru, montant)}',
+          textDirection: TextDirection.ltr,
+          style: const TextStyle(color: Colors.white70, fontSize: 16));
 }

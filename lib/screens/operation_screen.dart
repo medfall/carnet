@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../db/database.dart';
 import '../format.dart';
 import '../i18n.dart';
+import '../monnaie.dart';
 import '../theme.dart';
 import '../widgets/choix_date.dart';
 import '../widgets/choix_moyen.dart';
@@ -46,7 +47,16 @@ class _OperationScreenState extends State<OperationScreen> {
   bool _occupe = false;
 
   bool get _estCredit => widget.type == 'credit';
-  int get _montant => int.tryParse(_chiffres) ?? 0;
+
+  /// Ce qui est tapé, dans la monnaie du boutiquier.
+  int get _saisi => int.tryParse(_chiffres) ?? 0;
+
+  /// En MRU, comme tout ce qui est enregistré. Arrondi tant que la saisie ne
+  /// finit pas par 0 : [_enregistrer] la refuse alors.
+  int get _montant => _saisi ~/ monnaie.value.parMru;
+
+  /// « Noter » a été touché avec un montant qui ne finit pas par 0.
+  bool _pasRond = false;
 
   @override
   void dispose() {
@@ -56,6 +66,7 @@ class _OperationScreenState extends State<OperationScreen> {
 
   void _touche(String v) {
     setState(() {
+      _pasRond = false;
       if (v == '⌫') {
         if (_chiffres.isNotEmpty) _chiffres = _chiffres.substring(0, _chiffres.length - 1);
       } else if (_chiffres.length < 9) {
@@ -66,10 +77,11 @@ class _OperationScreenState extends State<OperationScreen> {
   }
 
   Future<void> _enregistrer() async {
-    if (_montant <= 0 || _occupe) return;
+    if (_saisi <= 0 || _occupe) return;
+    final montant = monnaie.value.versMru(_saisi);
+    if (montant == null) return setState(() => _pasRond = true);
     setState(() => _occupe = true);
     final description = _description.text.trim();
-    final montant = _montant;
     final saisiLe = saisiLePour(_jour);
     final id = nouvelId();
     await db.execute(
@@ -99,6 +111,7 @@ class _OperationScreenState extends State<OperationScreen> {
   }
 
   String? get _avertissement {
+    if (_pasRond) return t('montant_finit_0');
     if (_montant <= 0) return null;
     if (_estCredit && widget.plafond != null && widget.soldeActuel + _montant > widget.plafond!) {
       return t('plafond_depasse');
@@ -134,7 +147,7 @@ class _OperationScreenState extends State<OperationScreen> {
                         Text(t('montant'), style: Theme.of(context).textTheme.bodyMedium),
                         const SizedBox(height: 4),
                         Text(
-                          mru(_montant),
+                          '${grouper(_saisi)} ${monnaie.value.code}',
                           textDirection: TextDirection.ltr,
                           style: TextStyle(fontSize: 40, fontWeight: FontWeight.w700, color: couleur),
                         ),
@@ -180,7 +193,10 @@ class _OperationScreenState extends State<OperationScreen> {
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: () => setState(() => _chiffres = '${widget.soldeActuel}'),
+                          onPressed: () => setState(() {
+                            _pasRond = false;
+                            _chiffres = '${monnaie.value.depuisMru(widget.soldeActuel)}';
+                          }),
                           icon: const Icon(Icons.done_all),
                           label: Text(
                               '${t('tout_paye')}${widget.onChoisirCredits == null ? ' · ' : '\n'}'
@@ -210,7 +226,7 @@ class _OperationScreenState extends State<OperationScreen> {
               padding: const EdgeInsets.all(16),
               child: FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: couleur),
-                onPressed: _montant > 0 && !_occupe ? _enregistrer : null,
+                onPressed: _saisi > 0 && !_occupe ? _enregistrer : null,
                 child: Text(_estCredit ? t('noter_credit') : t('noter_paiement')),
               ),
             ),

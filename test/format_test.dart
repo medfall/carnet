@@ -1,8 +1,38 @@
 import 'package:carnet_credit/format.dart';
+import 'package:carnet_credit/monnaie.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  group('monnaie', () {
+    tearDown(() => monnaie.value = Monnaie.mro);
+
+    test('MRO par défaut : 10 MRO pour 1 MRU enregistré', () {
+      expect(mru(0), '0 MRO');
+      expect(mru(150), '1 500 MRO');
+      expect(mru(-100000), '-1 000 000 MRO');
+    });
+
+    test('saisie : rien n\'est arrondi en silence', () {
+      expect(Monnaie.mro.versMru(1500), 150);
+      expect(Monnaie.mro.versMru(1505), isNull);
+      expect(Monnaie.mru.versMru(1505), 1505);
+    });
+
+    test('le choix est gardé sur le téléphone', () async {
+      SharedPreferences.setMockInitialValues({});
+      await chargerMonnaie();
+      expect(monnaie.value, Monnaie.mro);
+      await changerMonnaie(Monnaie.mru);
+      monnaie.value = Monnaie.mro;
+      await chargerMonnaie();
+      expect(monnaie.value, Monnaie.mru);
+    });
+  });
+
   test('montants en MRU', () {
+    monnaie.value = Monnaie.mru;
+    addTearDown(() => monnaie.value = Monnaie.mro);
     expect(mru(0), '0 MRU');
     expect(mru(950), '950 MRU');
     expect(mru(12500), '12 500 MRU');

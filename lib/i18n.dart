@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'monnaie.dart';
+
 /// Langue de l'appli (arabe par défaut), mémorisée sur le téléphone.
 final langue = ValueNotifier<String>('ar');
 
@@ -45,7 +47,9 @@ Future<void> memoriserLangueDuCompte() async {
 }
 
 /// Texte traduit dans la langue courante.
-String t(String cle) => _textes[cle]?[langue.value] ?? _textes[cle]?['fr'] ?? cle;
+/// « {monnaie} » devient MRO ou MRU, selon le choix du boutiquier.
+String t(String cle) => (_textes[cle]?[langue.value] ?? _textes[cle]?['fr'] ?? cle)
+    .replaceAll('{monnaie}', monnaie.value.code);
 
 /// Comme [t], pour un texte qui contient un nombre : « {n:jour} » devient
 /// « يومين », « 3 أيام » ou « 11 يوماً ». « {n} » seul est le nombre tel quel.
@@ -213,7 +217,7 @@ const _textes = <String, Map<String, String>>{
     'fr': 'Vérifiez-le : avec ce numéro, le client voit ce qu\'il vous doit et est prévenu des nouveaux crédits.',
     'ar': 'تأكد منه: بهذا الرقم يرى الزبون ما عليه لك ويصله إشعار بكل دين جديد.',
   },
-  'plafond': {'fr': 'Crédit maximum (facultatif, MRU)', 'ar': 'الحد الأقصى للدين (اختياري، أوقية)'},
+  'plafond': {'fr': 'Crédit maximum (facultatif, {monnaie})', 'ar': 'الحد الأقصى للدين (اختياري، {monnaie})'},
   'annuler': {'fr': 'Annuler', 'ar': 'إلغاء'},
   // Reprendre mon cahier
   // « \u00A0 » : espace insécable, un guillemet ne reste jamais seul en fin de ligne.
@@ -226,7 +230,7 @@ const _textes = <String, Map<String, String>>{
     'fr': 'Rien n\'est ajouté au carnet avant votre accord. La liste reste sur ce téléphone si vous arrêtez.',
     'ar': 'لا يُضاف شيء إلى دفترك قبل موافقتك. تبقى القائمة في هذا الهاتف إذا توقفت.',
   },
-  'total_client': {'fr': 'Total (MRU)', 'ar': 'المجموع MRU'},
+  'total_client': {'fr': 'Total ({monnaie})', 'ar': 'المجموع {monnaie}'},
   'ajouter_ligne': {'fr': 'Ajouter à la liste', 'ar': 'إضافة إلى القائمة'},
   'dicter': {'fr': 'Dicter', 'ar': 'تحدّث'},
   'dictee_ecoute': {'fr': 'J\'écoute…', 'ar': 'أستمع إليك…'},
@@ -509,7 +513,16 @@ const _textes = <String, Map<String, String>>{
     'ar': 'لا يمكن الأرشفة: على الدكان \u2066{montant}\u2069 لهذا الزبون.',
   },
   // Saisie
-  'montant': {'fr': 'Montant (MRU)', 'ar': 'المبلغ (أوقية)'},
+  'montant': {'fr': 'Montant ({monnaie})', 'ar': 'المبلغ ({monnaie})'},
+  'montant_finit_0': {
+    'fr': 'En MRO, le montant doit finir par 0 (par exemple 1 500).',
+    'ar': 'بـ MRO، يجب أن ينتهي المبلغ بصفر (مثلاً \u20661 500\u2069).',
+  },
+  'monnaie': {'fr': 'Monnaie', 'ar': 'العملة'},
+  'monnaie_info': {
+    'fr': '10 MRO = 1 MRU. Les montants déjà notés sont convertis.',
+    'ar': '\u206610 MRO = 1 MRU\u2069. تُحوَّل المبالغ المسجلة من قبل.',
+  },
   'description': {'fr': 'Ce qu\'il a pris (facultatif)', 'ar': 'ما أخذه (اختياري)'},
   'moyen': {'fr': 'Moyen de paiement', 'ar': 'طريقة الدفع'},
   'especes': {'fr': 'Espèces', 'ar': 'نقداً'},
@@ -719,7 +732,7 @@ String messageRappel({
     return 'Bonjour $client, petit rappel de $boutique : il reste $montant à régler. '
         'Vous pouvez payer en espèces à la boutique ou par Bankily, Masrvi ou Sedad. Merci !';
   }
-  return 'السلام عليكم $client، تذكير من $boutique: المبلغ المتبقي $montant. '
+  return 'السلام عليكم $client، تذكير من $boutique: المبلغ المتبقي \u2066$montant\u2069. '
       'يمكنك الدفع نقداً في الدكان أو عبر بنكيلي أو مصرفي أو سداد. شكراً!';
 }
 
@@ -740,7 +753,7 @@ String messageCredit({
         'C\'est juste pour votre information. Merci !';
   }
   final detail = description.isEmpty ? ' ' : '\nالتفاصيل: $description\n';
-  return 'السلام عليكم $client، سجّل $boutique ديناً باسمك بمبلغ $montant بتاريخ $date.$detail'
+  return 'السلام عليكم $client، سجّل $boutique ديناً باسمك بمبلغ \u2066$montant\u2069 بتاريخ $date.$detail'
       'هذه الرسالة للعلم فقط. شكراً!';
 }
 

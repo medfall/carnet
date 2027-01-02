@@ -1,4 +1,3 @@
-import 'package:carnet_credit/format.dart';
 import 'package:carnet_credit/i18n.dart';
 import 'package:carnet_credit/mes_dettes.dart';
 import 'package:carnet_credit/screens/mes_dettes_screen.dart';
@@ -58,7 +57,8 @@ void main() {
       lireLocales: () async => null,
     )));
     await tester.pumpAndSettle();
-    expect(find.text(mru(700)), findsNWidgets(2)); // total et ligne de la boutique
+    expect(find.text('7 000 MRO'), findsNWidgets(2)); // total et ligne de la boutique
+    expect(find.textContaining('MRU'), findsOneWidget); // sous le total seulement
     expect(find.text('Épicerie Tevragh Zeina'), findsOneWidget);
     expect(find.text('Avance'), findsOneWidget);
 
@@ -68,7 +68,9 @@ void main() {
     expect(find.text('Crédit · Riz et sucre'), findsOneWidget);
     expect(find.textContaining('2 déc. 2026 · Bankily'), findsOneWidget);
     // 300 payés sur 1 000 : le crédit est encore à régler, pour 700.
-    expect(find.text('reste ${mru(700)}'), findsOneWidget);
+    expect(find.text('reste 7 000 MRO'), findsOneWidget);
+    expect(find.textContaining('MRU'), findsOneWidget);
+    expect(find.text('= 700 MRU'), findsOneWidget);
   });
 
   testWidgets('hors ligne : la dernière copie reste affichée, avec un avis', (tester) async {

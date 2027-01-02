@@ -20,7 +20,7 @@ supabase/migrations/         0001 à 0012 appliquées sur carnet-credit ; 0013, 
 supabase/functions/          notifier-credit : envoie la notification au client
 supabase/tests/              tests SQL (voir l'en-tête du fichier)
 admin/                       tableau de bord d'administration (site Vercel, voir section 7)
-docs/                        pages publiques (confidentialité, suppression de compte), textes Google Play et schéma d'architecture
+docs/                        pages publiques (confidentialité, suppression de compte), textes Google Play et schéma d'architecture. Les pages en ligne sont servies par le dépôt public medfall/medfall.github.io (dossier carnet/) : y recopier tout changement
 powersync/sync-rules.yaml    qui reçoit quelles données
 .github/workflows/           compilation automatique de l'APK et vérification iPhone
 ios-modeles/                 icône iPhone, copiée dans ios/ par setup.sh
@@ -185,3 +185,18 @@ Ajouter un administrateur :
 Retirer un administrateur : `delete from private.admins where user_id = (select id from auth.users where email = '…');`
 
 **En ligne maintenant** : l'appli ouverte appelle `signaler_presence()` toutes les 4 minutes (`lib/presence.dart`, migration 0015), hors PowerSync. Le site relit chaque minute les comptes vus dans les 5 dernières minutes. Les versions de l'appli sans ce signal ne sont pas comptées.
+
+## Monnaie : MRO à l'écran, MRU dans la base
+
+Les boutiquiers comptent en MRO (ancienne ouguiya), les banques en MRU : 10 MRO = 1 MRU.
+
+- **Base, serveur, administration** : toujours en MRU (`montant_mru`, `solde_mru`…).
+- **Boutiquier** : tape et lit en MRO. MRU au choix dans ⋮ › Paramètres, pour ce téléphone.
+- **Client** (espace client, WhatsApp, notification) : en MRO. Le MRU est montré à un seul
+  endroit, sous le total dû, car c'est ce que la banque demandera.
+- Un montant en MRO doit finir par 0 : sinon il est refusé, jamais arrondi.
+
+La conversion est faite seulement dans `lib/monnaie.dart` et `lib/format.dart`, et pour la
+notification dans `supabase/functions/notifier-credit/message.ts`.
+**Futurs paiements (Bankily, Masrvi…)** : envoyer `solde_mru` ou `montant_mru` tel quel, c'est
+déjà le montant que la banque attend. Ne pas partir du texte affiché.

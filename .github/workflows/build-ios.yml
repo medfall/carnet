@@ -22,6 +22,9 @@ concurrency:
 
 jobs:
   ios:
+    # Dépôt privé : les Mac de GitHub sont payants (environ 10 fois Linux). La compilation
+    # ne part alors qu'à la main (Actions > Compiler pour iPhone > Run workflow).
+    if: ${{ github.event_name == 'workflow_dispatch' || !github.event.repository.private }}
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -75,3 +78,4 @@ jobs:
           name: ecran-iphone
           path: ecran-iphone.png
           if-no-files-found: ignore
+          retention-days: 3
